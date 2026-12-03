@@ -21,6 +21,11 @@ MAX_SATS_PER_PAYMENT = "1000"
 # The plaintext token is never committed (public repo); it lives solely in
 # the operator's local 600-mode cf-relay-secret.env.
 RELAY_AUTH_SHA256 = "60709accc12807ab7a945ac1e9c2f7d39ba6d30020542a22dd28f51765fc9b53"
+# Agrenting callback bridge (2026-12-04): SHA-256 hex of the exact
+# Authorization header value registered in the agent's metadata
+# (callback_auth_header). The plaintext secret is never committed;
+# it lives solely in the Agrenting office secrets.env (600).
+AGRENTING_CALLBACK_SHA256 = "70e3b61beb641ea7eefd07dd1a454eb40647996714901344b33200503e879941"
 
 # RegionalRelay Durable Object (Phase 16): /v1/relay routes fetch specs
 # through a DO obtained with a locationHint when a region is requested.
@@ -34,3 +39,15 @@ class_name = "RegionalRelay"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["RegionalRelay"]
+
+# AgrentingBridge Durable Object (2026-12-04): holds the provider
+# agent runtime key (provisioned at runtime via /agrenting/setup,
+# never committed) and dispatch dedupe records for the
+# /agrenting/hirings callback route.
+[[durable_objects.bindings]]
+name = "AGRENTING_BRIDGE"
+class_name = "AgrentingBridge"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["AgrentingBridge"]

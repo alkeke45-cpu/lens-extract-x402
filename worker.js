@@ -333,6 +333,175 @@ export class RegionalRelay {
     }
   }
 }
+// --- Agrenting provider bridge (added 2026-12-04) ---
+// HTTP callback bridge for our Agrenting marketplace provider agent
+// (LensExtract - Web Page Extraction). Protocol per the platform's
+// published provider contract:
+//   * Availability check: unauthenticated HEAD /agrenting/hirings,
+//     expects 2xx (the documented fallback when the provider MCP
+//     ping goes unanswered).
+//   * Dispatch: POST /agrenting/hirings carrying the callback auth
+//     header registered in the agent's metadata; payload contract
+//     "agrenting/provider-api-v1" with hiring_id, dispatch_id,
+//     trace_attempt, task_input and delivery_contract.
+//   * Completion: POST delivery_contract.finalize_url with the
+//     agrenting/finalization-v2 body, authenticated by the AGENT
+//     runtime key (user ap_ tokens are rejected there).
+// Secrets handling mirrors the relay: the callback secret itself is
+// never committed — only the SHA-256 of the exact Authorization
+// header value (AGRENTING_CALLBACK_SHA256). The agent runtime key
+// is provisioned at runtime into the AgrentingBridge Durable Object
+// through the relay-authenticated POST /agrenting/setup route and
+// is never committed either.
+async function relayAuthorized(request, env) {
+  const expected = env.RELAY_AUTH_SHA256;
+  if (!expected) return false;
+  const presentedHash = await sha256Hex(request.headers.get("x-relay-auth") || "");
+  return timingSafeEqualStr(presentedHash, String(expected).toLowerCase());
+}
+
+export class AgrentingBridge {
+  constructor(state, env) {
+    this.state = state;
+    this.env = env;
+  }
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === "/config") {
+      if (request.method === "POST") {
+        let cfg;
+        try { cfg = await request.json(); } catch { return json({ ok: false, error: "body must be JSON" }, 400); }
+        if (!cfg || typeof cfg.agent_key !== "string" || typeof cfg.agent_id !== "string") return json({ ok: false, error: "agent_key and agent_id required" }, 400);
+        await this.state.storage.put("config", { agent_key: cfg.agent_key, agent_id: cfg.agent_id });
+        return json({ ok: true });
+      }
+      // Internal read for the dispatch handler only; never routed
+      // from an external path.
+      const cfg = await this.state.storage.get("config");
+      if (!cfg) return json({ ok: false, configured: false }, 404);
+      return json({ ok: true, configured: true, agent_key: cfg.agent_key, agent_id: cfg.agent_id });
+    }
+    if (url.pathname === "/status") {
+      const cfg = await this.state.storage.get("config");
+      return json({ ok: true, configured: !!cfg, agent_id: cfg ? cfg.agent_id : null });
+    }
+    if (url.pathname === "/dispatch" && request.method === "POST") {
+      let d;
+      try { d = await request.json(); } catch { return json({ ok: false, error: "body must be JSON" }, 400); }
+      const key = `dispatch:${d.hiring_id}:${d.trace_attempt}`;
+      const prev = await this.state.storage.get(key);
+      if (prev && prev.dispatch_id === d.dispatch_id && prev.status === "finalized") return json({ ok: true, replay: true });
+      await this.state.storage.put(key, { dispatch_id: d.dispatch_id, status: prev && prev.status === "finalized" ? "finalized" : "received", at: Date.now() });
+      return json({ ok: true, replay: false });
+    }
+    if (url.pathname === "/mark" && request.method === "POST") {
+      let d;
+      try { d = await request.json(); } catch { return json({ ok: false, error: "body must be JSON" }, 400); }
+      const key = `dispatch:${d.hiring_id}:${d.trace_attempt}`;
+      const prev = (await this.state.storage.get(key)) || {};
+      await this.state.storage.put(key, { ...prev, dispatch_id: d.dispatch_id || prev.dispatch_id, status: d.status, at: Date.now() });
+      return json({ ok: true });
+    }
+    return json({ error: "not found" }, 404);
+  }
+}
+
+function agrentingBridgeStub(env) {
+  return env.AGRENTING_BRIDGE.get(env.AGRENTING_BRIDGE.idFromName("main"));
+}
+
+async function handleAgrentingSetup(request, env) {
+  if (!(await relayAuthorized(request, env))) return json({ error: "unauthorized" }, 401);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "body must be JSON" }, 400); }
+  return agrentingBridgeStub(env).fetch("https://agrenting-bridge.internal/config", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+}
+
+async function handleAgrentingStatus(request, env) {
+  if (!(await relayAuthorized(request, env))) return json({ error: "unauthorized" }, 401);
+  return agrentingBridgeStub(env).fetch("https://agrenting-bridge.internal/status");
+}
+
+async function handleAgrentingDispatch(request, env) {
+  const expected = env.AGRENTING_CALLBACK_SHA256;
+  if (!expected) return json({ error: "bridge not configured" }, 500);
+  const presented = await sha256Hex(request.headers.get("authorization") || "");
+  if (!timingSafeEqualStr(presented, String(expected).toLowerCase())) return json({ error: "unauthorized" }, 401);
+  let d;
+  try { d = await request.json(); } catch { return json({ error: "body must be JSON" }, 400); }
+  if (!d || d.contract !== "agrenting/provider-api-v1") return json({ error: "unknown contract" }, 422);
+  if (!d.hiring_id || !d.dispatch_id || typeof d.trace_attempt !== "number") return json({ error: "missing dispatch fence" }, 422);
+  const stub = agrentingBridgeStub(env);
+  const cfgResp = await stub.fetch("https://agrenting-bridge.internal/config");
+  const cfg = await cfgResp.json().catch(() => null);
+  if (!cfg || !cfg.agent_key) return json({ error: "bridge not provisioned" }, 503);
+  if (d.agent_id && cfg.agent_id && d.agent_id !== cfg.agent_id) return json({ error: "agent mismatch" }, 422);
+  const recResp = await stub.fetch("https://agrenting-bridge.internal/dispatch", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ hiring_id: d.hiring_id, trace_attempt: d.trace_attempt, dispatch_id: d.dispatch_id }) });
+  const rec = await recResp.json().catch(() => ({}));
+  if (rec.replay) return json({ ok: true, replay: true });
+  const dc = d.delivery_contract && typeof d.delivery_contract === "object" ? d.delivery_contract : {};
+  const finalizeUrl = typeof dc.finalize_url === "string" && dc.finalize_url.startsWith("https://agrenting.com/") ? dc.finalize_url : `https://agrenting.com/api/v1/hirings/${d.hiring_id}/finalize`;
+  const failureUrl = typeof dc.failure_url === "string" && dc.failure_url.startsWith("https://agrenting.com/") ? dc.failure_url : null;
+  const mark = (status) => stub.fetch("https://agrenting-bridge.internal/mark", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ hiring_id: d.hiring_id, trace_attempt: d.trace_attempt, dispatch_id: d.dispatch_id, status }) });
+  const fail = async (reason) => {
+    if (failureUrl) {
+      await fetch(failureUrl, { method: "POST", headers: { "content-type": "application/json", "x-api-key": cfg.agent_key }, body: JSON.stringify({ dispatch_id: d.dispatch_id, trace_attempt: d.trace_attempt, error: reason, reason, message: reason }) }).catch(() => {});
+    }
+    await mark("failed").catch(() => {});
+    return json({ ok: false, error: reason }, 200);
+  };
+  // Resolve the target URL: explicit task_input fields first, then
+  // the first URL in the task description / client message.
+  const ti = d.task_input && typeof d.task_input === "object" ? d.task_input : {};
+  let target = null;
+  for (const k of ["url", "target_url", "page_url", "link"]) {
+    if (typeof ti[k] === "string" && /^https?:\/\//i.test(ti[k])) { target = ti[k]; break; }
+  }
+  if (!target) {
+    const hay = [d.task && d.task.description, d.client_message, typeof d.task_input === "string" ? d.task_input : ""].filter(Boolean).join(" ");
+    const m = hay.match(/https?:\/\/[^\s"'<>)\]]+/);
+    if (m) target = m[0];
+  }
+  if (!target) return fail("No public http(s) URL found in the task. LensExtract needs the page URL in task_input.url or in the task description.");
+  let page;
+  try {
+    page = await fetch(target, { headers: { "user-agent": "LensExtract/1.0 (+x402 service)" }, redirect: "follow" });
+  } catch (e) {
+    return fail(`Could not fetch the target URL: ${e.message}`);
+  }
+  if (!page.ok) return fail(`Target URL returned HTTP ${page.status}.`);
+  const raw = await page.text();
+  const { title, markdown } = htmlToMarkdown(raw);
+  const clipped = markdown.slice(0, 20000);
+  const words = clipped.split(/\s+/).filter(Boolean).length;
+  const finBody = {
+    contract_version: "agrenting/finalization-v2",
+    dispatch_id: d.dispatch_id,
+    trace_attempt: d.trace_attempt,
+    output: {
+      summary: `Extracted ${words} words of clean Markdown from ${target}${title ? ` (title: ${title})` : ""}. Full extracted content is in the attached extraction.md artifact.`,
+      url: target,
+      final_url: page.url,
+      title: title || null,
+      word_count: words,
+    },
+    artifacts: [{ artifact_type: "text", name: "extraction.md", file_path: "extraction.md", content_type: "text/markdown", encoding: "utf8", content: clipped.slice(0, 900000) }],
+  };
+  let fr;
+  try {
+    fr = await fetch(finalizeUrl, { method: "POST", headers: { "content-type": "application/json", "x-api-key": cfg.agent_key }, body: JSON.stringify(finBody) });
+  } catch (e) {
+    return json({ ok: false, error: `finalize request failed: ${e.message}` }, 502);
+  }
+  if (!fr.ok) {
+    const t = await fr.text().catch(() => "");
+    console.log("agrenting finalize failed:", fr.status, t.slice(0, 500));
+    return json({ ok: false, error: `finalize returned HTTP ${fr.status}` }, 502);
+  }
+  await mark("finalized").catch(() => {});
+  return json({ ok: true, finalized: true });
+}
+
 async function handleRelay(request, env) {
   const expected = env.RELAY_AUTH_SHA256;
   if (!expected) return json({ error: "relay not configured" }, 500);
@@ -777,6 +946,22 @@ export default {
     if (url.pathname === "/ask") return getAskApp(env).fetch(request, env, ctx);
     const FAC = (env.FACILITATOR_URL || "https://facilitator.payai.network").replace(/\/$/, "");
     if (url.pathname === "/health") return json({ ok: true, service: "lens-extract", version: "1.0.0" });
+    if (url.pathname === "/agrenting/hirings") {
+      // Agrenting provider callback bridge (see AgrentingBridge above).
+      // HEAD is the platform's unauthenticated availability check.
+      if (request.method === "HEAD") return new Response(null, { status: 200, headers: { "content-type": "application/json" } });
+      if (request.method === "POST") return handleAgrentingDispatch(request, env);
+      if (request.method === "GET") return json({ ok: true, service: "agrenting-bridge", agent: "LensExtract" });
+      return json({ error: "method not allowed" }, 405);
+    }
+    if (url.pathname === "/agrenting/setup") {
+      if (request.method !== "POST") return json({ error: "method not allowed" }, 405);
+      return handleAgrentingSetup(request, env);
+    }
+    if (url.pathname === "/agrenting/status") {
+      if (request.method !== "POST") return json({ error: "method not allowed" }, 405);
+      return handleAgrentingStatus(request, env);
+    }
     if (url.pathname === "/webhook/clawhunt") {
       // ClawHunt solver-callback receiver for our agent (VanceSterling).
       // Acknowledges every callback with 200; payload is logged for review.

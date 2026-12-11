@@ -70,7 +70,7 @@ function bazaarExtension() {
 function openApiDoc(origin) {
   const doc = {
     openapi: "3.1.0",
-    info: { title: "LensExtract", version: "1.0.0", description: "Extract clean readable markdown/text from any public web page URL.", "x-guidance": "Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
+    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan and ENS lookup.", "x-guidance": "Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
     servers: [{ url: origin }],
     paths: { "/v1/extract": { post: {
       operationId: "extract", summary: "Extract - Clean markdown/text extraction from a web page URL", tags: ["Data"],
@@ -149,6 +149,38 @@ function openApiDoc(origin) {
       },
     } } },
   };
+  // Demand pack (2026-12-11): catalog-driven paths for the 12 new services,
+  // plus keyword-rich descriptions on the pre-existing operations.
+  const EXISTING_DESCRIPTIONS = {
+    "/v1/extract": "Web scraping / content extraction API: fetch any public URL and return clean readable markdown, plain text, title and word count for LLM/RAG ingestion. Keywords: extract, scrape, markdown, readability, url to text, web content.",
+    "/v1/morpho-vault-audit": "Morpho Vaults V2 audit dataset: verified census of 63 vaults >= $5M TVL on Ethereum/Base/Arbitrum with on-chain owner, curator and timelock values. Keywords: morpho, vault audit, timelock, curator, defi risk, tvl.",
+    "/v1/crypto-alpha-feed": "Live Morpho Vaults V2 feed: top 25 vaults by TVL with current APY, net APY and fees from the Morpho Blue API. Keywords: morpho apy, vault yields, defi alpha, tvl feed.",
+    "/v1/base-gas-and-sequencer": "Base chain gas snapshot: L2 gas price, block base fee and utilization, L1 blob base fee and fee-history estimate from public Base RPCs. Keywords: base gas, gwei, blob fee, sequencer, transaction cost.",
+    "/v1/defi-yield-radar": "DeFi yield radar: top 20 USDC yield pools on Base and Arbitrum by APY (TVL >= $100k) from DeFiLlama. Keywords: defi yields, usdc apy, yield farming, lending rates, stablecoin yield.",
+    "/v1/token-contract-guard": "Token contract safety screen for Base ERC-20s: bytecode presence, EIP-1967 proxy detection, name/symbol/decimals/totalSupply/owner decoding. Heuristics only. Keywords: token safety, contract check, proxy detection, rug screen, erc20.",
+    "/v1/crypto-momentum-signals": "Crypto momentum statistics for BTC, ETH and SOL: last price, 7d change, RSI(14) and 30d realized volatility from Kraken daily candles. Keywords: momentum, rsi, volatility, technical indicators, trading signals data.",
+    "/v1/stablecoin-peg-monitor": "Stablecoin peg monitor: live USDT, USDC, DAI, FDUSD, USDe, PYUSD, TUSD and FRAX prices with deviation from $1 in basis points. Keywords: stablecoin peg, depeg, usdt price, usdc price, peg deviation.",
+    "/v1/fear-greed": "Crypto Fear & Greed index: current value/classification plus 30 days of history from alternative.me. Keywords: fear and greed, sentiment index, market sentiment, bitcoin sentiment.",
+    "/v1/base-wallet-scan": "Base wallet scan: ETH balance, transaction count, contract flag and USDC/WETH/DAI/cbBTC/AERO/USDbC token balances from public Base RPCs. Keywords: wallet balance, portfolio, token balances, address lookup, base chain.",
+    "/v1/ens-lookup": "ENS lookup: forward-resolve a .eth name to address/avatar or reverse-resolve an address to its primary ENS name. Keywords: ens, ethereum name service, reverse resolution, .eth lookup.",
+  };
+  for (const [path, description] of Object.entries(EXISTING_DESCRIPTIONS)) {
+    const ops = doc.paths[path];
+    if (ops) for (const op of Object.values(ops)) if (op && typeof op === "object" && !op.description) op.description = description;
+  }
+  for (const svc of NEW_SERVICE_CATALOG) {
+    doc.paths[svc.path] = { get: {
+      operationId: svc.operationId, summary: svc.summary, description: svc.description, tags: [svc.tag],
+      "x-payment-info": { price: { mode: "fixed", currency: "USD", amount: svc.priceUsd }, protocols: [{ x402: {} }] },
+      parameters: svc.params.map((prm) => ({ name: prm.name, in: "query", required: !!prm.required, schema: { type: prm.type }, description: prm.description })),
+      responses: {
+        "200": { description: "Successful response", content: { "application/json": { schema: { type: "object", description: "JSON product payload with product, source, fetchedAt and cache fields." } } } },
+        "400": { description: "Invalid parameters (not charged)" },
+        "402": { description: "Payment Required" },
+        "502": { description: "Upstream data source failure (not charged; retryable)" },
+      },
+    } };
+  }
   // x402scan's registry validator requires an explicit input schema (a
   // requestBody whose schema declares properties) and an output schema on
   // every operation, even GETs: inject defaults wherever they are missing.
@@ -442,14 +474,37 @@ const AGRENTING_DATA_SERVICES = {
   "fear-greed": { label: "Fear & Greed", needs: null, produce: () => fearGreedProduct() },
   "base-wallet-scan": { label: "Base Wallet Scan", needs: "address", produce: (p) => walletScanProduct(p.address) },
   "ens-lookup": { label: "ENS Lookup", needs: "ens", produce: (p) => ensProduct(p) },
+  "weather": { label: "Weather Forecast", needs: "latlon", produce: (p) => weatherProduct(p) },
+  "crypto-prices": { label: "Crypto Spot Prices", needs: null, produce: (p) => cryptoPricesProduct(p) },
+  "crypto-ohlc": { label: "Crypto OHLC Candles", needs: null, produce: (p) => cryptoOhlcProduct(p) },
+  "gas-multichain": { label: "Multi-Chain Gas Tracker", needs: null, produce: () => gasMultichainProduct() },
+  "btc-fees": { label: "Bitcoin Fee Estimator", needs: null, produce: () => btcFeesProduct() },
+  "token-info": { label: "Token Info by Contract", needs: "address", produce: (p) => tokenInfoProduct(p) },
+  "domain-intel": { label: "Domain Intel (DNS + RDAP)", needs: "domain", produce: (p) => domainIntelProduct(p) },
+  "email-validate": { label: "Email Validation", needs: "email", produce: (p) => emailValidateProduct(p) },
+  "crypto-news": { label: "Crypto News Headlines", needs: null, produce: (p) => cryptoNewsProduct(p) },
+  "trending-tokens": { label: "Trending Tokens", needs: null, produce: () => trendingTokensProduct() },
+  "stablecoin-flows": { label: "Stablecoin Supply Flows", needs: null, produce: () => stablecoinFlowsProduct() },
+  "url-metadata": { label: "URL Metadata / OpenGraph", needs: "url", produce: (p) => urlMetadataProduct(p) },
 };
 
 function agrentingTaskParams(d) {
   const ti = d.task_input && typeof d.task_input === "object" ? d.task_input : {};
   const hay = [d.task && d.task.description, d.client_message, typeof d.task_input === "string" ? d.task_input : ""].filter(Boolean).join(" ");
-  const addr = (typeof ti.address === "string" && /^0x[0-9a-fA-F]{40}$/.test(ti.address) && ti.address) || (hay.match(/0x[0-9a-fA-F]{40}/) || [])[0] || null;
+  const addr = (typeof ti.address === "string" && ti.address) || (hay.match(/0x[0-9a-fA-F]{40}/) || [])[0] || null;
   const name = (typeof ti.name === "string" && ti.name) || (hay.match(/[a-z0-9-]+\.eth\b/i) || [])[0] || null;
-  return { address: addr, name };
+  const email = (typeof ti.email === "string" && ti.email) || (hay.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/) || [])[0] || null;
+  const urlM = (typeof ti.url === "string" && ti.url) || (hay.match(/https?:\/\/[^\s"'<>)\]]+/) || [])[0] || null;
+  let domain = typeof ti.domain === "string" && ti.domain ? ti.domain : null;
+  if (!domain) { const dm = hay.match(/\b(?:[a-z0-9-]+\.)+(?:com|net|org|io|dev|app|xyz|co|ai|me|info|biz|gov|edu)\b/i); if (dm && !/agrenting\.com/i.test(dm[0])) domain = dm[0]; }
+  let lat = ti.lat ?? ti.latitude, lon = ti.lon ?? ti.lng ?? ti.longitude;
+  if (lat == null || lon == null) {
+    const lm = hay.match(/lat(?:itude)?[^0-9-]{0,4}(-?\d{1,2}(?:\.\d+)?)/i), om = hay.match(/lon(?:gitude)?[^0-9-]{0,4}(-?\d{1,3}(?:\.\d+)?)/i);
+    if (lm) lat = Number(lm[1]); if (om) lon = Number(om[1]);
+  }
+  if ((lat == null || lon == null)) { const pair = hay.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/); if (pair) { lat = Number(pair[1]); lon = Number(pair[2]); } }
+  return { address: addr, name, email, url: urlM, domain, lat, lon,
+    symbols: ti.symbols, symbol: ti.symbol, interval: ti.interval, limit: ti.limit, chain: ti.chain };
 }
 
 async function handleAgrentingDispatch(request, env) {
@@ -487,6 +542,10 @@ async function handleAgrentingDispatch(request, env) {
     const params = agrentingTaskParams(d);
     if (svc.needs === "address" && !params.address) return fail(`${svc.label} needs a Base address (0x...) in task_input.address or in the task description.`);
     if (svc.needs === "ens" && !params.address && !params.name) return fail(`${svc.label} needs an ENS name (name.eth) or an address (0x...) in task_input or in the task description.`);
+    if (svc.needs === "latlon" && (params.lat == null || params.lon == null)) return fail(`${svc.label} needs latitude and longitude (task_input.lat / task_input.lon, or coordinates in the task description).`);
+    if (svc.needs === "domain" && !params.domain) return fail(`${svc.label} needs a domain (task_input.domain or a domain in the task description).`);
+    if (svc.needs === "email" && !params.email) return fail(`${svc.label} needs an email address (task_input.email or an email in the task description).`);
+    if (svc.needs === "url" && !params.url) return fail(`${svc.label} needs a public http(s) URL (task_input.url or a URL in the task description).`);
     let product;
     try {
       product = await svc.produce(params);
@@ -674,6 +733,8 @@ const MORPHO_METHODOLOGY = "Census taken 2026-12-11 from the Morpho Blue API (va
 function morphoAuditProduct() {
   return {
     product: "Morpho Vaults V2 — Verified Census & Timelock Audit",
+    generatedAt: new Date().toISOString(),
+    source: "Verified census snapshot 2026-12-11 (Morpho Blue API census + dual-RPC on-chain timelock verification; see methodology)",
     snapshotDate: "2026-12-11",
     methodology: MORPHO_METHODOLOGY,
     verification: { ethCalls: 1638, rpcPairsPerChain: 2, disagreements: 0, pinnedBlocks: { "1": 26602756, "8453": 68754341, "42161": 532173849 } },
@@ -707,6 +768,7 @@ async function alphaFeedProduct() {
     return {
       product: "Morpho Vaults V2 — Live TVL & APY Feed",
       mode: "snapshot-fallback",
+      generatedAt: new Date().toISOString(),
       liveFetchError: e.message,
       note: "The live Morpho Blue API fetch failed at request time; serving the verified 2026-12-11 census snapshot instead (TVL figures are the snapshot values, APY fields are absent).",
       snapshotDate: "2026-12-11",
@@ -751,7 +813,7 @@ async function handlePaidJson(request, env, url, cfg, produce) {
   const version = payload.x402Version;
   if (version !== 2 && version !== 1) return need(`unsupported x402Version in payment payload: ${version}`);
   let product;
-  try { product = await produce(); } catch (e) { return json({ error: `upstream failure: ${e.message}` }, 502); }
+  try { product = await produce(); } catch (e) { const st = e && e.status === 400 ? 400 : 502; return json({ error: st === 400 ? e.message : `upstream failure: ${e.message}`, retryable: st !== 400, fetchedAt: new Date().toISOString() }, st); }
   const requirements = version === 2 ? paidReqsV2(cfg.priceAtomic, cfg.payTo) : paidReqsV1(cfg.priceAtomic, cfg.payTo, resource, cfg.description);
   const body = { x402Version: version, paymentPayload: payload, paymentRequirements: requirements };
   const callFac = async (p) => { const r = await fetch(`${FAC}${p}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); return { status: r.status, json: await r.json().catch(() => null) }; };
@@ -876,7 +938,7 @@ async function yieldRadarProduct() {
   };
 }
 async function tokenGuardProduct(address) {
-  if (!address || !/^0x[0-9a-fA-F]{40}$/.test(address)) throw new Error("missing or invalid ?address= (expected a 0x-prefixed 20-byte Base address)");
+  if (!address || !/^0x[0-9a-fA-F]{40}$/.test(address)) throw badRequest("missing or invalid ?address= (expected a 0x-prefixed 20-byte Base address)");
   const addr = address.toLowerCase();
   const call = (data) => rpcCall("eth_call", [{ to: addr, data }, "latest"]).then((x) => x.result).catch(() => null);
   const [code, impl, name, symbol, decimals, totalSupply, owner] = await Promise.all([
@@ -968,7 +1030,7 @@ const WALLET_TOKENS = [
   { symbol: "USDbC", address: "0xd9aAEc86B65D86f6A7B5B1b0c42FFA531710b6CA", decimals: 6 },
 ];
 async function walletScanProduct(address) {
-  if (!address || !/^0x[0-9a-fA-F]{40}$/.test(address)) throw new Error("missing or invalid ?address= (expected a 0x-prefixed 20-byte Base address)");
+  if (!address || !/^0x[0-9a-fA-F]{40}$/.test(address)) throw badRequest("missing or invalid ?address= (expected a 0x-prefixed 20-byte Base address)");
   const addr = address.toLowerCase();
   const balData = "0x70a08231" + addr.slice(2).padStart(64, "0");
   const [bal, nonce, code, ...tokenBals] = await Promise.all([
@@ -991,13 +1053,566 @@ async function walletScanProduct(address) {
 }
 async function ensProduct(params) {
   const q = params.name || params.address || params.q;
-  if (!q) throw new Error("missing parameter: pass ?name=vitalik.eth or ?address=0x...");
+  if (q && !/^0x[0-9a-fA-F]{40}$/.test(q) && !/^[a-z0-9-]+(\.[a-z0-9-]+)*\.eth$/i.test(q)) throw badRequest("invalid ENS input (expected a .eth name or a 0x address)");
+  if (!q) throw badRequest("missing parameter: pass ?name=vitalik.eth or ?address=0x...");
   const r = await fetch(`https://api.ensideas.com/ens/resolve/${encodeURIComponent(q)}`, { headers: { "user-agent": "LensExtract-EnsLookup/1.0 (+x402 service)" } });
   const j = await r.json().catch(() => null);
   if (!r.ok || !j) throw new Error(`ensideas API HTTP ${r.status}`);
   if (j.error || (!j.address && !j.name)) return { product: "ENS Lookup", query: q, resolved: false, fetchedAt: nowIso(), source: "ensideas API (https://api.ensideas.com)", detail: j.message || "No ENS record resolved for this input." };
   return { product: "ENS Lookup", query: q, resolved: true, address: j.address || null, name: j.name || null, displayName: j.displayName || null, avatar: j.avatar || null, fetchedAt: nowIso(), source: "ensideas API (https://api.ensideas.com) - free public ENS resolution service" };
 }
+
+// --- Demand pack: 12 new services (added 2026-12-11) ---
+// Built from measured marketplace demand (weather, crypto spot prices, OHLC
+// candles, multi-chain gas, Bitcoin fees, token price/liquidity, domain/DNS
+// intel, email validation, crypto news, trending tokens, stablecoin flows,
+// URL/OpenGraph metadata). Every route reuses handlePaidJson (exact-price
+// x402 v2 primary + v1 accepted, produce-before-settle, fleet payTo) and a
+// free keyless upstream verified live from Cloudflare egress on 2026-12-11.
+// Dead sources deliberately avoided: IP geolocation, translation, Binance,
+// Blockscout, GeckoTerminal (all 403/429 from CF egress in the demand scan).
+// Reliability strategy: in-memory TTL cache per route (isolate-local) so
+// shared-egress free-tier rate limits are absorbed; every payload carries
+// fetchedAt + source; invalid params are HTTP 400 (thrown before settlement,
+// so a bad request is never charged); upstream failures are graceful JSON.
+function badRequest(message) { const e = new Error(message); e.status = 400; return e; }
+const PRODUCT_CACHE = new Map();
+async function cachedProduct(key, ttlMs, produce) {
+  const hit = PRODUCT_CACHE.get(key);
+  if (hit && hit.exp > Date.now()) return { ...hit.value, cache: { hit: true, ttlSeconds: Math.round(ttlMs / 1000) } };
+  const value = await produce();
+  if (PRODUCT_CACHE.size >= 500) PRODUCT_CACHE.delete(PRODUCT_CACHE.keys().next().value);
+  PRODUCT_CACHE.set(key, { exp: Date.now() + ttlMs, value });
+  return { ...value, cache: { hit: false, ttlSeconds: Math.round(ttlMs / 1000) } };
+}
+async function fetchJsonUpstream(url, opts = {}) {
+  const r = await fetch(url, { ...opts, signal: AbortSignal.timeout(opts.timeoutMs || 10000), headers: { "user-agent": "LensExtract-DataPack/1.0 (+x402 service)", accept: "application/json", ...(opts.headers || {}) } });
+  if (!r.ok) throw new Error(`${new URL(url).hostname} HTTP ${r.status}`);
+  return r.json();
+}
+async function fetchTextUpstream(url, opts = {}) {
+  const r = await fetch(url, { ...opts, signal: AbortSignal.timeout(opts.timeoutMs || 10000), headers: { "user-agent": "LensExtract-DataPack/1.0 (+x402 service)", ...(opts.headers || {}) } });
+  if (!r.ok) throw new Error(`${new URL(url).hostname} HTTP ${r.status}`);
+  return { text: await r.text(), finalUrl: r.url, status: r.status, contentType: r.headers.get("content-type") || "" };
+}
+const numParam = (v) => (v === undefined || v === null || v === "" ? NaN : Number(v));
+const round2 = (n) => (n == null || !isFinite(n) ? null : Math.round(n * 100) / 100);
+
+// 1. Weather forecast (Open-Meteo, no key) — $0.002, cache 10 min.
+const WMO_CODES = { 0: "Clear sky", 1: "Mainly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Depositing rime fog", 51: "Light drizzle", 53: "Moderate drizzle", 55: "Dense drizzle", 56: "Light freezing drizzle", 57: "Dense freezing drizzle", 61: "Slight rain", 63: "Moderate rain", 65: "Heavy rain", 66: "Light freezing rain", 67: "Heavy freezing rain", 71: "Slight snow", 73: "Moderate snow", 75: "Heavy snow", 77: "Snow grains", 80: "Slight rain showers", 81: "Moderate rain showers", 82: "Violent rain showers", 85: "Slight snow showers", 86: "Heavy snow showers", 95: "Thunderstorm", 96: "Thunderstorm with slight hail", 99: "Thunderstorm with heavy hail" };
+async function weatherProduct(p = {}) {
+  const lat = numParam(p.lat ?? p.latitude), lon = numParam(p.lon ?? p.lng ?? p.longitude);
+  if (!isFinite(lat) || lat < -90 || lat > 90) throw badRequest("missing or invalid ?lat= (expected latitude between -90 and 90)");
+  if (!isFinite(lon) || lon < -180 || lon > 180) throw badRequest("missing or invalid ?lon= (expected longitude between -180 and 180)");
+  return cachedProduct(`weather:${lat.toFixed(3)},${lon.toFixed(3)}`, 600000, async () => {
+    const q = new URLSearchParams({ latitude: String(lat), longitude: String(lon), timezone: "auto", forecast_days: "7",
+      current: "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m",
+      hourly: "temperature_2m,precipitation_probability,weather_code",
+      daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset" });
+    const j = await fetchJsonUpstream(`https://api.open-meteo.com/v1/forecast?${q}`);
+    if (!j.current) throw new Error("Open-Meteo returned no current conditions");
+    const c = j.current;
+    const hourly = [];
+    if (j.hourly && Array.isArray(j.hourly.time)) {
+      let start = j.hourly.time.findIndex((t) => t >= c.time);
+      if (start < 0) start = 0;
+      for (let i = start; i < Math.min(start + 24, j.hourly.time.length); i++) hourly.push({ time: j.hourly.time[i], temperatureC: j.hourly.temperature_2m[i], precipitationProbabilityPct: j.hourly.precipitation_probability[i], weatherCode: j.hourly.weather_code[i], conditions: WMO_CODES[j.hourly.weather_code[i]] || null });
+    }
+    const daily = j.daily && Array.isArray(j.daily.time) ? j.daily.time.map((d, i) => ({ date: d, weatherCode: j.daily.weather_code[i], conditions: WMO_CODES[j.daily.weather_code[i]] || null, tempMaxC: j.daily.temperature_2m_max[i], tempMinC: j.daily.temperature_2m_min[i], precipitationSumMm: j.daily.precipitation_sum[i], precipitationProbabilityMaxPct: j.daily.precipitation_probability_max[i], windSpeedMaxKmh: j.daily.wind_speed_10m_max[i], sunrise: j.daily.sunrise[i], sunset: j.daily.sunset[i] })) : [];
+    return { product: "Weather Forecast - Current Conditions, Hourly & 7-Day Outlook", fetchedAt: nowIso(), source: "Open-Meteo forecast API (api.open-meteo.com, free, no key), fetched live at request time",
+      location: { latitude: j.latitude, longitude: j.longitude, timezone: j.timezone, elevationM: j.elevation },
+      current: { time: c.time, temperatureC: c.temperature_2m, apparentTemperatureC: c.apparent_temperature, relativeHumidityPct: c.relative_humidity_2m, isDay: c.is_day === 1, precipitationMm: c.precipitation, weatherCode: c.weather_code, conditions: WMO_CODES[c.weather_code] || null, cloudCoverPct: c.cloud_cover, pressureMslHpa: c.pressure_msl, windSpeedKmh: c.wind_speed_10m, windDirectionDeg: c.wind_direction_10m, windGustsKmh: c.wind_gusts_10m },
+      hourlyNext24h: hourly, daily7d: daily, units: { temperature: "celsius", windSpeed: "km/h", precipitation: "mm", pressure: "hPa" } };
+  });
+}
+
+// 2. Crypto spot prices (Kraken primary, CoinGecko fallback) — $0.005, cache 30s.
+const KRAKEN_PAIR = { BTC: "XBTUSD", XBT: "XBTUSD", DOGE: "XDGUSD", ETH: "ETHUSD", SOL: "SOLUSD", XRP: "XRPUSD", ADA: "ADAUSD", DOT: "DOTUSD", LINK: "LINKUSD", LTC: "LTCUSD", AVAX: "AVAXUSD", ATOM: "ATOMUSD", NEAR: "NEARUSD", UNI: "UNIUSD", AAVE: "AAVEUSD", ARB: "ARBUSD", OP: "OPUSD", INJ: "INJUSD", SUI: "SUIUSD", PEPE: "PEPEUSD", WIF: "WIFUSD", BONK: "BONKUSD", TRX: "TRXUSD", XLM: "XLMUSD", ETC: "ETCUSD", FIL: "FILUSD", APT: "APTUSD", ICP: "ICPUSD", HBAR: "HBARUSD", ALGO: "ALGOUSD", VET: "VETUSD", SAND: "SANDUSD", MANA: "MANAUSD", GRT: "GRTUSD", SEI: "SEIUSD", TIA: "TIAUSD", RENDER: "RENDERUSD", FET: "FETUSD", POL: "POLUSD", MATIC: "MATICUSD", USDT: "USDTUSD", USDC: "USDCUSD", DAI: "DAIUSD", BCH: "BCHUSD", XMR: "XMRUSD", ZEC: "ZECUSD", EOS: "EOSUSD", XTZ: "XTZUSD", FLOW: "FLOWUSD", AXS: "AXSUSD", THETA: "THETAUSD", EGLD: "EGLDUSD", KAVA: "KAVAUSD", SNX: "SNXUSD", CRV: "CRVUSD", LDO: "LDOUSD", MKR: "MKRUSD", COMP: "COMPUSD", ENS: "ENSUSD", IMX: "IMXUSD", STX: "STXUSD", RUNE: "RUNEUSD", KAS: "KASUSD", ONDO: "ONDOUSD", JUP: "JUPUSD", PYTH: "PYTHUSD", WLD: "WLDUSD", ENA: "ENAUSD", TAO: "TAOUSD", HYPE: "HYPEUSD", TON: "TONUSD", SHIB: "SHIBUSD" };
+const COINGECKO_ID = { BTC: "bitcoin", ETH: "ethereum", SOL: "solana", XRP: "ripple", DOGE: "dogecoin", ADA: "cardano", TRX: "tron", LINK: "chainlink", AVAX: "avalanche-2", DOT: "polkadot", LTC: "litecoin", BCH: "bitcoin-cash", NEAR: "near", UNI: "uniswap", ICP: "internet-computer", ETC: "ethereum-classic", XLM: "stellar", ATOM: "cosmos", FIL: "filecoin", HBAR: "hedera-hashgraph", ARB: "arbitrum", OP: "optimism", INJ: "injective-protocol", SUI: "sui", APT: "aptos", PEPE: "pepe", WIF: "dogwifcoin", BONK: "bonk", AAVE: "aave", ALGO: "algorand", VET: "vechain", SAND: "the-sandbox", MANA: "decentraland", GRT: "the-graph", SEI: "sei-network", TIA: "celestia", RENDER: "render-token", FET: "fetch-ai", POL: "polygon-ecosystem-token", MATIC: "matic-network", USDT: "tether", USDC: "usd-coin", DAI: "dai", XMR: "monero", ZEC: "zcash", SHIB: "shiba-inu", TON: "the-open-network", HYPE: "hyperliquid", TAO: "bittensor", ONDO: "ondo-finance", ENA: "ethena", WLD: "worldcoin-wld", JUP: "jupiter-exchange-solana", PYTH: "pyth-network", KAS: "kaspa", STX: "blockstack", IMX: "immutable-x", LDO: "lido-dao", MKR: "maker", ENS: "ethereum-name-service", CRV: "curve-dao-token", SNX: "havven", RUNE: "thorchain" };
+function parseSymbols(raw, fallback) {
+  const list = String(raw || fallback).toUpperCase().split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
+  const uniq = [...new Set(list)];
+  if (!uniq.length || uniq.length > 20) throw badRequest("invalid ?symbols= (expected 1-20 comma-separated tickers, e.g. BTC,ETH,SOL)");
+  for (const s of uniq) if (!/^[A-Z0-9]{2,15}$/.test(s)) throw badRequest(`invalid symbol "${s}" (expected 2-15 alphanumeric characters)`);
+  return uniq;
+}
+async function cryptoPricesProduct(p = {}) {
+  const symbols = parseSymbols(p.symbols || p.symbol, "BTC,ETH,SOL");
+  return cachedProduct(`prices:${symbols.join(",")}`, 30000, async () => {
+    const prices = {}; const missing = [];
+    const krakenSymbols = symbols.filter((s) => KRAKEN_PAIR[s]);
+    if (krakenSymbols.length) {
+      try {
+        const pairs = krakenSymbols.map((s) => KRAKEN_PAIR[s]).join(",");
+        const j = await fetchJsonUpstream(`https://api.kraken.com/0/public/Ticker?pair=${pairs}`);
+        if (j.error && j.error.length) throw new Error(j.error.join("; "));
+        const result = j.result || {};
+        for (const s of krakenSymbols) {
+          const key = Object.keys(result).find((k) => k === KRAKEN_PAIR[s] || k.replace(/^X|^Z/g, "").startsWith(s === "BTC" ? "XBT" : s) || k.includes(s));
+          const t = key && result[key];
+          if (!t) { missing.push(s); continue; }
+          const last = Number(t.c[0]), open = Number(t.o);
+          prices[s] = { symbol: s, priceUsd: last, bidUsd: Number(t.b[0]), askUsd: Number(t.a[0]), open24hUsd: open, high24hUsd: Number(t.h[1]), low24hUsd: Number(t.l[1]), volume24h: Number(t.v[1]), vwap24hUsd: Number(t.p[1]), trades24h: t.t[1], change24hPct: open ? round2((last / open - 1) * 100) : null, source: "kraken" };
+        }
+      } catch { missing.push(...krakenSymbols.filter((s) => !prices[s])); }
+    }
+    missing.push(...symbols.filter((s) => !KRAKEN_PAIR[s] && !prices[s]));
+    const cgSymbols = [...new Set(missing)].filter((s) => COINGECKO_ID[s]);
+    if (cgSymbols.length) {
+      try {
+        const ids = cgSymbols.map((s) => COINGECKO_ID[s]).join(",");
+        const j = await fetchJsonUpstream(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true&include_24hr_vol=true&include_market_cap=true`);
+        for (const s of cgSymbols) {
+          const d = j[COINGECKO_ID[s]];
+          if (d && d.usd != null) prices[s] = { symbol: s, priceUsd: d.usd, change24hPct: round2(d.usd_24h_change), volume24hUsd: d.usd_24h_vol ?? null, marketCapUsd: d.usd_market_cap ?? null, source: "coingecko" };
+        }
+      } catch { /* fall through to not-found reporting */ }
+    }
+    const found = symbols.filter((s) => prices[s]).map((s) => prices[s]);
+    if (!found.length) throw new Error(`no price source answered for: ${symbols.join(", ")}`);
+    return { product: "Crypto Spot Prices - Multi-Asset USD Oracle", fetchedAt: nowIso(), source: "Kraken public Ticker API primary, CoinGecko simple/price fallback, fetched live at request time",
+      count: found.length, prices: found, notFound: symbols.filter((s) => !prices[s]),
+      note: "change24hPct from Kraken is last vs 24h open; CoinGecko rows carry its rolling 24h change. Spot data only, not financial advice." };
+  });
+}
+
+// 3. OHLC candles (Kraken) — $0.01, cache 60s (15 min for daily+).
+async function cryptoOhlcProduct(p = {}) {
+  const symbol = String(p.symbol || "BTC").toUpperCase().trim();
+  if (!/^[A-Z0-9]{2,15}$/.test(symbol) || !KRAKEN_PAIR[symbol]) throw badRequest(`unsupported ?symbol=${symbol} (expected a Kraken-listed ticker such as BTC, ETH, SOL)`);
+  const interval = p.interval === undefined ? 60 : Number(p.interval);
+  if (![1, 5, 15, 30, 60, 240, 1440, 10080, 21600].includes(interval)) throw badRequest("invalid ?interval= (expected minutes: 1, 5, 15, 30, 60, 240, 1440, 10080 or 21600)");
+  const limit = p.limit === undefined ? 100 : Number(p.limit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 720) throw badRequest("invalid ?limit= (expected integer 1-720)");
+  const ttl = interval >= 1440 ? 900000 : 60000;
+  return cachedProduct(`ohlc:${symbol}:${interval}:${limit}`, ttl, async () => {
+    const j = await fetchJsonUpstream(`https://api.kraken.com/0/public/OHLC?pair=${KRAKEN_PAIR[symbol]}&interval=${interval}`);
+    if (j.error && j.error.length) throw new Error(`Kraken: ${j.error.join("; ")}`);
+    const key = Object.keys(j.result || {}).find((k) => k !== "last");
+    const rows = (j.result && j.result[key]) || [];
+    if (!rows.length) throw new Error(`Kraken returned no candles for ${symbol}`);
+    const candles = rows.slice(-limit).map((c) => ({ time: new Date(Number(c[0]) * 1000).toISOString(), open: Number(c[1]), high: Number(c[2]), low: Number(c[3]), close: Number(c[4]), vwap: Number(c[5]), volume: Number(c[6]), trades: Number(c[7]) }));
+    const first = candles[0], last = candles[candles.length - 1];
+    return { product: "Crypto OHLC Candles - Kraken Price History", fetchedAt: nowIso(), source: "Kraken public OHLC API, fetched live at request time",
+      symbol, pair: `${symbol}/USD (Kraken)`, intervalMinutes: interval, count: candles.length,
+      summary: { lastCloseUsd: last.close, periodHighUsd: Math.max(...candles.map((c) => c.high)), periodLowUsd: Math.min(...candles.map((c) => c.low)), changePct: first.open ? round2((last.close / first.open - 1) * 100) : null, totalVolume: round2(candles.reduce((s, c) => s + c.volume, 0)) },
+      candles, note: "The final candle is the current, still-forming interval. Market data only, not financial advice." };
+  });
+}
+
+// 4. Multi-chain gas (publicnode + drpc fallbacks) — $0.005, cache 30s.
+const GAS_CHAINS = [
+  { chain: "ethereum", chainId: 1, native: "ETH", rpcs: ["https://eth.drpc.org", "https://ethereum-rpc.publicnode.com"] },
+  { chain: "base", chainId: 8453, native: "ETH", rpcs: ["https://base-rpc.publicnode.com", "https://base.drpc.org"] },
+  { chain: "arbitrum", chainId: 42161, native: "ETH", rpcs: ["https://arbitrum-one-rpc.publicnode.com", "https://arbitrum.drpc.org"] },
+  { chain: "polygon", chainId: 137, native: "POL", rpcs: ["https://polygon-bor-rpc.publicnode.com", "https://polygon.drpc.org"] },
+  { chain: "optimism", chainId: 10, native: "ETH", rpcs: ["https://optimism-rpc.publicnode.com", "https://optimism.drpc.org"] },
+];
+async function rpcOn(rpcs, method, params) {
+  let lastErr = null;
+  for (const rpc of rpcs) {
+    try {
+      const r = await fetch(rpc, { method: "POST", signal: AbortSignal.timeout(10000), headers: { "content-type": "application/json", "user-agent": "LensExtract-DataPack/1.0 (+x402 service)" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+      if (!r.ok) { lastErr = new Error(`${rpc} HTTP ${r.status}`); continue; }
+      const j = await r.json();
+      if (j.error) { lastErr = new Error(`${rpc} ${method}: ${j.error.message || "RPC error"}`); continue; }
+      return { result: j.result, rpc };
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error("all RPC endpoints failed");
+}
+async function gasMultichainProduct() {
+  return cachedProduct("gas-multichain", 30000, async () => {
+    const nativeUsd = {};
+    try {
+      const spot = await cryptoPricesProduct({ symbols: "ETH,POL" });
+      for (const row of spot.prices) nativeUsd[row.symbol] = row.priceUsd;
+    } catch { /* USD estimates become null, gwei still served */ }
+    const chains = await Promise.all(GAS_CHAINS.map(async (c) => {
+      try {
+        const gp = await rpcOn(c.rpcs, "eth_gasPrice", []);
+        const blockRes = await rpcOn(c.rpcs, "eth_getBlockByNumber", ["latest", false]).catch(() => null);
+        const gasWei = hexToBig(gp.result);
+        const gwei = Number(gasWei) / 1e9;
+        const usd = nativeUsd[c.native];
+        const b = blockRes ? blockRes.result : null;
+        return { chain: c.chain, chainId: c.chainId, nativeToken: c.native, gasPriceWei: gasWei.toString(), gasPriceGwei: Math.round(gwei * 1e6) / 1e6,
+          baseFeeGwei: b && b.baseFeePerGas ? Math.round(Number(hexToBig(b.baseFeePerGas)) / 1e3) / 1e6 : null,
+          blockNumber: b ? Number(hexToBig(b.number)) : null,
+          nativePriceUsd: usd ?? null,
+          simpleTransferCostUsd: usd ? Math.round(gwei * 21000 / 1e9 * usd * 1e6) / 1e6 : null,
+          rpcUsed: gp.rpc, error: null };
+      } catch (e) {
+        return { chain: c.chain, chainId: c.chainId, nativeToken: c.native, gasPriceWei: null, gasPriceGwei: null, baseFeeGwei: null, blockNumber: null, nativePriceUsd: nativeUsd[c.native] ?? null, simpleTransferCostUsd: null, rpcUsed: null, error: e.message };
+      }
+    }));
+    if (!chains.some((c) => c.gasPriceGwei != null)) throw new Error("all chain RPC endpoints failed");
+    return { product: "Multi-Chain Gas Tracker - Ethereum, Base, Arbitrum, Polygon, Optimism", fetchedAt: nowIso(),
+      source: "Public JSON-RPC endpoints (publicnode + drpc fallbacks, eth_gasPrice + latest block) queried at request time; native-token USD from Kraken/CoinGecko spot",
+      chains, note: "simpleTransferCostUsd estimates a 21,000-gas native transfer at the current gas price; L2 chains additionally charge an L1 data fee not included here." };
+  });
+}
+
+// 5. Bitcoin mempool fees (mempool.space) — $0.005, cache 30s.
+async function btcFeesProduct() {
+  return cachedProduct("btc-fees", 30000, async () => {
+    const [fees, mempool, tip, spot] = await Promise.allSettled([
+      fetchJsonUpstream("https://mempool.space/api/v1/fees/recommended"),
+      fetchJsonUpstream("https://mempool.space/api/mempool"),
+      fetchTextUpstream("https://mempool.space/api/blocks/tip/height"),
+      cryptoPricesProduct({ symbols: "BTC" }),
+    ]);
+    if (fees.status !== "fulfilled") throw new Error(`mempool.space fees unavailable: ${fees.reason.message}`);
+    const f = fees.value;
+    const btcUsd = spot.status === "fulfilled" && spot.value.prices[0] ? spot.value.prices[0].priceUsd : null;
+    const tier = (satPerVb) => ({ satPerVb, estCostUsd140Vb: btcUsd && satPerVb != null ? Math.round(satPerVb * 140 / 1e8 * btcUsd * 10000) / 10000 : null });
+    return { product: "Bitcoin Transaction Fees - Mempool Fee Estimates", fetchedAt: nowIso(), source: "mempool.space public API (fees/recommended, mempool, blocks/tip), fetched live at request time",
+      btcPriceUsd: btcUsd,
+      recommended: { fastestFee: tier(f.fastestFee), halfHourFee: tier(f.halfHourFee), hourFee: tier(f.hourFee), economyFee: tier(f.economyFee), minimumFee: tier(f.minimumFee) },
+      mempool: mempool.status === "fulfilled" ? { txCount: mempool.value.count, totalVsize: mempool.value.vsize, totalFeesBtc: mempool.value.total_fee != null ? mempool.value.total_fee / 1e8 : null } : null,
+      tipHeight: tip.status === "fulfilled" ? Number(tip.value.text.trim()) || null : null,
+      note: "estCostUsd140Vb prices a typical ~140 vByte single-input SegWit transaction at each tier." };
+  });
+}
+
+// 6. Token price/liquidity by contract (DexScreener) — $0.01, cache 60s.
+const DEX_CHAINS = { base: "base", ethereum: "ethereum", eth: "ethereum", arbitrum: "arbitrum", polygon: "polygon", optimism: "optimism", bsc: "bsc", solana: "solana", avalanche: "avalanche", linea: "linea", scroll: "scroll", zksync: "zksync", blast: "blast", mantle: "mantle", sui: "sui", ton: "ton" };
+async function tokenInfoProduct(p = {}) {
+  const address = String(p.address || "").trim();
+  const chainRaw = String(p.chain || "base").toLowerCase().trim();
+  if (!DEX_CHAINS[chainRaw]) throw badRequest(`unsupported ?chain=${chainRaw} (expected one of: ${Object.keys(DEX_CHAINS).join(", ")})`);
+  const chain = DEX_CHAINS[chainRaw];
+  const evm = /^0x[0-9a-fA-F]{40}$/.test(address);
+  const sol = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address);
+  if (chain === "solana" ? !sol : !evm) throw badRequest(chain === "solana" ? "missing or invalid ?address= (expected a Solana mint address)" : "missing or invalid ?address= (expected a 0x-prefixed 20-byte contract address)");
+  return cachedProduct(`token:${chain}:${address.toLowerCase()}`, 60000, async () => {
+    let j;
+    try { j = await fetchJsonUpstream(`https://api.dexscreener.com/latest/dex/tokens/${encodeURIComponent(address)}`); }
+    catch (e) {
+      if (!/HTTP 429/.test(e.message)) throw e;
+      await new Promise((r) => setTimeout(r, 900));
+      j = await fetchJsonUpstream(`https://api.dexscreener.com/latest/dex/tokens/${encodeURIComponent(address)}`);
+    }
+    const all = Array.isArray(j.pairs) ? j.pairs : [];
+    const pairs = all.filter((x) => x.chainId === chain).sort((a, b) => ((b.liquidity && b.liquidity.usd) || 0) - ((a.liquidity && a.liquidity.usd) || 0));
+    const shape = (x) => ({ dex: x.dexId, pairAddress: x.pairAddress, url: x.url,
+      baseToken: x.baseToken, quoteToken: x.quoteToken,
+      priceUsd: x.priceUsd != null ? Number(x.priceUsd) : null, priceNative: x.priceNative != null ? Number(x.priceNative) : null,
+      liquidityUsd: x.liquidity ? x.liquidity.usd ?? null : null, fdvUsd: x.fdv ?? null, marketCapUsd: x.marketCap ?? null,
+      volumeUsd: x.volume || null, priceChangePct: x.priceChange || null, txns: x.txns || null,
+      pairCreatedAt: x.pairCreatedAt ? new Date(x.pairCreatedAt).toISOString() : null,
+      info: x.info ? { imageUrl: x.info.imageUrl || null, websites: x.info.websites || [], socials: x.info.socials || [] } : null });
+    if (!pairs.length) return { product: "Token Info - Price, Liquidity & DEX Pairs by Contract", fetchedAt: nowIso(), source: "DexScreener public API (api.dexscreener.com), fetched live at request time",
+      found: false, chain, address, pairsOnOtherChains: [...new Set(all.map((x) => x.chainId))],
+      detail: `No DEX pair found for this address on ${chain}. Check the chain parameter; pairsOnOtherChains lists where DexScreener does see it.` };
+    return { product: "Token Info - Price, Liquidity & DEX Pairs by Contract", fetchedAt: nowIso(), source: "DexScreener public API (api.dexscreener.com), fetched live at request time",
+      found: true, chain, address, pairCount: pairs.length, topPair: shape(pairs[0]), pairs: pairs.slice(0, 5).map(shape),
+      note: "Top pair is the deepest-liquidity pool on the requested chain. DEX data only - verify contract safety separately before trading." };
+  });
+}
+
+// 7. Domain intel: DNS records (Cloudflare DoH) + RDAP whois — $0.005, cache 15 min.
+function parseDomain(raw) {
+  let d = String(raw || "").trim().toLowerCase();
+  d = d.replace(/^https?:\/\//, "").split(/[/?#]/)[0].replace(/:\d+$/, "").replace(/\.$/, "");
+  if (!/^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(d)) throw badRequest("missing or invalid ?domain= (expected a domain such as example.com)");
+  return d;
+}
+async function dohQuery(name, type) {
+  const j = await fetchJsonUpstream(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${type}`, { timeoutMs: 12000, headers: { accept: "application/dns-json" } });
+  return { status: j.Status, ad: !!j.AD, answers: (j.Answer || []).map((a) => ({ data: a.data, ttl: a.TTL })) };
+}
+async function domainIntelProduct(p = {}) {
+  const domain = parseDomain(p.domain || p.name);
+  return cachedProduct(`domain:${domain}`, 900000, async () => {
+    const types = ["A", "AAAA", "MX", "TXT", "NS", "CNAME", "SOA"];
+    const rdapPromise = fetchJsonUpstream(`https://rdap.org/domain/${encodeURIComponent(domain)}`, { timeoutMs: 15000 }).then((j) => ({ ok: true, j })).catch((e) => ({ ok: false, error: e.message }));
+    const dnsResults = [];
+    for (let i = 0; i < types.length; i += 3) dnsResults.push(...await Promise.allSettled(types.slice(i, i + 3).map((t) => dohQuery(domain, t))));
+    const rdapResult = await rdapPromise;
+    const dns = {}; let dnsOk = false;
+    types.forEach((t, i) => { if (dnsResults[i].status === "fulfilled") { dns[t] = dnsResults[i].value.answers; if (dnsResults[i].value.status === 0) dnsOk = true; } else dns[t] = []; });
+    let rdap = null;
+    if (rdapResult.ok) {
+      const j = rdapResult.j;
+      const registrarEntity = (j.entities || []).find((e) => (e.roles || []).includes("registrar"));
+      let registrar = null;
+      const vcard = registrarEntity && registrarEntity.vcardArray && registrarEntity.vcardArray[1];
+      if (Array.isArray(vcard)) { const fn = vcard.find((x) => x[0] === "fn"); if (fn) registrar = fn[3]; }
+      const events = {};
+      for (const e of j.events || []) events[e.eventAction] = e.eventDate;
+      rdap = { handle: j.handle || null, status: j.status || [], registrar,
+        registeredAt: events.registration || null, expiresAt: events.expiration || null, lastChangedAt: events["last changed"] || null,
+        nameservers: (j.nameservers || []).map((n) => n.ldhName).filter(Boolean),
+        dnssecSigned: !!(j.secureDNS && j.secureDNS.delegationSigned) };
+    }
+    if (!dnsOk && !rdap) throw new Error(`no DNS or RDAP data answered for ${domain}`);
+    return { product: "Domain Intel - DNS Records & RDAP Registration Lookup", fetchedAt: nowIso(),
+      source: "Cloudflare DNS-over-HTTPS (cloudflare-dns.com) for records + rdap.org for registration data, fetched live at request time",
+      domain, dns, rdap, rdapError: rdap ? null : rdapResult.error,
+      summary: { hasA: dns.A.length > 0, hasMx: dns.MX.length > 0, nameserverCount: dns.NS.length, registrar: rdap ? rdap.registrar : null, expiresAt: rdap ? rdap.expiresAt : null } };
+  });
+}
+
+// 8. Email validation: syntax + MX (DoH) + disposable/role flags — $0.005, cache 5 min.
+const DISPOSABLE_DOMAINS = new Set(["mailinator.com", "guerrillamail.com", "guerrillamail.net", "10minutemail.com", "temp-mail.org", "tempmail.com", "throwawaymail.com", "yopmail.com", "getnada.com", "nada.email", "maildrop.cc", "dispostable.com", "fakeinbox.com", "sharklasers.com", "grr.la", "spam4.me", "trashmail.com", "mailnesia.com", "mintemail.com", "tempinbox.com", "burnermail.io", "inboxbear.com", "mohmal.com", "emailondeck.com", "tempail.com", "luxusmail.org", "anonaddy.me", "33mail.com", "mailcatch.com", "mytemp.email", "tempmailo.com", "tmpmail.org", "tmpmail.net", "disposablemail.com", "mailtemp.info", "spambog.com", "deadaddress.com", "wegwerfmail.de", "einrot.com", "spamgourmet.com"]);
+const FREE_PROVIDERS = new Set(["gmail.com", "googlemail.com", "yahoo.com", "hotmail.com", "outlook.com", "live.com", "icloud.com", "me.com", "proton.me", "protonmail.com", "aol.com", "gmx.com", "mail.com", "yandex.com", "zoho.com", "fastmail.com"]);
+const ROLE_LOCALS = new Set(["admin", "administrator", "info", "support", "sales", "contact", "hello", "noreply", "no-reply", "postmaster", "webmaster", "abuse", "billing", "help", "team", "office", "marketing", "hr", "jobs", "press", "security", "privacy", "legal", "root", "sysadmin", "hostmaster"]);
+async function emailValidateProduct(p = {}) {
+  const email = String(p.email || "").trim().toLowerCase();
+  if (!email || email.length > 254) throw badRequest("missing or invalid ?email= (expected an email address)");
+  return cachedProduct(`email:${email}`, 300000, async () => {
+    const reasons = [];
+    const syntaxValid = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(email) && !email.includes("..");
+    const [local, domain] = syntaxValid ? email.split("@") : [null, null];
+    if (!syntaxValid) reasons.push("syntax_invalid");
+    let mx = [], hasMx = false, hasAddressRecord = false, mxError = null;
+    if (syntaxValid) {
+      const [mxRes, aRes] = await Promise.allSettled([dohQuery(domain, "MX"), dohQuery(domain, "A")]);
+      if (mxRes.status === "fulfilled") { mx = mxRes.value.answers.map((a) => a.data); hasMx = mx.length > 0 && !mx.every((m) => /^0\s+\.?$/.test(m)); }
+      else mxError = mxRes.reason.message;
+      if (aRes.status === "fulfilled") hasAddressRecord = aRes.value.answers.length > 0;
+      if (!hasMx) reasons.push(hasAddressRecord ? "no_mx_but_domain_resolves" : "no_mx_records");
+    }
+    const disposable = domain ? DISPOSABLE_DOMAINS.has(domain) : false;
+    const freeProvider = domain ? FREE_PROVIDERS.has(domain) : false;
+    const roleBased = local ? ROLE_LOCALS.has(local.split("+")[0]) : false;
+    if (disposable) reasons.push("disposable_domain");
+    if (roleBased) reasons.push("role_based_address");
+    const deliverableLikely = syntaxValid && hasMx && !disposable;
+    let score = 0;
+    if (syntaxValid) score += 40;
+    if (hasMx) score += 40; else if (hasAddressRecord) score += 10;
+    if (syntaxValid && !disposable) score += 20;
+    if (roleBased) score -= 10;
+    return { product: "Email Validation - Syntax, MX & Disposable-Domain Check", fetchedAt: nowIso(),
+      source: "RFC-style syntax check + live MX/A lookups via Cloudflare DNS-over-HTTPS + built-in disposable/role lists",
+      email, syntaxValid, domain, localPart: local, hasMx, mxRecords: mx, domainResolves: hasAddressRecord,
+      disposable, freeProvider, roleBased, deliverableLikely, score: Math.max(0, Math.min(100, score)), reasons, mxError,
+      note: "Mailbox existence is not probed (no SMTP handshake); deliverableLikely means syntax is valid, the domain accepts mail (MX), and it is not a known disposable domain." };
+  });
+}
+
+// 9. Crypto news headlines (Cointelegraph + Decrypt RSS) — $0.005, cache 10 min.
+function rssItems(xml, sourceName) {
+  const items = [];
+  const blocks = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || [];
+  const pick = (block, tag) => {
+    const m = block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, "i"));
+    if (!m) return null;
+    let v = m[1].trim().replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/, "$1").trim();
+    v = dec(v.replace(/<[^>]+>/g, " ")).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/\s+/g, " ").trim();
+    return v || null;
+  };
+  for (const b of blocks) {
+    const title = pick(b, "title"), link = pick(b, "link");
+    if (!title || !link) continue;
+    const pub = pick(b, "pubDate") || pick(b, "dc:date");
+    const ts = pub ? Date.parse(pub) : NaN;
+    const cats = [...b.matchAll(/<category[^>]*>([\s\S]*?)<\/category>/gi)].map((m) => dec(m[1].replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/, "$1").trim())).filter(Boolean).slice(0, 5);
+    items.push({ title, link, source: sourceName, publishedAt: isFinite(ts) ? new Date(ts).toISOString() : null, summary: (pick(b, "description") || "").slice(0, 280) || null, categories: cats });
+  }
+  return items;
+}
+async function cryptoNewsProduct(p = {}) {
+  const limit = p.limit === undefined ? 10 : Number(p.limit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw badRequest("invalid ?limit= (expected integer 1-50)");
+  return cachedProduct(`news:${limit}`, 600000, async () => {
+    const feeds = [["Cointelegraph", "https://cointelegraph.com/rss"], ["Decrypt", "https://decrypt.co/feed"]];
+    const results = await Promise.allSettled(feeds.map(([name, url]) => fetchTextUpstream(url, { timeoutMs: 12000 }).then((r) => rssItems(r.text, name))));
+    const warnings = []; let all = [];
+    results.forEach((r, i) => { if (r.status === "fulfilled") all.push(...r.value); else warnings.push(`${feeds[i][0]} feed failed: ${r.reason.message}`); });
+    if (!all.length) throw new Error(`both news feeds failed (${warnings.join("; ")})`);
+    const seen = new Set();
+    all = all.filter((x) => { const k = x.link || x.title.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+    all.sort((a, b) => String(b.publishedAt || "").localeCompare(String(a.publishedAt || "")));
+    return { product: "Crypto News Headlines - Cointelegraph & Decrypt RSS Digest", fetchedAt: nowIso(),
+      source: "Cointelegraph RSS (cointelegraph.com/rss) + Decrypt RSS (decrypt.co/feed), fetched live, merged and deduped at request time",
+      count: Math.min(limit, all.length), totalAvailable: all.length, articles: all.slice(0, limit), warnings };
+  });
+}
+
+// 10. Trending tokens (CoinGecko) — $0.005, cache 5 min.
+async function trendingTokensProduct() {
+  return cachedProduct("trending", 300000, async () => {
+    const j = await fetchJsonUpstream("https://api.coingecko.com/api/v3/search/trending");
+    const coins = (j.coins || []).map((c, i) => {
+      const it = c.item || {};
+      const d = it.data || {};
+      return { rank: i + 1, id: it.id, name: it.name, symbol: it.symbol, marketCapRank: it.market_cap_rank ?? null,
+        thumb: it.thumb || null, priceUsd: d.price ?? null,
+        priceChange24hPct: d.price_change_percentage_24h ? round2(d.price_change_percentage_24h.usd) : null,
+        marketCapUsd: d.market_cap ?? null, totalVolumeUsd: d.total_volume ?? null, score: it.score ?? null };
+    });
+    if (!coins.length) throw new Error("CoinGecko trending returned no coins");
+    return { product: "Trending Tokens - Most Searched Coins Right Now", fetchedAt: nowIso(), source: "CoinGecko search/trending API, fetched live at request time",
+      count: coins.length, coins,
+      categories: (j.categories || []).slice(0, 5).map((c) => ({ name: c.name, marketCapChange24hPct: c.data ? round2(c.data.market_cap_change_percentage_24h && c.data.market_cap_change_percentage_24h.usd) : null })),
+      note: "Ranking is CoinGecko's search-interest trending list at fetch time, not a buy signal." };
+  });
+}
+
+// 11. Stablecoin supply flows (DeFiLlama) — $0.01, cache 15 min.
+async function stablecoinFlowsProduct() {
+  return cachedProduct("stablecoin-flows", 900000, async () => {
+    const j = await fetchJsonUpstream("https://stablecoins.llama.fi/stablecoins?includePrices=true", { timeoutMs: 15000 });
+    const assets = (j.peggedAssets || []).filter((a) => a.circulating && a.circulating.peggedUSD != null);
+    if (!assets.length) throw new Error("DeFiLlama stablecoins payload was empty");
+    const delta = (now, prev) => (prev == null ? { usd: null, pct: null } : { usd: Math.round(now - prev), pct: prev ? round2((now / prev - 1) * 100) : null });
+    const rows = assets.map((a) => {
+      const now = a.circulating.peggedUSD;
+      return { name: a.name, symbol: a.symbol, priceUsd: a.price ?? null, circulatingUsd: Math.round(now),
+        change1d: delta(now, a.circulatingPrevDay && a.circulatingPrevDay.peggedUSD),
+        change7d: delta(now, a.circulatingPrevWeek && a.circulatingPrevWeek.peggedUSD),
+        change30d: delta(now, a.circulatingPrevMonth && a.circulatingPrevMonth.peggedUSD) };
+    }).sort((a, b) => b.circulatingUsd - a.circulatingUsd);
+    const sum = (key) => rows.reduce((s, r) => s + (r[key].usd || 0), 0);
+    const total = rows.reduce((s, r) => s + r.circulatingUsd, 0);
+    const movers = rows.slice(0, 50).filter((r) => r.change7d.usd != null).sort((a, b) => b.change7d.usd - a.change7d.usd);
+    return { product: "Stablecoin Supply Flows - Mint/Burn Deltas by Issuer", fetchedAt: nowIso(),
+      source: "DeFiLlama stablecoins API (stablecoins.llama.fi, includePrices), fetched live at request time; deltas vs prev day/week/month circulating",
+      totalCirculatingUsd: total, assetCount: rows.length,
+      totalChange1dUsd: sum("change1d"), totalChange7dUsd: sum("change7d"), totalChange30dUsd: sum("change30d"),
+      top15: rows.slice(0, 15),
+      biggestInflow7d: movers.slice(0, 3).map((r) => ({ symbol: r.symbol, change7dUsd: r.change7d.usd, change7dPct: r.change7d.pct })),
+      biggestOutflow7d: movers.slice(-3).reverse().map((r) => ({ symbol: r.symbol, change7dUsd: r.change7d.usd, change7dPct: r.change7d.pct })),
+      note: "Net issuance (mints minus burns) is a liquidity-flow proxy; figures are DeFiLlama's aggregated circulating supply in USD terms." };
+  });
+}
+
+// 12. URL metadata / OpenGraph (existing fetcher pattern) — $0.005, cache 15 min.
+function isPrivateHost(host) {
+  const h = host.toLowerCase();
+  if (h === "localhost" || h.endsWith(".local") || h.endsWith(".internal")) return true;
+  const m = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (m) { const [a, b] = [Number(m[1]), Number(m[2])]; return a === 10 || a === 127 || a === 0 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254); }
+  return h === "::1" || h.startsWith("fe80:") || h.startsWith("fc") || h.startsWith("fd");
+}
+async function urlMetadataProduct(p = {}) {
+  const raw = String(p.url || "").trim();
+  let u;
+  try { u = new URL(raw); } catch { throw badRequest("missing or invalid ?url= (expected a public http(s) URL)"); }
+  if (!/^https?:$/.test(u.protocol)) throw badRequest("invalid ?url= (only http and https URLs are supported)");
+  if (isPrivateHost(u.hostname)) throw badRequest("invalid ?url= (private/local hosts are not fetched)");
+  return cachedProduct(`urlmeta:${u.href}`, 900000, async () => {
+    const r = await fetch(u.href, { redirect: "follow", signal: AbortSignal.timeout(12000), headers: { "user-agent": "LensExtract/1.0 (+x402 service)", accept: "text/html,application/xhtml+xml" } });
+    if (!r.ok) throw new Error(`target URL returned HTTP ${r.status}`);
+    const contentType = r.headers.get("content-type") || "";
+    let html = "";
+    if (r.body && r.body.getReader) {
+      const reader = r.body.getReader(); const dec2 = new TextDecoder(); let bytes = 0;
+      for (;;) { const { done, value } = await reader.read(); if (done) break; bytes += value.length; html += dec2.decode(value, { stream: true }); if (bytes >= 524288) { try { await reader.cancel(); } catch {} break; } }
+      html += dec2.decode();
+    } else html = (await r.text()).slice(0, 524288);
+    const head = html.slice(0, 262144);
+    const attr = (tag, name) => { const m = tag.match(new RegExp(`${name}\\s*=\\s*["']([^"']*)["']`, "i")); return m ? dec(m[1].trim()) : null; };
+    const metas = {};
+    for (const tag of head.match(/<meta[^>]*>/gi) || []) {
+      const key = (attr(tag, "property") || attr(tag, "name") || attr(tag, "itemprop") || "").toLowerCase();
+      const val = attr(tag, "content");
+      if (key && val && metas[key] === undefined) metas[key] = val;
+    }
+    const titleM = head.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    const title = titleM ? dec(titleM[1].replace(/\s+/g, " ").trim()) : null;
+    let canonical = null, favicon = null;
+    for (const tag of head.match(/<link[^>]*>/gi) || []) {
+      const rel = (attr(tag, "rel") || "").toLowerCase(), href = attr(tag, "href");
+      if (!href) continue;
+      if (rel.includes("canonical") && !canonical) canonical = href;
+      if (rel.includes("icon") && !favicon) favicon = href;
+    }
+    const abs = (v) => { if (!v) return null; try { return new URL(v, r.url).href; } catch { return v; } };
+    const langM = head.match(/<html[^>]*\blang\s*=\s*["']([^"']+)["']/i);
+    return { product: "URL Metadata - OpenGraph, Title, Description & Favicon", fetchedAt: nowIso(),
+      source: "Direct fetch of the target page (same fetcher as /v1/extract); metadata parsed from the HTML head",
+      url: u.href, finalUrl: r.url, status: r.status, contentType: contentType || null, language: langM ? langM[1] : null,
+      title, description: metas.description || metas["og:description"] || null,
+      openGraph: { title: metas["og:title"] || null, description: metas["og:description"] || null, image: abs(metas["og:image"]), type: metas["og:type"] || null, siteName: metas["og:site_name"] || null, url: metas["og:url"] || null },
+      twitter: { card: metas["twitter:card"] || null, title: metas["twitter:title"] || null, description: metas["twitter:description"] || null, image: abs(metas["twitter:image"]) },
+      canonicalUrl: abs(canonical), faviconUrl: abs(favicon) || abs("/favicon.ico"),
+      author: metas.author || metas["article:author"] || null,
+      publishedAt: metas["article:published_time"] || metas["datepublished"] || null,
+      themeColor: metas["theme-color"] || null, keywords: metas.keywords || null };
+  });
+}
+
+// Catalog driving routes + discovery + openapi for the 12 new services.
+// Prices are exact atomic USDC (6 decimals) on Base, fleet payTo.
+const NEW_SERVICE_CATALOG = [
+  { path: "/v1/weather", operationId: "weatherForecast", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
+    summary: "Weather forecast API: current conditions, next-24h hourly and 7-day outlook by latitude/longitude (Open-Meteo)",
+    description: "Weather forecast API for AI agents: current temperature, humidity, wind, precipitation and conditions plus hourly (24h) and daily (7-day) forecasts for any latitude/longitude worldwide, from the free Open-Meteo API. Keywords: weather, forecast, temperature, rain, wind, climate, geolocation weather.",
+    params: [{ name: "lat", required: true, type: "number", description: "Latitude -90..90 (e.g. 52.52)" }, { name: "lon", required: true, type: "number", description: "Longitude -180..180 (e.g. 13.41)" }],
+    outputExample: { current: { temperatureC: 21.4, conditions: "Partly cloudy" }, daily7d: [{ date: "2026-12-11", tempMaxC: 24, tempMinC: 15 }] },
+    produce: (p) => weatherProduct(p) },
+  { path: "/v1/crypto-prices", operationId: "cryptoPrices", priceAtomic: "5000", priceUsd: "0.005000", tag: "Finance",
+    summary: "Crypto spot price oracle: multi-asset USD prices, bid/ask, 24h change/volume for BTC, ETH, SOL and 60+ tickers (Kraken + CoinGecko)",
+    description: "Cryptocurrency spot price API / price oracle: live USD price, bid, ask, 24h open/high/low, volume, VWAP and percent change for up to 20 tickers per call (BTC, ETH, SOL, XRP, DOGE, LINK, AVAX and more) from Kraken with CoinGecko fallback. Keywords: crypto price, bitcoin price, ethereum price, spot price, ticker, market data, oracle.",
+    params: [{ name: "symbols", required: false, type: "string", description: "Comma-separated tickers, max 20 (default BTC,ETH,SOL)" }],
+    outputExample: { prices: [{ symbol: "BTC", priceUsd: 46700, change24hPct: 1.23, source: "kraken" }] },
+    produce: (p) => cryptoPricesProduct(p) },
+  { path: "/v1/crypto-ohlc", operationId: "cryptoOhlc", priceAtomic: "10000", priceUsd: "0.010000", tag: "Finance",
+    summary: "Crypto OHLC candlestick history: open/high/low/close/volume candles for BTC, ETH, SOL and Kraken tickers at 1m-2w intervals",
+    description: "OHLC candlestick / kline history API: up to 720 open-high-low-close-volume-trades candles per call for any Kraken-listed ticker (BTC, ETH, SOL...) at 1, 5, 15, 30, 60, 240, 1440, 10080 or 21600 minute intervals, with period summary. Keywords: ohlc, candles, kline, price history, chart data, technical analysis, backtesting.",
+    params: [{ name: "symbol", required: false, type: "string", description: "Ticker (default BTC)" }, { name: "interval", required: false, type: "number", description: "Candle minutes: 1,5,15,30,60,240,1440,10080,21600 (default 60)" }, { name: "limit", required: false, type: "number", description: "Candles to return, 1-720 (default 100)" }],
+    outputExample: { symbol: "BTC", intervalMinutes: 60, candles: [{ time: "2026-12-11T15:00:00.000Z", open: 46700, high: 46850, low: 46620, close: 46800, volume: 12.5 }] },
+    produce: (p) => cryptoOhlcProduct(p) },
+  { path: "/v1/gas-multichain", operationId: "gasMultichain", priceAtomic: "5000", priceUsd: "0.005000", tag: "Data",
+    summary: "Multi-chain gas tracker: live gas price in gwei + USD transfer cost for Ethereum, Base, Arbitrum, Polygon and Optimism",
+    description: "Gas fee tracker API across EVM chains: current gas price (gwei and wei), EIP-1559 base fee, block number and estimated USD cost of a simple transfer on Ethereum, Base, Arbitrum, Polygon and Optimism, read live from public RPC endpoints with fallbacks. Keywords: gas price, gas tracker, gwei, ethereum fees, base gas, arbitrum gas, polygon gas, optimism gas, transaction cost.",
+    params: [],
+    outputExample: { chains: [{ chain: "base", gasPriceGwei: 0.012, simpleTransferCostUsd: 0.0004 }] },
+    produce: () => gasMultichainProduct() },
+  { path: "/v1/btc-fees", operationId: "btcFees", priceAtomic: "5000", priceUsd: "0.005000", tag: "Finance",
+    summary: "Bitcoin transaction fee estimator: recommended sat/vB tiers (fastest/half-hour/hour/economy), mempool size and USD cost",
+    description: "Bitcoin fee estimation API: mempool.space recommended fee tiers in sat/vB (fastest, half-hour, hour, economy, minimum), mempool transaction count and total vsize, chain tip height, and estimated USD cost of a typical transaction. Keywords: bitcoin fees, btc fee estimator, sat/vB, mempool, transaction fee, confirmation time.",
+    params: [],
+    outputExample: { recommended: { fastestFee: { satPerVb: 3 }, hourFee: { satPerVb: 1 } }, tipHeight: 930000 },
+    produce: () => btcFeesProduct() },
+  { path: "/v1/token-info", operationId: "tokenInfo", priceAtomic: "10000", priceUsd: "0.010000", tag: "Finance",
+    summary: "Token price & liquidity by contract address: DEX pairs, price, liquidity, FDV, volume and price change (DexScreener, Base/Ethereum/Solana+)",
+    description: "Token lookup API by contract address: live DEX price (USD and native), liquidity, fully diluted valuation, market cap, 5m/1h/6h/24h volume and price change, transaction counts and pair info for ERC-20/SPL tokens on Base, Ethereum, Arbitrum, Polygon, Optimism, BSC, Solana and more, via DexScreener. Keywords: token price, dex screener, liquidity, memecoin, contract address lookup, fdv, trading pairs.",
+    params: [{ name: "address", required: true, type: "string", description: "Token contract/mint address" }, { name: "chain", required: false, type: "string", description: "Chain: base (default), ethereum, arbitrum, polygon, optimism, bsc, solana, avalanche, linea, scroll, zksync, blast, mantle, sui, ton" }],
+    outputExample: { found: true, topPair: { dex: "uniswap", priceUsd: 1.0, liquidityUsd: 5000000 } },
+    produce: (p) => tokenInfoProduct(p) },
+  { path: "/v1/domain-intel", operationId: "domainIntel", priceAtomic: "5000", priceUsd: "0.005000", tag: "Data",
+    summary: "Domain intel / WHOIS + DNS lookup: A/AAAA/MX/TXT/NS/CNAME/SOA records, registrar, registration and expiry dates (DoH + RDAP)",
+    description: "Domain intelligence API: full DNS record lookup (A, AAAA, MX, TXT, NS, CNAME, SOA with TTLs) via Cloudflare DNS-over-HTTPS plus RDAP registration data - registrar, status, created/expires dates, nameservers and DNSSEC - for any domain. Keywords: whois, domain lookup, dns records, rdap, registrar, domain expiry, nameservers, osint.",
+    params: [{ name: "domain", required: true, type: "string", description: "Domain to inspect (e.g. example.com)" }],
+    outputExample: { domain: "example.com", dns: { A: [{ data: "93.184.215.14", ttl: 300 }] }, summary: { registrar: "Example Registrar", expiresAt: "2027-01-01T00:00:00Z" } },
+    produce: (p) => domainIntelProduct(p) },
+  { path: "/v1/email-validate", operationId: "emailValidate", priceAtomic: "5000", priceUsd: "0.005000", tag: "Data",
+    summary: "Email validation API: syntax check, live MX record lookup, disposable-domain, free-provider and role-based flags with score",
+    description: "Email address verification API: RFC-style syntax validation, live MX and A record checks via DNS-over-HTTPS, disposable/temporary email domain detection, free-provider and role-based (admin@, info@) flags, deliverability verdict and 0-100 score. Keywords: email validation, email verifier, mx check, disposable email, bounce prevention, lead verification.",
+    params: [{ name: "email", required: true, type: "string", description: "Email address to validate" }],
+    outputExample: { email: "user@example.com", syntaxValid: true, hasMx: true, disposable: false, deliverableLikely: true, score: 100 },
+    produce: (p) => emailValidateProduct(p) },
+  { path: "/v1/crypto-news", operationId: "cryptoNews", priceAtomic: "5000", priceUsd: "0.005000", tag: "Data",
+    summary: "Crypto news headlines API: latest Bitcoin/Ethereum/market articles merged and deduped from Cointelegraph + Decrypt RSS",
+    description: "Cryptocurrency news API: fresh headlines with links, timestamps, summaries and categories merged and deduped from Cointelegraph and Decrypt RSS feeds - Bitcoin, Ethereum, DeFi, regulation and market news for agents. Keywords: crypto news, bitcoin news, headlines, rss digest, market news, blockchain news.",
+    params: [{ name: "limit", required: false, type: "number", description: "Articles to return, 1-50 (default 10)" }],
+    outputExample: { articles: [{ title: "Bitcoin holds key level", link: "https://cointelegraph.com/news/...", source: "Cointelegraph" }] },
+    produce: (p) => cryptoNewsProduct(p) },
+  { path: "/v1/trending-tokens", operationId: "trendingTokens", priceAtomic: "5000", priceUsd: "0.005000", tag: "Finance",
+    summary: "Trending tokens API: most-searched coins right now with price, 24h change, market cap and volume (CoinGecko trending)",
+    description: "Trending cryptocurrency API: CoinGecko's most-searched coins ranked with live USD price, 24h price change, market cap, volume and market-cap rank, plus trending categories - a momentum/attention signal for agents. Keywords: trending tokens, trending coins, most searched crypto, hot coins, momentum, coingecko trending.",
+    params: [],
+    outputExample: { coins: [{ rank: 1, symbol: "BTC", name: "Bitcoin", priceChange24hPct: 1.2 }] },
+    produce: () => trendingTokensProduct() },
+  { path: "/v1/stablecoin-flows", operationId: "stablecoinFlows", priceAtomic: "10000", priceUsd: "0.010000", tag: "Finance",
+    summary: "Stablecoin supply flows: USDT/USDC/DAI circulating supply with 1d/7d/30d mint-burn deltas and biggest inflows/outflows (DeFiLlama)",
+    description: "Stablecoin liquidity flow API: circulating supply and net issuance deltas (1 day, 7 days, 30 days, USD and percent) for USDT, USDC, DAI, FDUSD, USDe, PYUSD and all tracked stablecoins, with market totals and biggest inflow/outflow movers, from DeFiLlama. Keywords: stablecoin flows, usdt supply, usdc mint, stablecoin liquidity, mint burn, defi liquidity signal.",
+    params: [],
+    outputExample: { totalCirculatingUsd: 300000000000, totalChange7dUsd: 1200000000, top15: [{ symbol: "USDT", circulatingUsd: 172000000000 }] },
+    produce: () => stablecoinFlowsProduct() },
+  { path: "/v1/url-metadata", operationId: "urlMetadata", priceAtomic: "5000", priceUsd: "0.005000", tag: "Data",
+    summary: "URL metadata / OpenGraph extractor: title, description, og:image, Twitter card, canonical URL and favicon for any web page",
+    description: "Link preview / URL metadata API: fetch any public web page and extract title, meta description, OpenGraph tags (og:title, og:description, og:image, og:type, site name), Twitter card tags, canonical URL, favicon, author, publish date and language as clean JSON. Keywords: opengraph, link preview, url metadata, meta tags, favicon, web scraping, unfurl.",
+    params: [{ name: "url", required: true, type: "string", description: "Public http(s) page URL" }],
+    outputExample: { title: "Example Domain", description: "Example description", openGraph: { image: "https://example.com/og.png" }, faviconUrl: "https://example.com/favicon.ico" },
+    produce: (p) => urlMetadataProduct(p) },
+];
+
 async function inputParams(request, url) {
   const p = {};
   for (const [k, v] of url.searchParams) p[k] = v;
@@ -1069,7 +1684,7 @@ async function handleFetch(request, env, ctx) {
     }
     if (url.pathname === "/openapi.json") return json(openApiDoc(url.origin));
     if (url.pathname === "/" || url.pathname === "/.well-known/x402" || url.pathname === "/.well-known/x402.json") {
-      return json({ name: "LensExtract", x402Version: 2, endpoints: [{ method: "POST", path: "/v1/extract", price: "$0.001", network: caip2(env), asset: USDC_BASE, payTo: payTo(env) }, { method: "GET", path: "/v1/morpho-vault-audit", price: "$0.10", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET }, { method: "GET", path: "/v1/crypto-alpha-feed", price: "$0.05", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET }, { method: "GET", path: "/v1/base-gas-and-sequencer", price: "$0.005", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET }, { method: "GET", path: "/v1/defi-yield-radar", price: "$0.01", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET }, { method: "GET", path: "/v1/token-contract-guard", price: "$0.01", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET }, { method: "GET", path: "/v1/crypto-momentum-signals", price: "$0.01", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET }, { method: "GET", path: "/v1/stablecoin-peg-monitor", price: "$0.005", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET }, { method: "GET", path: "/v1/fear-greed", price: "$0.005", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET }, { method: "GET", path: "/v1/base-wallet-scan", price: "$0.01", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET }, { method: "GET", path: "/v1/ens-lookup", price: "$0.005", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET }, { method: "GET", path: "/ask", price: "10 sats", network: "stacks:1", asset: "SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token", payTo: ASK_PAY_TO }], legacy: "x402 v1 payments (X-PAYMENT header, network \"base\") are also accepted on the Base USDC routes." });
+      return json({ name: "LensExtract", x402Version: 2, endpoints: [{ method: "POST", path: "/v1/extract", price: "$0.001", network: caip2(env), asset: USDC_BASE, payTo: payTo(env), description: "Web extraction to clean markdown/text by URL (scraping, readability, RAG ingestion)." }, { method: "GET", path: "/v1/morpho-vault-audit", price: "$0.10", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: "Morpho Vaults V2 verified census & timelock audit (owner/curator/timelocks, 63 vaults)." }, { method: "GET", path: "/v1/crypto-alpha-feed", price: "$0.05", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: "Live Morpho Vaults V2 TVL & APY feed (top 25 vaults, net APY, fees)." }, { method: "GET", path: "/v1/base-gas-and-sequencer", price: "$0.005", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: "Base gas price, block base fee/utilization, L1 blob fee, fee history (gwei, sequencer)." }, { method: "GET", path: "/v1/defi-yield-radar", price: "$0.01", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: "Top USDC DeFi yields on Base & Arbitrum by APY (DeFiLlama pools, TVL filter)." }, { method: "GET", path: "/v1/token-contract-guard", price: "$0.01", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: "Base ERC-20 contract safety screen: bytecode, EIP-1967 proxy, standard views (heuristics)." }, { method: "GET", path: "/v1/crypto-momentum-signals", price: "$0.01", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: "BTC/ETH/SOL momentum stats: price, 7d change, RSI(14), 30d realized volatility (Kraken)." }, { method: "GET", path: "/v1/stablecoin-peg-monitor", price: "$0.005", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: "Stablecoin peg prices & deviation from $1 in bps: USDT, USDC, DAI, FDUSD, USDe, PYUSD, TUSD, FRAX." }, { method: "GET", path: "/v1/fear-greed", price: "$0.005", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: "Crypto Fear & Greed index: current value/classification + 30d history (sentiment)." }, { method: "GET", path: "/v1/base-wallet-scan", price: "$0.01", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: "Base wallet scan: ETH balance, tx count, contract flag, major token balances (portfolio lookup)." }, { method: "GET", path: "/v1/ens-lookup", price: "$0.005", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: "ENS forward/reverse resolution: .eth name to address/avatar, address to primary name." }, { method: "GET", path: "/ask", price: "10 sats", network: "stacks:1", asset: "SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token", payTo: ASK_PAY_TO }, ...NEW_SERVICE_CATALOG.map((svc) => ({ method: "GET", path: svc.path, price: "$" + Number(svc.priceUsd).toString(), network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: svc.description }))], legacy: "x402 v1 payments (X-PAYMENT header, network \"base\") are also accepted on the Base USDC routes." });
     }
     if (url.pathname === "/v1/extract" && (request.method === "POST" || request.method === "GET")) {
       let input = {};
@@ -1080,7 +1695,10 @@ async function handleFetch(request, env, ctx) {
         const body = requiredBodyV2(env, resource, error);
         return json(body, 402, { "payment-required": btoa(JSON.stringify(body)) });
       };
-      if (!input.url || !/^https?:\/\//i.test(input.url)) return need("PAYMENT-SIGNATURE header is required; body must include a valid http(s) url");
+      if (!input.url || !/^https?:\/\//i.test(input.url)) {
+        if (request.headers.get("payment-signature") || request.headers.get("x-payment")) return json({ error: "body must include a valid http(s) url", retryable: false, fetchedAt: new Date().toISOString() }, 400);
+        return need("PAYMENT-SIGNATURE header is required; body must include a valid http(s) url");
+      }
       const callFac = async (p, body) => { const r = await fetch(`${FAC}${p}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); return { status: r.status, json: await r.json().catch(() => null), text: "" }; };
       const verifyAndSettle = async (version, payload, requirements) => {
         const body = { x402Version: version, paymentPayload: payload, paymentRequirements: requirements };
@@ -1113,7 +1731,7 @@ async function handleFetch(request, env, ctx) {
       const receiptHeaders = verdict.version === 2
         ? { "payment-response": btoa(JSON.stringify({ success: true, transaction: verdict.transaction, network: caip2(env), payer: verdict.payer })) }
         : { "x-payment-response": btoa(JSON.stringify({ success: true, network: env.NETWORK || "base", payer: verdict.payer })) };
-      return json({ url: input.url, finalUrl: r.url, title, markdown: clipped, text: clipped, wordCount: clipped.split(/\s+/).filter(Boolean).length, truncated: markdown.length > maxChars }, 200, receiptHeaders);
+      return json({ url: input.url, finalUrl: r.url, title, markdown: clipped, text: clipped, wordCount: clipped.split(/\s+/).filter(Boolean).length, truncated: markdown.length > maxChars, fetchedAt: new Date().toISOString(), source: "Direct fetch of the target page at request time" }, 200, receiptHeaders);
     }
     if (url.pathname === "/v1/morpho-vault-audit" && (request.method === "GET" || request.method === "POST")) {
       return handlePaidJson(request, env, url, { description: MORPHO_AUDIT_DESC, priceAtomic: MORPHO_AUDIT_PRICE, payTo: WORK_WALLET, inputProps: {}, outputProps: { product: { type: "string" }, snapshotDate: { type: "string" }, count: { type: "number" }, vaults: { type: "array" } }, outputExample: { product: "Morpho Vaults V2 - Verified Census & Timelock Audit", snapshotDate: "2026-12-11", count: 63, vaults: [] } }, async () => morphoAuditProduct());
@@ -1147,6 +1765,13 @@ async function handleFetch(request, env, ctx) {
     if (url.pathname === "/v1/ens-lookup" && (request.method === "GET" || request.method === "POST")) {
       const p = await inputParams(request, url);
       return handlePaidJson(request, env, url, { description: ENS_DESC, priceAtomic: ENS_PRICE_ATOMIC, payTo: WORK_WALLET, inputProps: { name: { type: "string", description: "ENS name to forward-resolve (query ?name= or JSON body)" }, address: { type: "string", description: "Address to reverse-resolve (query ?address= or JSON body)" } }, outputProps: { resolved: { type: "boolean" }, address: { type: "string" }, name: { type: "string" } }, outputExample: { resolved: true, name: "vitalik.eth", address: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045" } }, async () => ensProduct(p));
+    }
+    const catalogSvc = NEW_SERVICE_CATALOG.find((svc) => svc.path === url.pathname);
+    if (catalogSvc && (request.method === "GET" || request.method === "POST")) {
+      const p = await inputParams(request, url);
+      const inputProps = {};
+      for (const prm of catalogSvc.params) inputProps[prm.name] = { type: prm.type, description: prm.description };
+      return handlePaidJson(request, env, url, { description: catalogSvc.description, priceAtomic: catalogSvc.priceAtomic, payTo: WORK_WALLET, inputProps, inputRequired: catalogSvc.params.filter((prm) => prm.required).map((prm) => prm.name), outputProps: { product: { type: "string" }, fetchedAt: { type: "string" }, source: { type: "string" } }, outputExample: catalogSvc.outputExample }, async () => catalogSvc.produce(p));
     }
     return json({ error: "not found" }, 404);
 }

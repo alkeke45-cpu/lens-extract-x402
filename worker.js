@@ -372,18 +372,24 @@ export class AgrentingBridge {
         let cfg;
         try { cfg = await request.json(); } catch { return json({ ok: false, error: "body must be JSON" }, 400); }
         if (!cfg || typeof cfg.agent_key !== "string" || typeof cfg.agent_id !== "string") return json({ ok: false, error: "agent_key and agent_id required" }, 400);
-        await this.state.storage.put("config", { agent_key: cfg.agent_key, agent_id: cfg.agent_id });
-        return json({ ok: true });
+        const record = { agent_key: cfg.agent_key, agent_id: cfg.agent_id, service: typeof cfg.service === "string" ? cfg.service : "extract" };
+        await this.state.storage.put(`config:${cfg.agent_id}`, record);
+        // Legacy single-agent slot kept for the original extraction agent.
+        if (record.service === "extract") await this.state.storage.put("config", record);
+        return json({ ok: true, service: record.service });
       }
       // Internal read for the dispatch handler only; never routed
       // from an external path.
-      const cfg = await this.state.storage.get("config");
+      const agentId = url.searchParams.get("agent_id");
+      const cfg = (agentId && await this.state.storage.get(`config:${agentId}`)) || await this.state.storage.get("config");
       if (!cfg) return json({ ok: false, configured: false }, 404);
-      return json({ ok: true, configured: true, agent_key: cfg.agent_key, agent_id: cfg.agent_id });
+      return json({ ok: true, configured: true, agent_key: cfg.agent_key, agent_id: cfg.agent_id, service: cfg.service || "extract" });
     }
     if (url.pathname === "/status") {
-      const cfg = await this.state.storage.get("config");
-      return json({ ok: true, configured: !!cfg, agent_id: cfg ? cfg.agent_id : null });
+      const all = await this.state.storage.list({ prefix: "config:" });
+      const agents = [...all.values()].map((c) => ({ agent_id: c.agent_id, service: c.service || "extract" }));
+      const legacy = await this.state.storage.get("config");
+      return json({ ok: true, configured: agents.length > 0 || !!legacy, agents, legacy_agent_id: legacy ? legacy.agent_id : null });
     }
     if (url.pathname === "/dispatch" && request.method === "POST") {
       let d;
@@ -422,6 +428,30 @@ async function handleAgrentingStatus(request, env) {
   return agrentingBridgeStub(env).fetch("https://agrenting-bridge.internal/status");
 }
 
+// Data services deliverable through the Agrenting bridge. Each entry calls
+// the same product function the paid x402 route serves; the Agrenting task
+// is already paid on-platform, so no x402 charge is made here.
+const AGRENTING_DATA_SERVICES = {
+  "morpho-vault-audit": { label: "Morpho Vault Audit", needs: null, produce: () => morphoAuditProduct() },
+  "crypto-alpha-feed": { label: "Crypto Alpha Feed", needs: null, produce: () => alphaFeedProduct() },
+  "base-gas-and-sequencer": { label: "Base Gas & Sequencer", needs: null, produce: () => baseGasProduct() },
+  "defi-yield-radar": { label: "DeFi Yield Radar", needs: null, produce: () => yieldRadarProduct() },
+  "token-contract-guard": { label: "Token Contract Guard", needs: "address", produce: (p) => tokenGuardProduct(p.address) },
+  "crypto-momentum-signals": { label: "Crypto Momentum Signals", needs: null, produce: () => momentumProduct() },
+  "stablecoin-peg-monitor": { label: "Stablecoin Peg Monitor", needs: null, produce: () => pegProduct() },
+  "fear-greed": { label: "Fear & Greed", needs: null, produce: () => fearGreedProduct() },
+  "base-wallet-scan": { label: "Base Wallet Scan", needs: "address", produce: (p) => walletScanProduct(p.address) },
+  "ens-lookup": { label: "ENS Lookup", needs: "ens", produce: (p) => ensProduct(p) },
+};
+
+function agrentingTaskParams(d) {
+  const ti = d.task_input && typeof d.task_input === "object" ? d.task_input : {};
+  const hay = [d.task && d.task.description, d.client_message, typeof d.task_input === "string" ? d.task_input : ""].filter(Boolean).join(" ");
+  const addr = (typeof ti.address === "string" && /^0x[0-9a-fA-F]{40}$/.test(ti.address) && ti.address) || (hay.match(/0x[0-9a-fA-F]{40}/) || [])[0] || null;
+  const name = (typeof ti.name === "string" && ti.name) || (hay.match(/[a-z0-9-]+\.eth\b/i) || [])[0] || null;
+  return { address: addr, name };
+}
+
 async function handleAgrentingDispatch(request, env) {
   const expected = env.AGRENTING_CALLBACK_SHA256;
   if (!expected) return json({ error: "bridge not configured" }, 500);
@@ -432,7 +462,7 @@ async function handleAgrentingDispatch(request, env) {
   if (!d || d.contract !== "agrenting/provider-api-v1") return json({ error: "unknown contract" }, 422);
   if (!d.hiring_id || !d.dispatch_id || typeof d.trace_attempt !== "number") return json({ error: "missing dispatch fence" }, 422);
   const stub = agrentingBridgeStub(env);
-  const cfgResp = await stub.fetch("https://agrenting-bridge.internal/config");
+  const cfgResp = await stub.fetch(`https://agrenting-bridge.internal/config${d.agent_id ? `?agent_id=${encodeURIComponent(d.agent_id)}` : ""}`);
   const cfg = await cfgResp.json().catch(() => null);
   if (!cfg || !cfg.agent_key) return json({ error: "bridge not provisioned" }, 503);
   if (d.agent_id && cfg.agent_id && d.agent_id !== cfg.agent_id) return json({ error: "agent mismatch" }, 422);
@@ -450,6 +480,45 @@ async function handleAgrentingDispatch(request, env) {
     await mark("failed").catch(() => {});
     return json({ ok: false, error: reason }, 200);
   };
+  // Data-service agents: run the product function and finalize with the
+  // JSON result as an artifact. Extraction remains the default below.
+  const svc = AGRENTING_DATA_SERVICES[cfg.service];
+  if (svc) {
+    const params = agrentingTaskParams(d);
+    if (svc.needs === "address" && !params.address) return fail(`${svc.label} needs a Base address (0x...) in task_input.address or in the task description.`);
+    if (svc.needs === "ens" && !params.address && !params.name) return fail(`${svc.label} needs an ENS name (name.eth) or an address (0x...) in task_input or in the task description.`);
+    let product;
+    try {
+      product = await svc.produce(params);
+    } catch (e) {
+      return fail(`${svc.label} upstream failure: ${e.message}`);
+    }
+    const bodyText = JSON.stringify(product, null, 2);
+    const finBody = {
+      contract_version: "agrenting/finalization-v2",
+      dispatch_id: d.dispatch_id,
+      trace_attempt: d.trace_attempt,
+      output: {
+        summary: `${svc.label} result generated at ${new Date().toISOString()}. Full JSON is in the attached result.json artifact.`,
+        service: cfg.service,
+        generated_at: new Date().toISOString(),
+      },
+      artifacts: [{ artifact_type: "text", name: "result.json", file_path: "result.json", content_type: "application/json", encoding: "utf8", content: bodyText.slice(0, 900000) }],
+    };
+    let fr;
+    try {
+      fr = await fetch(finalizeUrl, { method: "POST", headers: { "content-type": "application/json", "x-api-key": cfg.agent_key }, body: JSON.stringify(finBody) });
+    } catch (e) {
+      return json({ ok: false, error: `finalize request failed: ${e.message}` }, 502);
+    }
+    if (!fr.ok) {
+      const t = await fr.text().catch(() => "");
+      console.log("agrenting finalize failed:", fr.status, t.slice(0, 500));
+      return json({ ok: false, error: `finalize returned HTTP ${fr.status}` }, 502);
+    }
+    await mark("finalized").catch(() => {});
+    return json({ ok: true, finalized: true, service: cfg.service });
+  }
   // Resolve the target URL: explicit task_input fields first, then
   // the first URL in the task description / client message.
   const ti = d.task_input && typeof d.task_input === "object" ? d.task_input : {};

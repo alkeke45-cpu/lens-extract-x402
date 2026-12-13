@@ -173,12 +173,12 @@ Free endpoints: `GET /health`, `GET /.well-known/x402`,
 
 ## MCP, A2A and agent discovery
 
-The same 36 services are exposed as agent-native surfaces on the same host,
+The same 41 services and bundles are exposed as agent-native surfaces on the same host,
 all keyless:
 
 - **MCP server** (Model Context Protocol, stateless Streamable HTTP):
   `POST https://lens-extract-x402.alkeke45.workers.dev/mcp` — `tools/list`
-  is free and lists all 36 tools with input schemas and exact prices. An
+  is free and lists all 41 tools with input schemas and exact prices. An
   unpaid `tools/call` returns an `isError` result whose `structuredContent`
   is the x402 v2 PaymentRequired challenge (exact atomic amount, paid
   endpoint, no product data); retry with the signed payment at
@@ -193,7 +193,7 @@ all keyless:
 
 - **A2A agent** (Agent2Agent): card at
   [`/.well-known/agent-card.json`](https://lens-extract-x402.alkeke45.workers.dev/.well-known/agent-card.json)
-  (36 skills with prices), JSON-RPC at `POST /a2a`.
+  (41 skills with prices), JSON-RPC at `POST /a2a`.
 - **llms.txt**:
   [`/llms.txt`](https://lens-extract-x402.alkeke45.workers.dev/llms.txt) —
   catalog, prices and payment steps in one agent-readable file.

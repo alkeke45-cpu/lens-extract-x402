@@ -2347,7 +2347,10 @@ function agentCard(origin, env) {
     url: `${origin}/a2a`, protocolVersion: "1.0", version: "1.0.0",
     provider: { organization: "LensExtract", url: origin },
     documentationUrl: `${origin}/llms.txt`,
-    capabilities: { streaming: false, pushNotifications: false, stateTransitionHistory: false },
+    capabilities: { streaming: false, pushNotifications: false, stateTransitionHistory: false,
+      extensions: [{ uri: "https://a2a-registry.org/extensions/registry/v1", required: false,
+        params: { identity: { provider: "github", username: "alkeke45-cpu", packageName: "github.alkeke45-cpu.lens-extract-x402" } } }] },
+    metadata: { registryIdentityProvider: "github", registryIdentity: "alkeke45-cpu", registryPackageName: "github.alkeke45-cpu.lens-extract-x402" },
     defaultInputModes: ["text/plain", "application/json"],
     defaultOutputModes: ["text/plain", "application/json"],
     skills,
@@ -2360,14 +2363,15 @@ async function handleA2a(request, env, url) {
   try { msg = JSON.parse(await request.text()); } catch { return json(rpcError(null, -32700, "Parse error: body must be JSON-RPC 2.0"), 400); }
   const id = msg && msg.id !== undefined ? msg.id : null;
   const method = msg && msg.method;
-  if (method === "agent/getAuthenticatedExtendedCard" || method === "agent/getCard") {
+  const v1 = typeof method === "string" && /^[A-Z]/.test(method);
+  if (method === "agent/getAuthenticatedExtendedCard" || method === "agent/getCard" || method === "GetExtendedAgentCard") {
     return json(rpcResult(id, agentCard(url.origin, env)));
   }
-  if (method === "tasks/get" || method === "tasks/cancel") {
+  if (method === "tasks/get" || method === "tasks/cancel" || method === "GetTask" || method === "CancelTask" || method === "ListTasks") {
     return json(rpcError(id, -32001, "Task not found: this agent answers synchronously and does not retain tasks."));
   }
-  if (method !== "message/send" && method !== "message/stream") {
-    return json(rpcError(id, -32601, `Method not found: ${method}. Supported: message/send, agent/getAuthenticatedExtendedCard. Agent Card: ${url.origin}/.well-known/agent-card.json`));
+  if (method !== "message/send" && method !== "message/stream" && method !== "SendMessage" && method !== "SendStreamingMessage") {
+    return json(rpcError(id, -32601, `Method not found: ${method}. Supported: message/send, SendMessage, agent/getAuthenticatedExtendedCard, GetExtendedAgentCard. Agent Card: ${url.origin}/.well-known/agent-card.json`));
   }
   const message = (msg.params && msg.params.message) || {};
   const parts = Array.isArray(message.parts) ? message.parts : [];
@@ -2380,14 +2384,16 @@ async function handleA2a(request, env, url) {
     : `LensExtract offers 36 pay-per-call x402 APIs (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
   const taskId = crypto.randomUUID();
   const contextId = message.contextId || crypto.randomUUID();
-  const agentMessage = { role: "agent", messageId: crypto.randomUUID(), contextId, taskId,
-    parts: [{ kind: "text", text: reply }] };
+  const agentMessage = v1
+    ? { role: "ROLE_AGENT", messageId: crypto.randomUUID(), contextId, taskId, parts: [{ text: reply }] }
+    : { role: "agent", messageId: crypto.randomUUID(), contextId, taskId, parts: [{ kind: "text", text: reply }] };
+  const artifactData = { services: catalog, mcpEndpoint: `${url.origin}/mcp`, openapi: `${url.origin}/openapi.json`, llmsTxt: `${url.origin}/llms.txt` };
   return json(rpcResult(id, {
     id: taskId, contextId, kind: "task",
-    status: { state: "completed", message: agentMessage, timestamp: new Date().toISOString() },
+    status: { state: v1 ? "TASK_STATE_COMPLETED" : "completed", message: agentMessage, timestamp: new Date().toISOString() },
     artifacts: [{ artifactId: crypto.randomUUID(), name: "lens-extract-catalog",
       description: "36 x402 services with exact price and paid endpoint. Product data requires per-call x402 payment.",
-      parts: [{ kind: "data", data: { services: catalog, mcpEndpoint: `${url.origin}/mcp`, openapi: `${url.origin}/openapi.json`, llmsTxt: `${url.origin}/llms.txt` } }] }],
+      parts: [v1 ? { data: artifactData, mediaType: "application/json" } : { kind: "data", data: artifactData }] }],
     history: [message, agentMessage],
   }));
 }

@@ -1,4 +1,4 @@
-# LensExtract — 23 pay-per-call x402 APIs for AI agents
+# LensExtract — 36 pay-per-call x402 APIs for AI agents
 
 **Keyless, pay-per-call micro-APIs settled in USDC on Base via the
 [x402 protocol](https://www.x402.org/) (HTTP 402). No accounts, no API keys,
@@ -41,6 +41,20 @@ discovery document; the discovery document is the source of truth.
 | `GET /v1/domain-intel` | $0.005 | DNS records (A/AAAA/MX/TXT/NS/CNAME/SOA with TTLs) + RDAP registration data for any domain. |
 | `GET /v1/email-validate` | $0.005 | Email syntax + live MX/A checks, disposable-domain detection, role/free-provider flags, 0–100 score. |
 | `GET /v1/url-metadata` | $0.005 | Link preview metadata: title, description, OpenGraph/Twitter tags, canonical URL, favicon, author, language. |
+
+| `GET /v1/geoip` | $0.005 | IP geolocation: country, continent, coordinates, timezone, ASN and organization for any IPv4/IPv6 address. |
+| `GET /v1/fx-rates` | $0.002 | Currency exchange rates for 160+ currencies with amount conversion (ECB/Frankfurter + fallback). |
+| `GET /v1/metals-price` | $0.005 | Spot price of gold, silver, platinum, palladium in USD per troy ounce, gram and kg. |
+| `GET /v1/stock-quote` | $0.005 | Stock/index quotes: price, change, day range, volume, 52-week range, daily closes (up to 10 tickers). |
+| `GET /v1/defi-tvl` | $0.005 | Total value locked for a DeFi protocol by slug, or top-25 chains by TVL (DeFiLlama). |
+| `GET /v1/nft-floor` | $0.01 | NFT collection floor price, volume, sales, owners, 1d/7d/30d stats by OpenSea slug. |
+| `GET /v1/time` | $0.002 | Current local time, weekday, UTC offset and DST flag for up to 10 IANA timezones. |
+| `GET /v1/qr-code` | $0.002 | QR code as standalone SVG for any text/URL, size and error-correction options. |
+| `GET /v1/geocode` | $0.002 | Place name to coordinates, country, timezone, population (Open-Meteo/GeoNames). |
+| `GET /v1/air-quality` | $0.002 | US/EU AQI, PM2.5, PM10, O3, NO2, SO2, CO, dust, UV for any lat/lon (CAMS). |
+| `GET /v1/rss-digest` | $0.005 | Parse any RSS 2.0/Atom feed URL into a clean JSON digest of latest items. |
+| `GET /v1/link-check` | $0.002 | Probe any URL: status, redirect chain, headers, response timing. |
+| `GET /v1/knowledge-search` | $0.005 | Search Wikipedia + Hacker News in one call. |
 
 One extra route is priced separately and is **not** a Base USDC route:
 `GET /ask` (10 sats, sBTC on Stacks) answers a Bitcoin/Stacks question.
@@ -92,7 +106,10 @@ The same services are listed for agent discovery on
 [satpack](https://satpack.dev/marketplace),
 [PayAPI Market](https://payapi.market/agent-marketplace),
 [minia2a](https://minia2a.uk/) and
-[Nevermined](https://nevermined.app/catalog).
+[Nevermined](https://nevermined.app/catalog),
+[x402scan](https://www.x402scan.com/),
+[Agent402](https://agent402.tools/) and
+[x402-trust](https://x402-trust.com/).
 Direct x402 calls to the service URL above always work without any of them.
 
 ## Run it yourself

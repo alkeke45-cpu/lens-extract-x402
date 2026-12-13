@@ -2502,6 +2502,16 @@ async function handleFetch(request, env, ctx) {
     if (url.pathname === "/openapi.json") return json(openApiDoc(url.origin));
     if (url.pathname === "/mcp") return handleMcp(request, env, url);
     if (url.pathname === "/a2a") return handleA2a(request, env, url);
+    if (url.pathname === "/" && request.method === "POST") {
+      // Some A2A conformance checkers POST JSON-RPC to the origin root
+      // instead of the card's url (/a2a); route those to the A2A handler.
+      try {
+        const probe = await request.clone().json();
+        if (probe && ["message/send", "message/stream", "SendMessage", "SendStreamingMessage", "GetExtendedAgentCard", "agent/getAuthenticatedExtendedCard"].includes(probe.method)) {
+          return handleA2a(request, env, url);
+        }
+      } catch {}
+    }
     if (url.pathname === "/.well-known/agent-card.json" || url.pathname === "/.well-known/agent.json") return json(agentCard(url.origin, env));
     if (url.pathname === "/.well-known/mcp/server-card.json" || url.pathname === "/.well-known/mcp.json") return json(mcpServerCard(url.origin));
     if (url.pathname === "/llms.txt") return new Response(llmsTxt(url.origin, env), { status: 200, headers: { "content-type": "text/plain; charset=utf-8" } });

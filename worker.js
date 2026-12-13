@@ -70,7 +70,7 @@ function bazaarExtension() {
 function openApiDoc(origin) {
   const doc = {
     openapi: "3.1.0",
-    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker and Wikipedia/Hacker News knowledge search, plus 5 bundle endpoints (web research, crypto market, verification, place briefing, macro market) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market) and a single service for one datum; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
+    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, sentiment scoring, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
     servers: [{ url: origin }],
     paths: { "/v1/extract": { post: {
       operationId: "extract", summary: "Extract - Clean markdown/text extraction from a web page URL", tags: ["Data"],
@@ -504,6 +504,25 @@ const AGRENTING_DATA_SERVICES = {
   "bundle-verify": { label: "Verification Bundle", needs: null, produce: (p) => verifyBundleProduct(p) },
   "bundle-place": { label: "Place Bundle", needs: "city", produce: (p) => placeBundleProduct(p) },
   "bundle-macro-market": { label: "Macro Market Bundle", needs: null, produce: (p) => macroMarketBundleProduct(p) },
+  "token-verdict": { label: "Token Verdict", needs: "address", produce: (p) => tokenVerdictProduct(p) },
+  "uuid": { label: "UUID Generator", needs: null, produce: (p) => uuidProduct(p) },
+  "random": { label: "Secure Random Generator", needs: null, produce: (p) => randomProduct(p) },
+  "ip": { label: "IP Echo", needs: null, produce: (p, ctx) => ipEchoProduct(p, ctx) },
+  "ping": { label: "Ping Check", needs: null, produce: (p) => pingProduct(p) },
+  "status": { label: "Status Check", needs: null, produce: (p) => statusProduct(p) },
+  "x402-discover": { label: "x402 Service Discovery", needs: "query", produce: (p) => x402DiscoverProduct(p) },
+  "llm-chat": { label: "LLM Chat", needs: "prompt", produce: (p, ctx) => llmChatProduct(p, ctx) },
+  "image-generate": { label: "Image Generation", needs: "prompt", produce: (p, ctx) => imageGenerateProduct(p, ctx) },
+  "sentiment": { label: "Sentiment Analysis", needs: "text", produce: (p) => sentimentProduct(p) },
+  "screenshot": { label: "Website Screenshot", needs: "url", produce: (p) => screenshotProduct(p) },
+  "polymarket-odds": { label: "Polymarket Odds", needs: null, produce: (p) => polymarketProduct(p) },
+  "phone-validate": { label: "Phone Validation", needs: "phone", produce: (p) => phoneValidateProduct(p) },
+  "sun-times": { label: "Sun Times", needs: "latlon", produce: (p) => sunTimesProduct(p) },
+  "public-holidays": { label: "Public Holidays", needs: "country", produce: (p) => publicHolidaysProduct(p) },
+  "dictionary": { label: "Dictionary Lookup", needs: "word", produce: (p) => dictionaryProduct(p) },
+  "weather-alerts": { label: "Weather Alerts (US)", needs: null, produce: (p) => weatherAlertsProduct(p) },
+  "bundle-token-due-diligence": { label: "Token Due-Diligence Bundle", needs: "address", produce: (p) => tokenDueDiligenceBundleProduct(p) },
+  "bundle-utility-pack": { label: "Utility Pack Bundle", needs: null, produce: (p, ctx) => utilityPackBundleProduct(p, ctx) },
 };
 
 function agrentingTaskParams(d) {
@@ -571,9 +590,10 @@ async function handleAgrentingDispatch(request, env) {
     if (svc.needs === "query" && !params.q) return fail(`${svc.label} needs a search query (task_input.q).`);
     if (svc.needs === "data" && !params.data) return fail(`${svc.label} needs text or a URL to encode (task_input.data).`);
     if (svc.needs === "city" && !params.city && !params.name) return fail(`${svc.label} needs a place name (task_input.name or task_input.city).`);
+    if (svc.needs && !["address","ens","latlon","domain","email","url","ip","query","data","city"].includes(svc.needs) && !params[svc.needs]) return fail(`${svc.label} needs task_input.${svc.needs}.`);
     let product;
     try {
-      product = await svc.produce(params);
+      product = await svc.produce(params, { env, request });
     } catch (e) {
       return fail(`${svc.label} upstream failure: ${e.message}`);
     }
@@ -1325,6 +1345,7 @@ async function tokenInfoProduct(p = {}) {
       priceUsd: x.priceUsd != null ? Number(x.priceUsd) : null, priceNative: x.priceNative != null ? Number(x.priceNative) : null,
       liquidityUsd: x.liquidity ? x.liquidity.usd ?? null : null, fdvUsd: x.fdv ?? null, marketCapUsd: x.marketCap ?? null,
       volumeUsd: x.volume || null, priceChangePct: x.priceChange || null, txns: x.txns || null,
+      pairCreatedAt: x.pairCreatedAt || null,
       info: x.info ? { imageUrl: x.info.imageUrl || null, websites: x.info.websites || [], socials: x.info.socials || [] } : null });
     if (!pairs.length) return { product: "Token Info - Price, Liquidity & DEX Pairs by Contract", fetchedAt: nowIso(), source: "DexScreener public API (api.dexscreener.com), fetched live at request time",
       found: false, chain, address, pairsOnOtherChains: [...new Set(all.map((x) => x.chainId))],
@@ -2143,7 +2164,659 @@ async function macroMarketBundleProduct(p = {}) {
       }));
 }
 
-// Catalog driving routes + discovery + openapi for the 12 + 13 new services + 5 bundles.
+
+// --- Market-demand pack 3: 17 services + 2 bundles (added 2026-12-13) ---
+// Built from the measured 2026-12-13 market scan (token verdict = highest
+// paid-call volume in the Bazaar catalog; utility micro-calls; x402 service
+// discovery; LLM chat; image generation; sentiment; screenshot; Polymarket
+// odds; phone validation; sun-times/holidays/dictionary; weather alerts).
+// Every external source was verified live from Cloudflare egress on
+// 2026-12-13 before building. LLM chat and image generation run on this
+// Worker's own Cloudflare Workers AI binding (env.AI, free-plan quota):
+// pollinations.ai terms (updated 2026-12-10) make hosted API access
+// account/balance based and bar evading spending controls, so its anonymous
+// legacy endpoints are NOT resold here. Screenshot uses thum.io's published
+// free tier (first 1,000 hits/month free, business plans advertised, no
+// commercial-use ban found on its site/docs on 2026-12-13) with a 24h cache.
+// Same contract as every route: exact-price x402, 400 before settlement,
+// fetchedAt + source in every payload, TTL cache where data allows.
+
+// 26. Token verdict: one scored safety/liquidity verdict per contract —
+// $0.005, cache 60s. DexScreener market data + transparent scoring rubric.
+async function tokenVerdictProduct(p = {}) {
+  const info = await tokenInfoProduct(p); // validates address/chain (400), cached 60s
+  const base = { product: "Token Verdict - Scored Safety & Liquidity Assessment by Contract",
+    fetchedAt: nowIso(), chain: info.chain, address: info.address,
+    source: "DexScreener public API (api.dexscreener.com) top-liquidity pair, scored in-Worker with the published rubric in methodology; fetched live at request time",
+    methodology: "Score 0-100 from top-pair liquidity (30), 24h volume/liquidity health (15), 24h transaction count (15), buy/sell balance (10), 24h price-move sanity (10), FDV/liquidity thinness (10) and pair age (10). Heuristic market-structure screen only - not a contract audit, honeypot simulation or safety guarantee." };
+  if (!info.found || !info.topPair) {
+    return { ...base, found: false, score: 0, grade: "F", verdict: "NO MARKET",
+      summary: `No DEX pair found for this address on ${info.chain}; there is no measurable on-chain market to assess.`,
+      flags: ["no_dex_pair"], checks: [], pairsOnOtherChains: info.pairsOnOtherChains || [],
+      cache: info.cache || { hit: false, ttlSeconds: 60 } };
+  }
+  const t = info.topPair;
+  const liq = t.liquidityUsd || 0;
+  const vol24 = t.volumeUsd && t.volumeUsd.h24 != null ? Number(t.volumeUsd.h24) : null;
+  const tx = t.txns && t.txns.h24 ? t.txns.h24 : null;
+  const txCount = tx ? (Number(tx.buys) || 0) + (Number(tx.sells) || 0) : null;
+  const buyRatio = tx && txCount ? (Number(tx.buys) || 0) / txCount : null;
+  const ch24 = t.priceChangePct && t.priceChangePct.h24 != null ? Number(t.priceChangePct.h24) : null;
+  const fdv = t.fdvUsd || t.marketCapUsd || null;
+  const checks = []; const flags = [];
+  const add = (check, points, maxPoints, detail) => checks.push({ check, points, maxPoints, detail });
+  const liqPts = liq >= 1e6 ? 30 : liq >= 250000 ? 25 : liq >= 100000 ? 20 : liq >= 50000 ? 15 : liq >= 10000 ? 8 : liq >= 1000 ? 3 : 0;
+  add("liquidity", liqPts, 30, `Top-pair liquidity $${Math.round(liq).toLocaleString("en-US")} on ${t.dex}.`);
+  if (liq < 10000) flags.push("thin_liquidity");
+  const volRatio = vol24 != null && liq > 0 ? vol24 / liq : null;
+  let volPts = 0;
+  if (volRatio != null) {
+    if (volRatio >= 0.05 && volRatio <= 3) volPts = 15;
+    else if (volRatio > 3 && volRatio <= 10) { volPts = 8; flags.push("volume_hot_vs_liquidity"); }
+    else if (volRatio > 10) { volPts = 2; flags.push("possible_wash_volume"); }
+    else if (volRatio >= 0.01) volPts = 8;
+    else { volPts = 3; flags.push("stale_volume"); }
+  }
+  add("volume_health", volPts, 15, vol24 == null ? "No 24h volume reported." : `24h volume $${Math.round(vol24).toLocaleString("en-US")} (${volRatio != null ? round2(volRatio) + "x liquidity" : "ratio n/a"}).`);
+  const txPts = txCount == null ? 0 : txCount >= 1000 ? 15 : txCount >= 200 ? 12 : txCount >= 50 ? 8 : txCount >= 10 ? 4 : 1;
+  add("transaction_activity", txPts, 15, txCount == null ? "No 24h transaction counts reported." : `${txCount} transactions in 24h (${tx.buys} buys / ${tx.sells} sells).`);
+  if (txCount != null && txCount < 10) flags.push("very_low_activity");
+  const balPts = buyRatio == null ? 0 : buyRatio >= 0.35 && buyRatio <= 0.65 ? 10 : buyRatio >= 0.2 && buyRatio <= 0.8 ? 6 : 2;
+  add("buy_sell_balance", balPts, 10, buyRatio == null ? "Buy/sell split unavailable." : `Buy share ${Math.round(buyRatio * 100)}% of 24h transactions.`);
+  if (buyRatio != null && (buyRatio < 0.2 || buyRatio > 0.8)) flags.push("one_sided_flow");
+  const movePts = ch24 == null ? 0 : Math.abs(ch24) <= 20 ? 10 : Math.abs(ch24) <= 50 ? 6 : Math.abs(ch24) <= 100 ? 3 : 0;
+  add("price_move_sanity", movePts, 10, ch24 == null ? "No 24h price change reported." : `24h price change ${round2(ch24)}%.`);
+  if (ch24 != null && Math.abs(ch24) > 100) flags.push("extreme_24h_move");
+  const fdvRatio = fdv != null && liq > 0 ? fdv / liq : null;
+  const fdvPts = fdvRatio == null ? 0 : fdvRatio <= 10 ? 10 : fdvRatio <= 50 ? 6 : fdvRatio <= 200 ? 3 : 0;
+  add("fdv_vs_liquidity", fdvPts, 10, fdv == null ? "No FDV/market cap reported." : `FDV $${Math.round(fdv).toLocaleString("en-US")} (${fdvRatio != null ? round2(fdvRatio) + "x liquidity" : "ratio n/a"}).`);
+  if (fdvRatio != null && fdvRatio > 200) flags.push("fdv_far_above_liquidity");
+  // Pair age needs pairCreatedAt, which tokenInfoProduct does not surface;
+  // score it from a direct DexScreener read of the same cached endpoint data
+  // is wasteful, so age is assessed only when present on the top pair.
+  const created = t.pairCreatedAt ? Number(t.pairCreatedAt) : null;
+  const ageDays = created ? (Date.now() - created) / 86400000 : null;
+  const agePts = ageDays == null ? 5 : ageDays >= 180 ? 10 : ageDays >= 30 ? 7 : ageDays >= 7 ? 4 : ageDays >= 1 ? 2 : 0;
+  add("pair_age", agePts, 10, ageDays == null ? "Pair creation time not reported by source; neutral half points." : `Top pair is ${Math.floor(ageDays)} days old.`);
+  if (ageDays != null && ageDays < 1) flags.push("brand_new_pair");
+  const score = checks.reduce((s, c) => s + c.points, 0);
+  const grade = score >= 80 ? "A" : score >= 65 ? "B" : score >= 50 ? "C" : score >= 35 ? "D" : "F";
+  const verdict = score >= 80 ? "STRONG" : score >= 65 ? "OK" : score >= 50 ? "CAUTION" : score >= 35 ? "RISKY" : "AVOID";
+  return { ...base, found: true, score, grade, verdict,
+    summary: `${verdict} (${score}/100, grade ${grade}): ${t.baseToken ? t.baseToken.symbol : "token"} on ${info.chain}, top pair ${t.dex} liquidity $${Math.round(liq).toLocaleString("en-US")}${flags.length ? "; flags: " + flags.join(", ") : "; no structural flags"}.`,
+    flags, checks,
+    token: t.baseToken || null, priceUsd: t.priceUsd, liquidityUsd: t.liquidityUsd,
+    fdvUsd: t.fdvUsd, marketCapUsd: t.marketCapUsd, volume24hUsd: vol24,
+    priceChange24hPct: ch24, txns24h: tx, pairCount: info.pairCount, topPair: t,
+    disclaimer: "Heuristic market-structure verdict from public DEX data. It does not inspect contract code, mint/blacklist/tax logic or holder concentration, and is not financial advice or a safety guarantee. Pair with /v1/token-contract-guard (Base) and /v1/token-info for the full picture.",
+    cache: info.cache || { hit: false, ttlSeconds: 60 } };
+}
+
+// 27-31. Utility suite (computed in-Worker, no upstream) — $0.001 each.
+async function uuidProduct(p = {}) {
+  const count = p.count === undefined ? 1 : Number(p.count);
+  if (!Number.isInteger(count) || count < 1 || count > 100) throw badRequest("invalid ?count= (expected integer 1-100, default 1)");
+  const uuids = Array.from({ length: count }, () => crypto.randomUUID());
+  return { product: "UUID Generator (v4)", fetchedAt: nowIso(),
+    source: "Computed in-Worker with crypto.randomUUID (CSPRNG), no upstream",
+    version: 4, count, uuid: uuids[0], uuids, cache: { hit: false, ttlSeconds: 0 } };
+}
+function secureRandomInt(min, max) {
+  const range = max - min + 1;
+  if (range <= 0 || range > 4294967296) throw badRequest("invalid range (max-min must be between 0 and 4294967295)");
+  const limit = Math.floor(4294967296 / range) * range;
+  const buf = new Uint32Array(1);
+  do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+  return min + (buf[0] % range);
+}
+async function randomProduct(p = {}) {
+  const type = String(p.type || "int").toLowerCase();
+  if (!["int", "float", "hex", "string", "choice"].includes(type)) throw badRequest("invalid ?type= (expected int, float, hex, string or choice)");
+  const count = p.count === undefined ? 1 : Number(p.count);
+  if (!Number.isInteger(count) || count < 1 || count > 100) throw badRequest("invalid ?count= (expected integer 1-100, default 1)");
+  const values = [];
+  if (type === "int") {
+    const min = p.min === undefined ? 1 : Number(p.min), max = p.max === undefined ? 100 : Number(p.max);
+    if (!Number.isInteger(min) || !Number.isInteger(max) || max < min) throw badRequest("invalid ?min=/?max= (expected integers with max >= min, defaults 1 and 100)");
+    for (let i = 0; i < count; i++) values.push(secureRandomInt(min, max));
+    return { product: "Secure Random Generator", fetchedAt: nowIso(), source: "Computed in-Worker with crypto.getRandomValues (CSPRNG, rejection sampling, no modulo bias), no upstream", type, min, max, count, value: values[0], values, cache: { hit: false, ttlSeconds: 0 } };
+  }
+  if (type === "float") {
+    const min = p.min === undefined ? 0 : Number(p.min), max = p.max === undefined ? 1 : Number(p.max);
+    if (!isFinite(min) || !isFinite(max) || max <= min) throw badRequest("invalid ?min=/?max= (expected numbers with max > min, defaults 0 and 1)");
+    const buf = new Uint32Array(count); crypto.getRandomValues(buf);
+    for (let i = 0; i < count; i++) values.push(min + (buf[i] / 4294967296) * (max - min));
+    return { product: "Secure Random Generator", fetchedAt: nowIso(), source: "Computed in-Worker with crypto.getRandomValues (CSPRNG), no upstream", type, min, max, count, value: values[0], values, cache: { hit: false, ttlSeconds: 0 } };
+  }
+  if (type === "choice") {
+    const choices = String(p.choices || "").split(",").map((s) => s.trim()).filter(Boolean);
+    if (choices.length < 2 || choices.length > 100) throw badRequest("invalid ?choices= (expected 2-100 comma-separated options, e.g. ?type=choice&choices=red,green,blue)");
+    for (let i = 0; i < count; i++) values.push(choices[secureRandomInt(0, choices.length - 1)]);
+    return { product: "Secure Random Generator", fetchedAt: nowIso(), source: "Computed in-Worker with crypto.getRandomValues (CSPRNG), no upstream", type, choices, count, value: values[0], values, cache: { hit: false, ttlSeconds: 0 } };
+  }
+  const length = p.length === undefined ? (type === "hex" ? 32 : 16) : Number(p.length);
+  if (!Number.isInteger(length) || length < 1 || length > 256) throw badRequest("invalid ?length= (expected integer 1-256)");
+  const alphabet = type === "hex" ? "0123456789abcdef" : "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  for (let i = 0; i < count; i++) {
+    let s = "";
+    for (let j = 0; j < length; j++) s += alphabet[secureRandomInt(0, alphabet.length - 1)];
+    values.push(s);
+  }
+  return { product: "Secure Random Generator", fetchedAt: nowIso(), source: "Computed in-Worker with crypto.getRandomValues (CSPRNG, rejection sampling), no upstream", type, length, count, value: values[0], values, cache: { hit: false, ttlSeconds: 0 } };
+}
+async function ipEchoProduct(p = {}, ctx = {}) {
+  const req = ctx.request;
+  const h = req && req.headers ? req.headers : null;
+  const cf = req && req.cf ? req.cf : null;
+  const forwarded = h ? h.get("x-forwarded-for") : null;
+  return { product: "IP Echo - Your Public IP As Seen By This Service", fetchedAt: nowIso(),
+    source: "Request headers at the Cloudflare edge (cf-connecting-ip / x-forwarded-for / cf-ipcountry), no upstream lookup",
+    ip: h ? (h.get("cf-connecting-ip") || (forwarded ? forwarded.split(",")[0].trim() : null)) : null,
+    forwardedFor: forwarded || null,
+    country: h ? h.get("cf-ipcountry") : null,
+    userAgent: h ? h.get("user-agent") : null,
+    edge: cf ? { colo: cf.colo || null, country: cf.country || null, city: cf.city || null, asn: cf.asn || null, asOrganization: cf.asOrganization || null, timezone: cf.timezone || null } : null,
+    note: "ip is the address this service sees for your call (your egress/proxy address). Pair with /v1/geoip to geolocate it.",
+    cache: { hit: false, ttlSeconds: 0 } };
+}
+function validateProbeUrl(raw) {
+  let u;
+  try { u = new URL(String(raw)); } catch { throw badRequest("invalid ?url= (expected a public http(s) URL, e.g. https://example.com)"); }
+  if (!/^https?:$/.test(u.protocol)) throw badRequest("invalid ?url= (only http and https URLs are supported)");
+  if (isPrivateHost(u.hostname)) throw badRequest("invalid ?url= (private/local hosts are not probed)");
+  return u;
+}
+async function pingProduct(p = {}) {
+  if (!p.url) {
+    return { product: "Ping - Service Liveness & Clock", fetchedAt: nowIso(),
+      source: "Computed in-Worker, no upstream", pong: true, ok: true,
+      serverTimeUtc: nowIso(), unixSeconds: Math.floor(Date.now() / 1000),
+      note: "Pass ?url=https://example.com to time a live HTTP probe of that URL instead.",
+      cache: { hit: false, ttlSeconds: 0 } };
+  }
+  const u = validateProbeUrl(p.url);
+  const started = Date.now();
+  try {
+    let r = await fetch(u.href, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(10000), headers: { "user-agent": "LensExtract/1.0 (+x402 ping)" } });
+    if (r.status === 405 || r.status === 501) r = await fetch(u.href, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(10000), headers: { "user-agent": "LensExtract/1.0 (+x402 ping)", range: "bytes=0-1023" } });
+    const ms = Date.now() - started;
+    try { if (r.body) await r.body.cancel(); } catch {}
+    return { product: "Ping - URL Reachability & Response Time", fetchedAt: nowIso(),
+      source: "Direct HTTP probe from the Worker at request time (HEAD, GET fallback, redirects not followed)",
+      url: u.href, ok: r.status >= 200 && r.status < 400, reachable: true, status: r.status,
+      responseTimeMs: ms, location: r.headers.get("location") || null,
+      server: r.headers.get("server") || null, cache: { hit: false, ttlSeconds: 0 } };
+  } catch (e) {
+    return { product: "Ping - URL Reachability & Response Time", fetchedAt: nowIso(),
+      source: "Direct HTTP probe from the Worker at request time",
+      url: u.href, ok: false, reachable: false, error: e.message,
+      responseTimeMs: Date.now() - started, cache: { hit: false, ttlSeconds: 0 } };
+  }
+}
+async function statusProduct(p = {}) {
+  if (!p.url) {
+    const total = 11 + NEW_SERVICE_CATALOG.length;
+    return { product: "Status - LensExtract Service Status", fetchedAt: nowIso(),
+      source: "Computed in-Worker, no upstream", ok: true, service: "lens-extract",
+      version: "1.0.0", catalogSize: total, serverTimeUtc: nowIso(),
+      discovery: "/.well-known/x402", openapi: "/openapi.json", llmsTxt: "/llms.txt",
+      note: "Pass ?url=https://example.com for that URL's HTTP status summary instead.",
+      cache: { hit: false, ttlSeconds: 0 } };
+  }
+  const u = validateProbeUrl(p.url);
+  const started = Date.now();
+  try {
+    const r = await fetch(u.href, { method: "GET", redirect: "follow", signal: AbortSignal.timeout(12000), headers: { "user-agent": "LensExtract/1.0 (+x402 status check)", range: "bytes=0-4095" } });
+    const ms = Date.now() - started;
+    try { if (r.body) await r.body.cancel(); } catch {}
+    return { product: "Status - URL HTTP Status Summary", fetchedAt: nowIso(),
+      source: "Direct HTTP probe from the Worker at request time (GET, redirects followed)",
+      url: u.href, finalUrl: r.url, ok: r.status >= 200 && r.status < 400, reachable: true,
+      status: r.status, statusText: r.statusText || null, responseTimeMs: ms,
+      contentType: r.headers.get("content-type") || null,
+      contentLength: r.headers.get("content-length") || null,
+      server: r.headers.get("server") || null,
+      lastModified: r.headers.get("last-modified") || null,
+      cacheControl: r.headers.get("cache-control") || null,
+      note: "For the full redirect chain use /v1/link-check ($0.002).",
+      cache: { hit: false, ttlSeconds: 0 } };
+  } catch (e) {
+    return { product: "Status - URL HTTP Status Summary", fetchedAt: nowIso(),
+      source: "Direct HTTP probe from the Worker at request time",
+      url: u.href, ok: false, reachable: false, error: e.message,
+      responseTimeMs: Date.now() - started, cache: { hit: false, ttlSeconds: 0 } };
+  }
+}
+
+// 32. x402 service discovery / recommendation — $0.002, cache 15 min.
+// Live search across the public HIVE402 and 402index catalogs, ranked by
+// relevance then price, with price statistics and a named recommendation.
+async function x402DiscoverProduct(p = {}) {
+  const q = String(p.q || p.query || "").trim();
+  if (q.length < 2 || q.length > 100) throw badRequest("missing or invalid ?q= (expected a capability search of 2-100 characters, e.g. ?q=weather+forecast)");
+  const limit = p.limit === undefined ? 10 : Number(p.limit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 20) throw badRequest("invalid ?limit= (expected integer 1-20, default 10)");
+  const maxPrice = p.maxPrice === undefined ? null : Number(p.maxPrice);
+  if (maxPrice != null && (!isFinite(maxPrice) || maxPrice <= 0)) throw badRequest("invalid ?maxPrice= (expected a positive USD amount, e.g. 0.01)");
+  return cachedProduct(`x402discover:${q.toLowerCase()}:${limit}:${maxPrice || ""}`, 900000, async () => {
+    const warnings = [];
+    const hiveP = fetchJsonUpstream(`https://hive402.scriptmasterlabs.com/api/public/catalog?q=${encodeURIComponent(q)}`, { timeoutMs: 20000 })
+      .then((j) => (j.items || []).map((it) => ({ name: it.name || null, description: String(it.description || "").slice(0, 300),
+        url: it.resource, method: it.method || "GET", priceUsd: it.price != null ? Number(it.price) : null,
+        network: it.network || null, host: it.host || null, catalog: "hive402" })))
+      .catch((e) => { warnings.push(`HIVE402 catalog search failed: ${e.message}`); return []; });
+    const indexP = fetchJsonUpstream(`https://402index.io/api/v1/services/?q=${encodeURIComponent(q)}`, { timeoutMs: 20000 })
+      .then((j) => (j.services || []).map((s) => ({ name: s.name || null, description: String(s.description || "").slice(0, 300),
+        url: s.url, method: s.http_method || "GET", priceUsd: s.price_usd != null ? Number(s.price_usd) : null,
+        network: s.payment_network || null, host: (() => { try { return new URL(s.url).hostname; } catch { return null; } })(),
+        health: s.health_status || null, catalog: "402index" })))
+      .catch((e) => { warnings.push(`402index search failed: ${e.message}`); return []; });
+    const [hive, index] = await Promise.all([hiveP, indexP]);
+    if (!hive.length && !index.length) throw new Error(`both discovery catalogs failed or returned nothing for "${q}" (${warnings.join("; ") || "no matches"})`);
+    const terms = q.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length > 1);
+    const byUrl = new Map();
+    for (const item of [...hive, ...index]) {
+      if (!item.url || !/^https:\/\//.test(item.url)) continue;
+      if (maxPrice != null && (item.priceUsd == null || item.priceUsd > maxPrice)) continue;
+      const name = String(item.name || "").toLowerCase(), desc = String(item.description || "").toLowerCase();
+      const inName = terms.filter((t) => name.includes(t)).length;
+      const inDesc = terms.filter((t) => desc.includes(t)).length;
+      item.relevance = inName * 3 + inDesc;
+      const prev = byUrl.get(item.url);
+      if (!prev || item.relevance > prev.relevance) byUrl.set(item.url, item);
+    }
+    const ranked = [...byUrl.values()].sort((a, b) =>
+      b.relevance - a.relevance ||
+      (a.priceUsd == null ? 1e9 : a.priceUsd) - (b.priceUsd == null ? 1e9 : b.priceUsd));
+    const prices = ranked.map((r) => r.priceUsd).filter((x) => x != null).sort((a, b) => a - b);
+    const median = prices.length ? prices[Math.floor(prices.length / 2)] : null;
+    const results = ranked.slice(0, limit).map(({ relevance, ...rest }) => rest);
+    const top = ranked[0] || null;
+    return { product: "x402 Service Discovery - Find & Compare Paid Agent APIs", fetchedAt: nowIso(),
+      source: "Live search of the public HIVE402 catalog (hive402.scriptmasterlabs.com) and 402index (402index.io), merged, deduped by endpoint URL and ranked in-Worker by name/description relevance then price; fetched live at request time",
+      query: q, totalMatches: ranked.length,
+      catalogCounts: { hive402: hive.length, index402: index.length },
+      priceStatsUsd: prices.length ? { cheapest: prices[0], median, mostExpensive: prices[prices.length - 1], pricedMatches: prices.length } : null,
+      recommendation: top ? { name: top.name, url: top.url, method: top.method, priceUsd: top.priceUsd,
+        reason: `Highest relevance match for "${q}"${top.priceUsd != null && median != null ? ` at $${top.priceUsd} vs a $${median} median across ${prices.length} priced matches` : ""}. Call it unpaid first and read its fresh 402 challenge for the exact current price and payTo before paying.` } : null,
+      results, warnings,
+      note: "Catalog listings are third-party data and prices can change; the endpoint's own 402 challenge at call time is authoritative. LensExtract's own catalog is at /.well-known/x402 on this origin." };
+  });
+}
+
+// 33. LLM chat (Workers AI, own binding) — $0.002, no cache.
+async function llmChatProduct(p = {}, ctx = {}) {
+  const prompt = String(p.prompt || p.q || p.message || "").trim();
+  if (!prompt || prompt.length > 4000) throw badRequest("missing or invalid ?prompt= (expected 1-4000 characters of prompt text)");
+  const system = p.system === undefined ? null : String(p.system).slice(0, 1000);
+  const maxTokens = p.maxTokens === undefined ? 512 : Number(p.maxTokens);
+  if (!Number.isInteger(maxTokens) || maxTokens < 1 || maxTokens > 1024) throw badRequest("invalid ?maxTokens= (expected integer 1-1024, default 512)");
+  const temperature = p.temperature === undefined ? 0.7 : Number(p.temperature);
+  if (!isFinite(temperature) || temperature < 0 || temperature > 2) throw badRequest("invalid ?temperature= (expected 0-2, default 0.7)");
+  const env = ctx.env || {};
+  if (!env.AI) throw new Error("Workers AI binding unavailable on this deployment");
+  const model = env.AI_MODEL || "@cf/meta/llama-3.1-8b-instruct-fp8-fast";
+  const messages = [...(system ? [{ role: "system", content: system }] : []), { role: "user", content: prompt }];
+  const r = await env.AI.run(model, { messages, max_tokens: maxTokens, temperature });
+  const answer = r && typeof r.response === "string" ? r.response.trim() : "";
+  if (!answer) throw new Error("Workers AI returned an empty completion");
+  return { product: "LLM Chat - Small Open-Weight Model Completion", fetchedAt: nowIso(),
+    source: `Cloudflare Workers AI (${model}) on this service's own account binding, generated at request time`,
+    model, prompt, answer, maxTokens, temperature,
+    usage: r.usage || null, cache: { hit: false, ttlSeconds: 0 },
+    note: "Open-weight 8B-class model: fast and cheap for classification, summarisation, extraction and short answers; verify factual claims before relying on them." };
+}
+
+// 34. Image generation (Workers AI FLUX.1 Schnell) — $0.01.
+async function imageGenerateProduct(p = {}, ctx = {}) {
+  const prompt = String(p.prompt || p.q || "").trim();
+  if (!prompt || prompt.length > 1000) throw badRequest("missing or invalid ?prompt= (expected 1-1000 characters describing the image)");
+  const steps = p.steps === undefined ? 4 : Number(p.steps);
+  if (!Number.isInteger(steps) || steps < 1 || steps > 8) throw badRequest("invalid ?steps= (expected integer 1-8, default 4)");
+  const seed = p.seed === undefined ? null : Number(p.seed);
+  if (seed != null && (!Number.isInteger(seed) || seed < 0 || seed > 2147483647)) throw badRequest("invalid ?seed= (expected integer 0-2147483647)");
+  const env = ctx.env || {};
+  if (!env.AI) throw new Error("Workers AI binding unavailable on this deployment");
+  const model = "@cf/black-forest-labs/flux-1-schnell";
+  const produce = async () => {
+    const r = await env.AI.run(model, { prompt, steps, ...(seed != null ? { seed } : {}) });
+    const b64 = r && typeof r.image === "string" ? r.image : null;
+    if (!b64) throw new Error("Workers AI image model returned no image");
+    return { product: "Image Generation - Text to Image (FLUX.1 Schnell)", fetchedAt: nowIso(),
+      source: `Cloudflare Workers AI (${model}) on this service's own account binding, generated at request time`,
+      model, prompt, steps, seed, format: "jpeg", encoding: "base64",
+      imageBase64: b64, approxBytes: Math.floor(b64.length * 3 / 4),
+      note: "imageBase64 is the complete JPEG; decode it or prefix with data:image/jpeg;base64, for inline HTML use. Same prompt+seed+steps reproduces the same image." };
+  };
+  if (seed != null) return cachedProduct(`imagegen:${steps}:${seed}:${prompt}`, 86400000, produce);
+  const value = await produce();
+  return { ...value, cache: { hit: false, ttlSeconds: 0 } };
+}
+
+// 35. Sentiment scorer (in-Worker lexicon) — $0.002, no cache.
+const SENTIMENT_POS = new Set(("good great excellent amazing awesome fantastic wonderful brilliant superb outstanding perfect love loved loving happy joy joyful glad pleased delighted thrilled excited beautiful best better win winner winning success successful profit profitable gain gains growth strong strength bullish moon rocket surge surging rally rallies breakout opportunity opportunities hope hopeful optimistic confidence confident trust trusted reliable safe secure fast faster easy simple smooth impressive recommend recommended favorite favourite enjoy enjoyed fun funny smile smiling thanks thank grateful proud celebrate celebration victory achieve achieved achievement progress improve improved improvement positive upside breakout adoption adopted launch launched partnership deal approved approval support supported backing breakthrough innovation innovative leader leading top premium quality valuable worth reward rewards bonus free gift discount save savings cheap affordable bargain deal deals").split(" "));
+const SENTIMENT_NEG = new Set(("bad terrible awful horrible worst worse hate hated hating sad unhappy angry anger furious disappointed disappointing disappointment fail failed failure failing crash crashed crashing dump dumped dumping bearish plunge plunged collapse collapsed scam fraud fraudulent rug rugpull hack hacked exploit exploited stolen theft loss losses lose losing lost decline declined drop dropped falling falls down downside risk risky danger dangerous warning warn warned alert problem problems issue issues bug bugs broken break breaking delay delayed cancel cancelled banned ban blocked freeze frozen illiquid insolvent bankrupt bankruptcy default lawsuit sued fine fined penalty penalties investigation investigated suspicious fake phish phishing spam attack attacked vulnerable vulnerability outage down downtime slow slower difficult hard complicated confusing poor weak weakness bear bears short shorts sell selling sold exit exits fear fears afraid panic panicking capitulation blood bleeding rekt liquidated liquidation margin call debt debts deficit recession inflation unemployment layoffs fired shutdown closed closing end ended dead death killed kill violence war conflict crisis emergency disaster").split(" "));
+const SENTIMENT_INTENSIFIERS = { very: 1.5, extremely: 2, incredibly: 2, really: 1.4, so: 1.3, super: 1.6, highly: 1.5, totally: 1.5, absolutely: 1.8, slightly: 0.5, somewhat: 0.7, barely: 0.4, hardly: 0.4 };
+const SENTIMENT_NEGATORS = new Set(["not", "no", "never", "n't", "dont", "don't", "doesnt", "doesn't", "isnt", "isn't", "arent", "aren't", "wasnt", "wasn't", "wont", "won't", "cant", "can't", "cannot", "without", "hardly", "barely"]);
+async function sentimentProduct(p = {}) {
+  const text = String(p.text || p.q || "").trim();
+  if (!text || text.length > 5000) throw badRequest("missing or invalid ?text= (expected 1-5000 characters to score)");
+  const tokens = text.toLowerCase().replace(/[^a-z0-9' ]+/g, " ").split(/\s+/).filter(Boolean);
+  let raw = 0, posHits = 0, negHits = 0;
+  const matchedPositive = [], matchedNegative = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const w = tokens[i];
+    let polarity = SENTIMENT_POS.has(w) ? 1 : SENTIMENT_NEG.has(w) ? -1 : 0;
+    if (!polarity) continue;
+    let weight = 1;
+    if (i > 0 && SENTIMENT_INTENSIFIERS[tokens[i - 1]]) weight *= SENTIMENT_INTENSIFIERS[tokens[i - 1]];
+    if ((i > 0 && SENTIMENT_NEGATORS.has(tokens[i - 1])) || (i > 1 && SENTIMENT_NEGATORS.has(tokens[i - 2]))) polarity = -polarity;
+    raw += polarity * weight;
+    if (polarity > 0) { posHits++; if (!matchedPositive.includes(w)) matchedPositive.push(w); }
+    else { negHits++; if (!matchedNegative.includes(w)) matchedNegative.push(w); }
+  }
+  const hits = posHits + negHits;
+  const score = hits ? Math.round((raw / (hits + 2)) * 1000) / 1000 : 0;
+  const clamped = Math.max(-1, Math.min(1, score));
+  const label = clamped >= 0.35 ? "positive" : clamped >= 0.1 ? "slightly positive" : clamped <= -0.35 ? "negative" : clamped <= -0.1 ? "slightly negative" : "neutral";
+  return { product: "Sentiment Analysis - Lexicon Scorer", fetchedAt: nowIso(),
+    source: "Computed in-Worker with a transparent English sentiment lexicon (positive/negative word lists, intensifier weights, negation flipping), no upstream",
+    text: text.slice(0, 500), score: clamped, label,
+    confidence: hits ? Math.round(Math.min(1, hits / 8) * 100) / 100 : 0,
+    wordCount: tokens.length, positiveHits: posHits, negativeHits: negHits,
+    matchedPositive, matchedNegative, cache: { hit: false, ttlSeconds: 0 },
+    note: "Lexicon scorer: fast and deterministic for headlines, reviews and social posts; sarcasm and domain slang can mislead it. Score is -1 (very negative) to +1 (very positive)." };
+}
+
+// 36. Website screenshot (thum.io free tier) — $0.002, cache 24h.
+async function screenshotProduct(p = {}) {
+  const u = validateProbeUrl(p.url);
+  const width = p.width === undefined ? 600 : Number(p.width);
+  if (!Number.isInteger(width) || width < 100 || width > 1200) throw badRequest("invalid ?width= (expected integer pixels 100-1200, default 600)");
+  const crop = p.crop === undefined ? 1200 : Number(p.crop);
+  if (!Number.isInteger(crop) || crop < 100 || crop > 2400) throw badRequest("invalid ?crop= (expected integer pixels 100-2400, default 1200)");
+  return cachedProduct(`screenshot:${width}:${crop}:${u.href}`, 86400000, async () => {
+    const shotUrl = `https://image.thum.io/get/noanimate/width/${width}/crop/${crop}/maxAge/24/${u.href}`;
+    const r = await fetch(shotUrl, { signal: AbortSignal.timeout(25000), headers: { "user-agent": "LensExtract/1.0 (+x402 screenshot)" } });
+    if (!r.ok) throw new Error(`thum.io HTTP ${r.status}`);
+    const contentType = r.headers.get("content-type") || "";
+    if (!contentType.startsWith("image/")) throw new Error(`thum.io returned ${contentType || "unknown content type"}, not an image`);
+    const buf = await r.arrayBuffer();
+    if (buf.byteLength > 2 * 1024 * 1024) throw new Error("screenshot exceeds 2 MB cap; retry with a smaller width/crop");
+    return { product: "Website Screenshot - PNG Capture by URL", fetchedAt: nowIso(),
+      source: "thum.io screenshot API (image.thum.io, published free tier: first 1,000 hits/month free), fetched live at request time and cached 24h here",
+      url: u.href, width, crop, format: contentType.includes("jpeg") ? "jpeg" : "png",
+      encoding: "base64", imageBase64: arrayBufferToBase64(buf), bytes: buf.byteLength,
+      note: "imageBase64 is the complete image; decode it or prefix with data:image/png;base64, for inline HTML use. Viewport is 1200px wide before resize/crop." };
+  });
+}
+
+// 37. Polymarket odds — $0.005, cache 60s.
+async function polymarketProduct(p = {}) {
+  const limit = p.limit === undefined ? 10 : Number(p.limit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw badRequest("invalid ?limit= (expected integer 1-50, default 10)");
+  const q = String(p.q || p.query || "").trim();
+  if (q.length > 100) throw badRequest("invalid ?q= (expected a market search of at most 100 characters)");
+  const sort = String(p.sort || "volume24hr");
+  if (!["volume24hr", "liquidity", "endDate"].includes(sort)) throw badRequest("invalid ?sort= (expected volume24hr, liquidity or endDate)");
+  return cachedProduct(`polymarket:${sort}:${q.toLowerCase()}:${limit}`, 60000, async () => {
+    const fetchLimit = q ? 100 : limit;
+    const order = sort === "endDate" ? "endDate&ascending=true" : `${sort}&ascending=false`;
+    let markets = null;
+    try {
+      const j = await fetchJsonUpstream(`https://gamma-api.polymarket.com/markets/keyset?limit=${fetchLimit}&active=true&closed=false&order=${order}`, { timeoutMs: 15000 });
+      markets = Array.isArray(j) ? j : j.markets;
+    } catch {
+      const j = await fetchJsonUpstream(`https://gamma-api.polymarket.com/markets?limit=${fetchLimit}&active=true&closed=false&order=${order}`, { timeoutMs: 15000 });
+      markets = Array.isArray(j) ? j : j.markets;
+    }
+    if (!Array.isArray(markets) || !markets.length) throw new Error("Polymarket gamma API returned no active markets");
+    const parseArr = (v) => { try { const a = JSON.parse(v); return Array.isArray(a) ? a : []; } catch { return []; } };
+    let rows = markets.map((m) => {
+      const outcomes = parseArr(m.outcomes), prices = parseArr(m.outcomePrices);
+      return { question: m.question, slug: m.slug,
+        url: m.slug ? `https://polymarket.com/market/${m.slug}` : null,
+        endDate: m.endDate || null,
+        odds: outcomes.map((o, i) => { const price = prices[i] != null ? Number(prices[i]) : null;
+          return { outcome: o, price, impliedProbabilityPct: price != null ? round2(price * 100) : null,
+            decimalOdds: price ? round2(1 / price) : null }; }),
+        volume24hUsd: m.volume24hr != null ? Math.round(Number(m.volume24hr)) : null,
+        liquidityUsd: m.liquidity != null ? Math.round(Number(m.liquidity)) : null,
+        totalVolumeUsd: m.volume != null ? Math.round(Number(m.volume)) : null,
+        active: !!m.active, closed: !!m.closed };
+    });
+    if (q) {
+      const needle = q.toLowerCase();
+      rows = rows.filter((r) => String(r.question || "").toLowerCase().includes(needle));
+    }
+    return { product: "Polymarket Odds - Prediction Market Prices & Implied Probabilities", fetchedAt: nowIso(),
+      source: "Polymarket gamma API (gamma-api.polymarket.com/markets/keyset, public, no key), fetched live at request time",
+      query: q || null, sort, count: Math.min(rows.length, limit), markets: rows.slice(0, limit),
+      note: "price is the market price of a $1 payout share; impliedProbabilityPct is that price as a percentage. Odds move continuously - fetchedAt is the snapshot time. Data only, not betting advice." };
+  });
+}
+
+// 38. Phone validation (in-Worker numbering-plan analysis) — $0.002.
+const CALLING_CODES = { "1": ["US/CA", "United States / Canada", 10, 10], "7": ["RU/KZ", "Russia / Kazakhstan", 10, 10], "20": ["EG", "Egypt", 9, 10], "27": ["ZA", "South Africa", 9, 9], "30": ["GR", "Greece", 10, 10], "31": ["NL", "Netherlands", 9, 9], "32": ["BE", "Belgium", 8, 9], "33": ["FR", "France", 9, 9], "34": ["ES", "Spain", 9, 9], "36": ["HU", "Hungary", 8, 9], "39": ["IT", "Italy", 9, 10], "40": ["RO", "Romania", 9, 9], "41": ["CH", "Switzerland", 9, 9], "43": ["AT", "Austria", 9, 11], "44": ["GB", "United Kingdom", 10, 10], "45": ["DK", "Denmark", 8, 8], "46": ["SE", "Sweden", 7, 10], "47": ["NO", "Norway", 8, 8], "48": ["PL", "Poland", 9, 9], "49": ["DE", "Germany", 10, 11], "52": ["MX", "Mexico", 10, 10], "54": ["AR", "Argentina", 10, 11], "55": ["BR", "Brazil", 10, 11], "56": ["CL", "Chile", 9, 9], "57": ["CO", "Colombia", 10, 10], "58": ["VE", "Venezuela", 10, 10], "60": ["MY", "Malaysia", 9, 10], "61": ["AU", "Australia", 9, 9], "62": ["ID", "Indonesia", 9, 12], "63": ["PH", "Philippines", 10, 10], "64": ["NZ", "New Zealand", 8, 10], "65": ["SG", "Singapore", 8, 8], "66": ["TH", "Thailand", 9, 9], "81": ["JP", "Japan", 10, 11], "82": ["KR", "South Korea", 9, 11], "84": ["VN", "Vietnam", 9, 10], "86": ["CN", "China", 11, 11], "90": ["TR", "Turkey", 10, 10], "91": ["IN", "India", 10, 10], "92": ["PK", "Pakistan", 10, 10], "93": ["AF", "Afghanistan", 9, 9], "94": ["LK", "Sri Lanka", 9, 9], "95": ["MM", "Myanmar", 8, 10], "98": ["IR", "Iran", 10, 10], "212": ["MA", "Morocco", 9, 9], "213": ["DZ", "Algeria", 9, 9], "216": ["TN", "Tunisia", 8, 8], "218": ["LY", "Libya", 9, 9], "234": ["NG", "Nigeria", 10, 10], "254": ["KE", "Kenya", 9, 9], "255": ["TZ", "Tanzania", 9, 9], "256": ["UG", "Uganda", 9, 9], "351": ["PT", "Portugal", 9, 9], "353": ["IE", "Ireland", 9, 9], "358": ["FI", "Finland", 6, 12], "380": ["UA", "Ukraine", 9, 9], "420": ["CZ", "Czechia", 9, 9], "421": ["SK", "Slovakia", 9, 9], "852": ["HK", "Hong Kong", 8, 8], "886": ["TW", "Taiwan", 9, 10], "966": ["SA", "Saudi Arabia", 9, 9], "971": ["AE", "United Arab Emirates", 9, 9], "972": ["IL", "Israel", 9, 9], "974": ["QA", "Qatar", 8, 8], "977": ["NP", "Nepal", 10, 10], "880": ["BD", "Bangladesh", 10, 10], "994": ["AZ", "Azerbaijan", 9, 9], "995": ["GE", "Georgia", 9, 9], "374": ["AM", "Armenia", 8, 8], "961": ["LB", "Lebanon", 7, 8], "962": ["JO", "Jordan", 9, 9], "963": ["SY", "Syria", 9, 9], "964": ["IQ", "Iraq", 10, 10], "965": ["KW", "Kuwait", 8, 8], "968": ["OM", "Oman", 8, 8], "973": ["BH", "Bahrain", 8, 8] };
+async function phoneValidateProduct(p = {}) {
+  const rawInput = String(p.phone || p.number || "").trim();
+  if (!rawInput || rawInput.length > 30) throw badRequest("missing or invalid ?phone= (expected an international number, e.g. ?phone=+14155552671)");
+  const defaultCountry = p.country ? String(p.country).trim().toUpperCase() : null;
+  if (defaultCountry && !/^[A-Z]{2}$/.test(defaultCountry)) throw badRequest("invalid ?country= (expected a 2-letter ISO country code, e.g. US, GB, DE)");
+  let digits = rawInput.replace(/[\s().-]/g, "");
+  let international = false;
+  if (digits.startsWith("+")) { international = true; digits = digits.slice(1); }
+  else if (digits.startsWith("00")) { international = true; digits = digits.slice(2); }
+  if (!/^\d+$/.test(digits)) throw badRequest("invalid ?phone= (expected digits with optional leading + and separators, e.g. +44 20 7946 0958)");
+  if (!international && defaultCountry) {
+    const entry = Object.entries(CALLING_CODES).find(([, v]) => v[0].split("/").includes(defaultCountry));
+    if (entry) { digits = entry[0] + digits.replace(/^0+/, ""); international = true; }
+  }
+  let code = null, info = null;
+  for (const len of [3, 2, 1]) {
+    const candidate = digits.slice(0, len);
+    if (CALLING_CODES[candidate]) { code = candidate; info = CALLING_CODES[candidate]; break; }
+  }
+  const national = code ? digits.slice(code.length) : digits;
+  const issues = [];
+  if (!international) issues.push("no country calling code: pass +<code> format or ?country=XX for a national number");
+  if (!code) issues.push("unknown country calling code");
+  if (digits.length < 7 || digits.length > 15) issues.push("total length outside E.164 range (7-15 digits)");
+  let lengthOk = null;
+  if (info) {
+    lengthOk = national.length >= info[2] && national.length <= info[3];
+    if (!lengthOk) issues.push(`national number length ${national.length} outside expected ${info[2]}-${info[3]} digits for ${info[1]}`);
+  }
+  let type = "unknown";
+  if (code === "1" && national.length === 10) {
+    const area = national.slice(0, 3);
+    if (["800", "888", "877", "866", "855", "844", "833"].includes(area)) type = "toll-free";
+    else if (area === "900") type = "premium-rate";
+    else if (/^[2-9]/.test(area) && /^[2-9]/.test(national[3])) type = "fixed-or-mobile (NANP)";
+    else issues.push("NANP area/exchange codes cannot start with 0 or 1");
+  } else if (code === "44") type = national.startsWith("7") ? "mobile" : national.startsWith("800") || national.startsWith("808") ? "toll-free" : "fixed-line";
+  else if (code === "49") type = /^(15|16|17)/.test(national) ? "mobile" : "fixed-line";
+  else if (code === "33") type = /^[67]/.test(national) ? "mobile" : "fixed-line";
+  else if (code === "91") type = /^[6-9]/.test(national) ? "mobile" : "fixed-line";
+  else if (code === "61") type = national.startsWith("4") ? "mobile" : "fixed-line";
+  else if (code === "81") type = /^(70|80|90)/.test(national) ? "mobile" : "fixed-line";
+  else if (code === "86") type = /^1[3-9]/.test(national) ? "mobile" : "fixed-line";
+  else if (code === "55") type = national.length === 11 && national[2] === "9" ? "mobile" : "fixed-line";
+  const valid = international && !!code && digits.length >= 7 && digits.length <= 15 && lengthOk !== false &&
+    !(code === "1" && national.length === 10 && !/^[2-9]/.test(national[0]));
+  const score = valid ? (type !== "unknown" ? 100 : 85) : code ? 40 : 10;
+  return { product: "Phone Validation - Numbering-Plan Analysis", fetchedAt: nowIso(),
+    source: "Computed in-Worker from E.164 numbering-plan rules and a built-in calling-code table (country, expected national length, mobile/fixed/toll-free prefix heuristics), no upstream",
+    input: rawInput, valid, score,
+    e164: code ? `+${digits}` : null,
+    countryCode: code ? `+${code}` : null,
+    country: info ? info[1] : null, countryIso: info ? info[0] : null,
+    nationalNumber: national, type, issues,
+    cache: { hit: false, ttlSeconds: 0 },
+    note: "Format/numbering-plan validation only: it proves the number is well-formed for its country, not that it is assigned, reachable or owned by anyone. No carrier lookup is claimed." };
+}
+
+// 39. Sun times (sunrise-sunset.org) — $0.001, cache 24h.
+async function sunTimesProduct(p = {}) {
+  const lat = numParam(p.lat ?? p.latitude), lon = numParam(p.lon ?? p.lng ?? p.longitude);
+  if (!isFinite(lat) || lat < -90 || lat > 90) throw badRequest("missing or invalid ?lat= (expected latitude between -90 and 90)");
+  if (!isFinite(lon) || lon < -180 || lon > 180) throw badRequest("missing or invalid ?lon= (expected longitude between -180 and 180)");
+  const date = p.date === undefined ? null : String(p.date).trim();
+  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw badRequest("invalid ?date= (expected YYYY-MM-DD)");
+  const tz = p.tz === undefined ? null : String(p.tz).trim();
+  if (tz) { try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); } catch { throw badRequest(`invalid ?tz= "${tz}" (expected an IANA timezone such as Europe/Berlin)`); } }
+  return cachedProduct(`suntimes:${lat.toFixed(3)},${lon.toFixed(3)}:${date || "today"}:${tz || "UTC"}`, 86400000, async () => {
+    const q = new URLSearchParams({ lat: String(lat), lng: String(lon), formatted: "0" });
+    if (date) q.set("date", date);
+    if (tz) q.set("tzid", tz);
+    const j = await fetchJsonUpstream(`https://api.sunrise-sunset.org/json?${q}`);
+    if (!j.results || j.status !== "OK") throw new Error(`sunrise-sunset.org returned status ${j.status || "unknown"}`);
+    const r = j.results;
+    const dayLength = typeof r.day_length === "number"
+      ? `${Math.floor(r.day_length / 3600)}h ${Math.floor((r.day_length % 3600) / 60)}m ${r.day_length % 60}s` : null;
+    return { product: "Sun Times - Sunrise, Sunset & Twilight by Coordinates", fetchedAt: nowIso(),
+      source: "Sunrise-Sunset API (api.sunrise-sunset.org, free, no key), fetched live at request time",
+      location: { latitude: lat, longitude: lon }, date: date || "today", timezone: j.tzid || tz || "UTC",
+      sunrise: r.sunrise, sunset: r.sunset, solarNoon: r.solar_noon,
+      dayLengthSeconds: r.day_length, dayLength,
+      civilTwilightBegin: r.civil_twilight_begin, civilTwilightEnd: r.civil_twilight_end,
+      nauticalTwilightBegin: r.nautical_twilight_begin, nauticalTwilightEnd: r.nautical_twilight_end,
+      astronomicalTwilightBegin: r.astronomical_twilight_begin, astronomicalTwilightEnd: r.astronomical_twilight_end,
+      note: "Times carry the timezone offset of the requested tz (UTC by default). Pair with /v1/geocode to turn a place name into coordinates." };
+  });
+}
+
+// 40. Public holidays (Nager.Date) — $0.001, cache 24h.
+async function publicHolidaysProduct(p = {}) {
+  const country = String(p.country || "").trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(country)) throw badRequest("missing or invalid ?country= (expected a 2-letter ISO country code, e.g. US, DE, AE)");
+  const year = p.year === undefined ? null : Number(p.year);
+  if (year != null && (!Number.isInteger(year) || year < 1900 || year > 2100)) throw badRequest("invalid ?year= (expected a 4-digit year; omit for upcoming holidays)");
+  const limit = p.limit === undefined ? 20 : Number(p.limit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw badRequest("invalid ?limit= (expected integer 1-100, default 20)");
+  return cachedProduct(`holidays:${country}:${year || "next"}:${limit}`, 86400000, async () => {
+    const url = year
+      ? `https://date.nager.at/api/v3/PublicHolidays/${year}/${country}`
+      : `https://date.nager.at/api/v3/NextPublicHolidays/${country}`;
+    const r = await fetch(url, { signal: AbortSignal.timeout(12000), headers: { "user-agent": "LensExtract-DataPack/1.0 (+x402 service)", accept: "application/json" } });
+    if (r.status === 404) throw badRequest(`unknown ?country=${country} (expected a supported 2-letter ISO country code, e.g. US, DE, GB, AE, SA)`);
+    if (!r.ok) throw new Error(`date.nager.at HTTP ${r.status}`);
+    const j = await r.json();
+    if (!Array.isArray(j)) throw new Error("date.nager.at returned an unexpected payload");
+    const holidays = j.slice(0, limit).map((h) => ({ date: h.date, name: h.name, localName: h.localName,
+      countryCode: h.countryCode, fixed: !!h.fixed, global: !!h.global,
+      counties: h.counties || null, types: h.types || [] }));
+    return { product: "Public Holidays - Official Holiday Calendar by Country", fetchedAt: nowIso(),
+      source: "Nager.Date public holiday API (date.nager.at, free, no key), fetched live at request time",
+      country, year: year || "upcoming", count: holidays.length, totalAvailable: j.length, holidays,
+      note: "Without ?year= the next upcoming holidays from today are returned; with ?year=YYYY the full calendar year." };
+  });
+}
+
+// 41. Dictionary (dictionaryapi.dev / Wiktionary) — $0.001, cache 24h.
+async function dictionaryProduct(p = {}) {
+  const word = String(p.word || p.q || "").trim().toLowerCase();
+  if (!/^[a-z][a-z'-]{0,49}$/.test(word)) throw badRequest("missing or invalid ?word= (expected one English word, e.g. ?word=serendipity)");
+  return cachedProduct(`dictionary:${word}`, 86400000, async () => {
+    const r = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`,
+      { signal: AbortSignal.timeout(12000), headers: { "user-agent": "LensExtract-DataPack/1.0 (+x402 service)", accept: "application/json" } });
+    if (r.status === 404) {
+      return { product: "Dictionary - English Definitions, Phonetics & Examples", fetchedAt: nowIso(),
+        source: "Free Dictionary API (api.dictionaryapi.dev, Wiktionary data, free, no key), fetched live at request time",
+        word, found: false, meanings: [],
+        detail: `No dictionary entry found for "${word}". Check the spelling or try the base form of the word.` };
+    }
+    if (!r.ok) throw new Error(`api.dictionaryapi.dev HTTP ${r.status}`);
+    const j = await r.json();
+    const entry = Array.isArray(j) ? j[0] : null;
+    if (!entry) throw new Error("dictionary API returned an unexpected payload");
+    return { product: "Dictionary - English Definitions, Phonetics & Examples", fetchedAt: nowIso(),
+      source: "Free Dictionary API (api.dictionaryapi.dev, Wiktionary data, free, no key), fetched live at request time",
+      word: entry.word || word, found: true,
+      phonetic: entry.phonetic || (entry.phonetics && entry.phonetics.find((x) => x.text) || {}).text || null,
+      phonetics: (entry.phonetics || []).filter((x) => x.text || x.audio).slice(0, 4)
+        .map((x) => ({ text: x.text || null, audio: x.audio || null })),
+      meanings: (entry.meanings || []).map((m) => ({ partOfSpeech: m.partOfSpeech,
+        definitions: (m.definitions || []).slice(0, 3).map((d) => ({ definition: d.definition,
+          example: d.example || null, synonyms: (d.synonyms || []).slice(0, 8), antonyms: (d.antonyms || []).slice(0, 8) })),
+        synonyms: (m.synonyms || []).slice(0, 10), antonyms: (m.antonyms || []).slice(0, 10) })),
+      sourceUrls: entry.sourceUrls || [] };
+  });
+}
+
+// 42. Weather alerts (US National Weather Service) — $0.002, cache 5 min.
+const US_AREAS = new Set("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY AS GU MP PR VI".split(" "));
+async function weatherAlertsProduct(p = {}) {
+  const area = String(p.area || p.state || "NY").trim().toUpperCase();
+  if (!US_AREAS.has(area)) throw badRequest(`invalid ?area=${area} (expected a US state/territory code, e.g. NY, CA, TX, FL; coverage is United States only)`);
+  const severity = p.severity === undefined ? null : String(p.severity).trim().toLowerCase();
+  if (severity && !["extreme", "severe", "moderate", "minor", "unknown"].includes(severity)) throw badRequest("invalid ?severity= (expected extreme, severe, moderate, minor or unknown)");
+  return cachedProduct(`wxalerts:${area}:${severity || "all"}`, 300000, async () => {
+    const j = await fetchJsonUpstream(`https://api.weather.gov/alerts/active?area=${area}`, { timeoutMs: 15000, headers: { accept: "application/geo+json" } });
+    const features = Array.isArray(j.features) ? j.features : [];
+    let alerts = features.map((f) => { const a = f.properties || {};
+      return { event: a.event || null, headline: a.headline || null,
+        severity: a.severity || null, urgency: a.urgency || null, certainty: a.certainty || null,
+        status: a.status || null, messageType: a.messageType || null,
+        effective: a.effective || null, onset: a.onset || null, expires: a.expires || null, ends: a.ends || null,
+        areaDesc: a.areaDesc || null, senderName: a.senderName || null,
+        description: a.description ? String(a.description).slice(0, 600) : null,
+        instruction: a.instruction ? String(a.instruction).slice(0, 400) : null }; });
+    if (severity) alerts = alerts.filter((a) => String(a.severity || "").toLowerCase() === severity);
+    const bySeverity = {};
+    for (const a of alerts) bySeverity[a.severity || "Unknown"] = (bySeverity[a.severity || "Unknown"] || 0) + 1;
+    return { product: "Weather Alerts - Active US Watches, Warnings & Advisories", fetchedAt: nowIso(),
+      source: "US National Weather Service API (api.weather.gov/alerts/active, free, no key), fetched live at request time; United States coverage only",
+      area, title: j.title || null, updated: j.updated || null,
+      count: alerts.length, bySeverity, alerts,
+      note: "An empty alerts list means no active NWS watches, warnings or advisories for that area at fetch time." };
+  });
+}
+
+// Bundle 6: token due-diligence — verdict + info + contract guard (Base)
+// + trending context. Standalone $0.005+$0.01+$0.01+$0.005=$0.03 on Base
+// ($0.02 without the Base-only guard); bundle $0.015.
+async function tokenDueDiligenceBundleProduct(p = {}) {
+  const address = String(p.address || "").trim();
+  const chainRaw = String(p.chain || "base").toLowerCase().trim();
+  // Validate up front (400 before any component runs / before settlement).
+  await tokenInfoProduct({ address, chain: chainRaw }).catch((e) => { if (e && e.status === 400) throw e; });
+  const isBaseEvm = chainRaw === "base" && /^0x[0-9a-fA-F]{40}$/.test(address);
+  const included = [bundleComponent("tokenVerdict", "/v1/token-verdict", 0.005),
+    bundleComponent("tokenInfo", "/v1/token-info", 0.01),
+    ...(isBaseEvm ? [bundleComponent("tokenContractGuard", "/v1/token-contract-guard", 0.01)] : []),
+    bundleComponent("trendingTokens", "/v1/trending-tokens", 0.005)];
+  return bundleRun("Token Due-Diligence Bundle - Verdict + DEX Data + Contract Guard + Trending Context", 0.015, included,
+    { address, chain: chainRaw }, {
+      tokenVerdict: () => tokenVerdictProduct({ address, chain: chainRaw }),
+      tokenInfo: () => tokenInfoProduct({ address, chain: chainRaw }),
+      ...(isBaseEvm ? { tokenContractGuard: () => tokenGuardProduct(address) } : {}),
+      trendingTokens: () => trendingTokensProduct(),
+    });
+}
+
+// Bundle 7: utility pack — uuid + random + ip + ping + status + world time.
+// Standalone $0.001 x5 + $0.002 = $0.007; bundle $0.004.
+async function utilityPackBundleProduct(p = {}, ctx = {}) {
+  if (p.url) validateProbeUrl(p.url);
+  const included = [bundleComponent("uuidGenerate", "/v1/uuid", 0.001),
+    bundleComponent("randomGenerate", "/v1/random", 0.001),
+    bundleComponent("ipEcho", "/v1/ip", 0.001),
+    bundleComponent("pingCheck", "/v1/ping", 0.001),
+    bundleComponent("statusCheck", "/v1/status", 0.001),
+    bundleComponent("worldTime", "/v1/time", 0.002)];
+  return bundleRun("Utility Pack Bundle - UUID + Random + IP Echo + Ping + Status + World Time", 0.004, included,
+    { url: p.url || null, tz: p.tz || "UTC" }, {
+      uuid: () => uuidProduct({ count: p.count }),
+      random: () => randomProduct({ type: p.type, min: p.min, max: p.max }),
+      ip: () => ipEchoProduct({}, ctx),
+      ping: () => pingProduct({ url: p.url }),
+      status: () => statusProduct({ url: p.url }),
+      worldTime: () => timeProduct({ tz: p.tz }),
+    });
+}
+
+// Catalog driving routes + discovery + openapi for the 12 + 13 + 17 new services + 7 bundles.
 // Prices are exact atomic USDC (6 decimals) on Base, fleet payTo.
 const NEW_SERVICE_CATALOG = [
   { path: "/v1/weather", operationId: "weatherForecast", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
@@ -2326,6 +2999,120 @@ const NEW_SERVICE_CATALOG = [
     params: [{ name: "base", required: false, type: "string", description: "FX base currency code (default USD)" }, { name: "currencies", required: false, type: "string", description: "Comma-separated FX target currencies, max 30 (default EUR,GBP,JPY,CHF,CAD,AUD,CNY)" }, { name: "amount", required: false, type: "number", description: "FX amount to convert (default 1)" }, { name: "metals", required: false, type: "string", description: "Comma-separated subset of XAU,XAG,XPT,XPD (default all four)" }, { name: "stocks", required: false, type: "string", description: "Comma-separated stock tickers, max 10 (default AAPL,MSFT,^GSPC)" }, { name: "range", required: false, type: "string", description: "Stock daily closes range: 5d, 1mo (default), 3mo, 6mo, 1y" }, { name: "crypto", required: false, type: "string", description: "Comma-separated crypto tickers, max 20 (default BTC,ETH,SOL)" }],
     outputExample: { bundle: true, priceUsd: 0.01, standaloneTotalUsd: 0.017, youSaveUsd: 0.007, results: { fxRates: { ok: true }, metalsPrice: { ok: true }, stockQuote: { ok: true }, cryptoPrices: { ok: true } } },
     produce: (p) => macroMarketBundleProduct(p) },
+  { path: "/v1/token-verdict", operationId: "tokenVerdict", priceAtomic: "5000", priceUsd: "0.005000", tag: "Security",
+    summary: "Token verdict API: one scored 0-100 safety & liquidity verdict (grade A-F, STRONG/OK/CAUTION/RISKY/AVOID) for any token contract, with flags and per-check points (DexScreener)",
+    description: "Token safety verdict / rug-check score API for trading and research agents: pass a contract address and get one scored verdict (0-100, grade A-F) from top-pair liquidity, volume health, transaction activity, buy/sell balance, price-move sanity, FDV thinness and pair age, with structural flags (thin liquidity, possible wash volume, one-sided flow, extreme move) and the underlying DEX data. Base, Ethereum, Arbitrum, Polygon, BSC, Solana and more via DexScreener. Heuristic market-structure screen, not a contract audit. Keywords: token verdict, token safety score, rug check, honeypot screen, liquidity check, memecoin risk, contract risk score.",
+    params: [{ name: "address", required: true, type: "string", description: "Token contract/mint address" }, { name: "chain", required: false, type: "string", description: "Chain: base (default), ethereum, arbitrum, polygon, optimism, bsc, solana, avalanche, linea, scroll, zksync, blast, mantle, sui, ton" }],
+    outputExample: { found: true, score: 82, grade: "A", verdict: "STRONG", flags: [], liquidityUsd: 5200000 },
+    produce: (p) => tokenVerdictProduct(p) },
+  { path: "/v1/uuid", operationId: "uuidGenerate", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "UUID generator API: cryptographically random UUID v4 values, up to 100 per call (utility micro-call)",
+    description: "UUID v4 generator API for agents: generate 1-100 cryptographically random universally unique identifiers per call with crypto.randomUUID, computed in-Worker with no upstream. Keywords: uuid generator, guid, unique id, random uuid, uuid v4, identifier.",
+    params: [{ name: "count", required: false, type: "number", description: "UUIDs to generate, 1-100 (default 1)" }],
+    outputExample: { version: 4, count: 1, uuid: "3f6b2c8e-1234-4abc-9def-0123456789ab" },
+    produce: (p) => uuidProduct(p) },
+  { path: "/v1/random", operationId: "randomGenerate", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Secure random generator API: unbiased random integers, floats, hex/string tokens or choice picks via CSPRNG (utility micro-call)",
+    description: "Cryptographically secure random number / token generator API: random integers in any range, floats, hex strings, alphanumeric tokens or a random choice from your list, up to 100 values per call, using crypto.getRandomValues with rejection sampling (no modulo bias). Keywords: random number generator, rng, random token, dice roll, random choice, secure random, csprng.",
+    params: [{ name: "type", required: false, type: "string", description: "int (default), float, hex, string or choice" }, { name: "min", required: false, type: "number", description: "Minimum for int/float (default 1 / 0)" }, { name: "max", required: false, type: "number", description: "Maximum for int/float (default 100 / 1)" }, { name: "length", required: false, type: "number", description: "Length for hex/string, 1-256" }, { name: "choices", required: false, type: "string", description: "Comma-separated options for type=choice" }, { name: "count", required: false, type: "number", description: "Values to generate, 1-100 (default 1)" }],
+    outputExample: { type: "int", min: 1, max: 100, value: 42, values: [42] },
+    produce: (p) => randomProduct(p) },
+  { path: "/v1/ip", operationId: "ipEcho", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "IP echo API: your public IP address, country and edge location exactly as this service sees your call (utility micro-call)",
+    description: "What-is-my-IP API for agents: returns the public IP address, country code, user agent and Cloudflare edge details (colo, city, ASN) seen for your call - the egress/proxy address other APIs will see. Pair with /v1/geoip to geolocate it. Keywords: my ip, ip echo, public ip, egress ip, ip address lookup, what is my ip.",
+    params: [],
+    outputExample: { ip: "203.0.113.7", country: "US", edge: { colo: "IAD", asn: 13335 } },
+    produce: (p, ctx) => ipEchoProduct(p, ctx) },
+  { path: "/v1/ping", operationId: "pingCheck", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Ping API: service liveness/clock, or a timed HTTP probe (status + response ms) of any public URL (utility micro-call)",
+    description: "Ping / uptime probe API: with no parameters returns pong plus the server clock; with ?url= it probes that public URL live and returns HTTP status, reachability and response time in milliseconds. Keywords: ping api, uptime check, url ping, response time, health check, website ping.",
+    params: [{ name: "url", required: false, type: "string", description: "Public http(s) URL to probe; omit for service pong + clock" }],
+    outputExample: { pong: true, ok: true, serverTimeUtc: "2026-12-13T10:00:00.000Z" },
+    produce: (p) => pingProduct(p) },
+  { path: "/v1/status", operationId: "statusCheck", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Status API: LensExtract service status and catalog size, or an HTTP status summary (final URL, headers, timing) for any public URL (utility micro-call)",
+    description: "Status check API: with no parameters returns this service's status, version and catalog size; with ?url= it follows redirects and returns that URL's HTTP status, final URL, content type/length, server, cache headers and response time. Keywords: status api, http status checker, website status, url status, health status, uptime.",
+    params: [{ name: "url", required: false, type: "string", description: "Public http(s) URL to summarize; omit for LensExtract service status" }],
+    outputExample: { ok: true, service: "lens-extract", catalogSize: 60 },
+    produce: (p) => statusProduct(p) },
+  { path: "/v1/x402-discover", operationId: "x402Discover", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
+    summary: "x402 service discovery API: search the public HIVE402 + 402index catalogs by capability and get ranked paid endpoints with prices, price statistics and a recommendation",
+    description: "Agent API discovery / recommendation service: describe a capability (weather forecast, screenshot, token safety...) and get live ranked x402 paid endpoints merged and deduped from the public HIVE402 and 402index catalogs (97k+ and 81k+ listings), with per-endpoint price, method and network, cheapest/median price statistics and a named top recommendation. Use before building or buying: find the cheapest existing paid API for a job. Keywords: x402 discovery, api search, find api, agent tools directory, service recommendation, paid api catalog, marketplace search.",
+    params: [{ name: "q", required: true, type: "string", description: "Capability search, 2-100 characters (e.g. weather forecast)" }, { name: "limit", required: false, type: "number", description: "Results to return, 1-20 (default 10)" }, { name: "maxPrice", required: false, type: "number", description: "Only return endpoints priced at or below this USD amount (e.g. 0.01)" }],
+    outputExample: { query: "weather forecast", totalMatches: 151, priceStatsUsd: { cheapest: 0.001, median: 0.003 }, recommendation: { url: "https://api.example.com/weather", priceUsd: 0.001 } },
+    produce: (p) => x402DiscoverProduct(p) },
+  { path: "/v1/llm-chat", operationId: "llmChat", priceAtomic: "2000", priceUsd: "0.002000", tag: "AI",
+    summary: "LLM chat API: small open-weight model completion (Llama 3.1 8B via Cloudflare Workers AI) with system prompt, max tokens and temperature controls",
+    description: "Pay-per-call LLM chat / text generation API for agents: one prompt in, one completion out from a Llama 3.1 8B-class open-weight model running on Cloudflare Workers AI, with optional system prompt, maxTokens (up to 1024) and temperature. Built for classification, summarisation, extraction, rewriting and short answers inside agent pipelines with no API key or account. Keywords: llm api, chat completion, text generation, ai chat, llama, summarise, classify, prompt api.",
+    params: [{ name: "prompt", required: true, type: "string", description: "Prompt text, 1-4000 characters" }, { name: "system", required: false, type: "string", description: "Optional system prompt (max 1000 characters)" }, { name: "maxTokens", required: false, type: "number", description: "Max output tokens, 1-1024 (default 512)" }, { name: "temperature", required: false, type: "number", description: "Sampling temperature 0-2 (default 0.7)" }],
+    outputExample: { model: "@cf/meta/llama-3.1-8b-instruct-fp8-fast", answer: "Hello! How can I help?" },
+    produce: (p, ctx) => llmChatProduct(p, ctx) },
+  { path: "/v1/image-generate", operationId: "imageGenerate", priceAtomic: "10000", priceUsd: "0.010000", tag: "AI",
+    summary: "Image generation API: text-to-image with FLUX.1 Schnell (Cloudflare Workers AI), JPEG returned as base64, seed-reproducible",
+    description: "AI image generation API for agents: describe an image in text and receive a generated JPEG (base64) from FLUX.1 Schnell running on Cloudflare Workers AI, with diffusion steps (1-8) and optional seed for reproducible output. No API key, no account, pay per image in USDC. Keywords: image generation, text to image, ai art, flux, generate picture, illustration api, thumbnail generator.",
+    params: [{ name: "prompt", required: true, type: "string", description: "Image description, 1-1000 characters" }, { name: "steps", required: false, type: "number", description: "Diffusion steps 1-8 (default 4)" }, { name: "seed", required: false, type: "number", description: "Optional seed 0-2147483647 for reproducible images" }],
+    outputExample: { format: "jpeg", encoding: "base64", imageBase64: "/9j/4AAQSkZJRg..." },
+    produce: (p, ctx) => imageGenerateProduct(p, ctx) },
+  { path: "/v1/sentiment", operationId: "sentimentScore", priceAtomic: "2000", priceUsd: "0.002000", tag: "AI",
+    summary: "Sentiment analysis API: score any English text -1..+1 with label, confidence and matched positive/negative words (transparent lexicon scorer)",
+    description: "Sentiment analysis API for headlines, reviews, social posts and market chatter: deterministic lexicon scoring with intensifier weights and negation handling returns a -1..+1 score, label (positive to negative), confidence and the exact matched words behind the score. Computed in-Worker, no upstream. Keywords: sentiment analysis, sentiment score, text classification, opinion mining, bullish bearish text, review sentiment.",
+    params: [{ name: "text", required: true, type: "string", description: "English text to score, 1-5000 characters" }],
+    outputExample: { score: 0.62, label: "positive", confidence: 0.75, matchedPositive: ["great", "love"] },
+    produce: (p) => sentimentProduct(p) },
+  { path: "/v1/screenshot", operationId: "screenshotCapture", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
+    summary: "Website screenshot API: capture any public web page as a PNG (base64) with width and crop options (thum.io)",
+    description: "Website screenshot / thumbnail API for agents: pass a public URL and receive a real browser screenshot as base64 PNG (1200px viewport, resizable width 100-1200, crop height 100-2400), rendered by thum.io and cached 24h. Use for visual verification, link previews, archiving and QA. Keywords: screenshot api, website thumbnail, capture webpage, page preview image, browser screenshot, url to image.",
+    params: [{ name: "url", required: true, type: "string", description: "Public http(s) page URL to capture" }, { name: "width", required: false, type: "number", description: "Image width in pixels 100-1200 (default 600)" }, { name: "crop", required: false, type: "number", description: "Crop height in pixels 100-2400 (default 1200)" }],
+    outputExample: { url: "https://example.com", width: 600, format: "png", encoding: "base64", bytes: 29025 },
+    produce: (p) => screenshotProduct(p) },
+  { path: "/v1/polymarket-odds", operationId: "polymarketOdds", priceAtomic: "5000", priceUsd: "0.005000", tag: "Finance",
+    summary: "Polymarket odds API: live prediction-market questions with outcome prices, implied probabilities, decimal odds, 24h volume and liquidity",
+    description: "Prediction market odds API: active Polymarket markets ranked by 24h volume (or liquidity / end date), each with outcome prices, implied probability percentages, decimal odds, volume and liquidity, plus optional keyword search. Live from the public Polymarket gamma API. Keywords: polymarket, prediction market odds, implied probability, betting odds data, election odds, event probability.",
+    params: [{ name: "q", required: false, type: "string", description: "Optional keyword filter on the market question (e.g. bitcoin, election)" }, { name: "limit", required: false, type: "number", description: "Markets to return, 1-50 (default 10)" }, { name: "sort", required: false, type: "string", description: "volume24hr (default), liquidity or endDate" }],
+    outputExample: { count: 10, markets: [{ question: "Will X happen?", odds: [{ outcome: "Yes", price: 0.62, impliedProbabilityPct: 62 }] }] },
+    produce: (p) => polymarketProduct(p) },
+  { path: "/v1/phone-validate", operationId: "phoneValidate", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
+    summary: "Phone number validation API: E.164 formatting, country, mobile/fixed/toll-free type and numbering-plan validity score for international numbers",
+    description: "Phone validation API for signup, lead and outreach agents: parse any international phone number into E.164, identify country and calling code, classify mobile/fixed-line/toll-free/premium by prefix heuristics, check national length against the numbering plan and return a validity verdict with issues. Format validation only, no carrier claim. Keywords: phone validation, phone number checker, e164 format, mobile number verify, country code lookup, lead validation.",
+    params: [{ name: "phone", required: true, type: "string", description: "Phone number, ideally international format (e.g. +14155552671)" }, { name: "country", required: false, type: "string", description: "2-letter ISO country for national-format numbers (e.g. US, GB, DE)" }],
+    outputExample: { valid: true, e164: "+14155552671", country: "United States / Canada", type: "fixed-or-mobile (NANP)", score: 100 },
+    produce: (p) => phoneValidateProduct(p) },
+  { path: "/v1/sun-times", operationId: "sunTimes", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Sunrise/sunset API: sunrise, sunset, solar noon, day length and civil/nautical/astronomical twilight for any coordinates, date and timezone",
+    description: "Sun times API for travel, photography, agriculture and scheduling agents: sunrise, sunset, solar noon, day length and all three twilight bands for any latitude/longitude, optional date and IANA timezone, from the free sunrise-sunset.org API. Keywords: sunrise sunset api, sun times, golden hour, twilight, day length, solar noon.",
+    params: [{ name: "lat", required: true, type: "number", description: "Latitude -90..90 (e.g. 52.52)" }, { name: "lon", required: true, type: "number", description: "Longitude -180..180 (e.g. 13.41)" }, { name: "date", required: false, type: "string", description: "Date YYYY-MM-DD (default today)" }, { name: "tz", required: false, type: "string", description: "IANA timezone for returned times (default UTC)" }],
+    outputExample: { sunrise: "2026-12-13T07:08:51+00:00", sunset: "2026-12-13T14:52:08+00:00", dayLength: "7h 43m 17s" },
+    produce: (p) => sunTimesProduct(p) },
+  { path: "/v1/public-holidays", operationId: "publicHolidays", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Public holidays API: upcoming official holidays or a full year calendar for any country (Nager.Date)",
+    description: "Public holiday calendar API for scheduling and localization agents: next upcoming holidays or a complete year of official public holidays (date, English and local names, fixed/global flags, regions) for 100+ countries by ISO code, from the free Nager.Date API. Keywords: public holidays api, holiday calendar, bank holidays, national holidays, country holidays, working days.",
+    params: [{ name: "country", required: true, type: "string", description: "2-letter ISO country code (e.g. US, DE, AE)" }, { name: "year", required: false, type: "number", description: "Calendar year; omit for upcoming holidays" }, { name: "limit", required: false, type: "number", description: "Holidays to return, 1-100 (default 20)" }],
+    outputExample: { country: "DE", holidays: [{ date: "2026-12-25", name: "Christmas Day", localName: "Erster Weihnachtstag" }] },
+    produce: (p) => publicHolidaysProduct(p) },
+  { path: "/v1/dictionary", operationId: "dictionaryLookup", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Dictionary API: English definitions by part of speech with examples, synonyms/antonyms and phonetic pronunciation (Wiktionary)",
+    description: "English dictionary API for writing and language agents: definitions grouped by part of speech with usage examples, synonyms, antonyms, phonetic transcription and pronunciation audio links for any English word, from the free dictionaryapi.dev (Wiktionary) service. Keywords: dictionary api, word definition, meaning, synonyms, phonetics, vocabulary lookup.",
+    params: [{ name: "word", required: true, type: "string", description: "One English word (e.g. serendipity)" }],
+    outputExample: { word: "serendipity", found: true, phonetic: "/ser-uhn-DIP-uh-tee/", meanings: [{ partOfSpeech: "noun" }] },
+    produce: (p) => dictionaryProduct(p) },
+  { path: "/v1/weather-alerts", operationId: "weatherAlerts", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
+    summary: "Weather alerts API: active US National Weather Service watches, warnings and advisories by state, with severity, timing and instructions",
+    description: "Severe weather alerts API: every active US National Weather Service watch, warning and advisory for a state or territory - event, headline, severity/urgency/certainty, effective and expiry times, affected areas, description and safety instructions - fetched live from api.weather.gov. United States coverage only. Keywords: weather alerts, severe weather warning, nws alerts, storm warning, tornado watch, flood advisory.",
+    params: [{ name: "area", required: false, type: "string", description: "US state/territory code (default NY, e.g. CA, TX, FL)" }, { name: "severity", required: false, type: "string", description: "Filter: extreme, severe, moderate, minor or unknown" }],
+    outputExample: { area: "NY", count: 0, bySeverity: {}, alerts: [] },
+    produce: (p) => weatherAlertsProduct(p) },
+  { path: "/v1/bundle/token-due-diligence", operationId: "bundleTokenDueDiligence", priceAtomic: "15000", priceUsd: "0.015000", tag: "Bundle",
+    summary: "BUNDLE Token due-diligence in one call: scored verdict + DEX price/liquidity data + Base contract guard + trending context - $0.015 vs $0.03 standalone",
+    description: "Token due-diligence bundle API for trading and research agents: one paid call returns the scored token verdict (0-100, grade, flags), full DexScreener price/liquidity/FDV/volume data, the Base ERC-20 contract guard screen (bytecode, proxy, standard views; Base contracts) and CoinGecko trending context. Replaces up to four separate calls (token-verdict $0.005 + token-info $0.01 + token-contract-guard $0.01 + trending-tokens $0.005 = $0.03) for one $0.015 bundle price. Use before any token trade or listing decision. Partial failures are reported per component, invalid input is HTTP 400 and never charged. Keywords: bundle, token due diligence, rug check bundle, token safety, contract guard, liquidity verdict, one call.",
+    params: [{ name: "address", required: true, type: "string", description: "Token contract/mint address" }, { name: "chain", required: false, type: "string", description: "Chain: base (default), ethereum, arbitrum, polygon, optimism, bsc, solana and more" }],
+    outputExample: { bundle: true, priceUsd: 0.015, standaloneTotalUsd: 0.03, youSaveUsd: 0.015, results: { tokenVerdict: { ok: true }, tokenInfo: { ok: true }, tokenContractGuard: { ok: true }, trendingTokens: { ok: true } } },
+    produce: (p) => tokenDueDiligenceBundleProduct(p) },
+  { path: "/v1/bundle/utility-pack", operationId: "bundleUtilityPack", priceAtomic: "4000", priceUsd: "0.004000", tag: "Bundle",
+    summary: "BUNDLE Utility pack in one call: UUID + secure random + your IP echo + ping + status + world time - $0.004 vs $0.007 standalone",
+    description: "Utility micro-call bundle API: one paid call returns a fresh UUID v4, a secure random value, your public IP as seen by this service, a ping result (service pong or a timed probe of your URL), a status summary and current world time. Replaces six separate calls (uuid, random, ip, ping, status at $0.001 each + time $0.002 = $0.007) for one $0.004 bundle price. Keywords: bundle, utility pack, uuid, random, ip echo, ping, status, world time, micro calls, one call.",
+    params: [{ name: "url", required: false, type: "string", description: "Optional public URL for the ping/status components" }, { name: "tz", required: false, type: "string", description: "IANA timezone(s) for world time, comma-separated (default UTC)" }, { name: "count", required: false, type: "number", description: "UUIDs to generate, 1-100 (default 1)" }, { name: "type", required: false, type: "string", description: "Random type: int (default), float, hex, string or choice" }],
+    outputExample: { bundle: true, priceUsd: 0.004, standaloneTotalUsd: 0.007, youSaveUsd: 0.003, results: { uuid: { ok: true }, random: { ok: true }, ip: { ok: true }, ping: { ok: true }, status: { ok: true }, worldTime: { ok: true } } },
+    produce: (p, ctx) => utilityPackBundleProduct(p, ctx) },
 ];
 
 async function inputParams(request, url) {
@@ -2340,7 +3127,7 @@ async function inputParams(request, url) {
 // --- MCP / A2A / llms.txt discovery (added 2026-12-13) ---
 // Dual-era MCP over Streamable HTTP at POST /mcp: legacy 2025-11-25
 // initialize handshake plus 2026-07-28 server/discover, stateless (no
-// session id). tools/list exposes all 41 paid services/bundles for free.
+// session id). tools/list exposes all 60 paid services/bundles for free.
 // tools/call follows the x402 MCP transport: without payment it returns a
 // tool result with isError:true whose structuredContent (mirrored byte-equal
 // in content[0].text) is the x402 v2 PaymentRequired challenge for the
@@ -2356,7 +3143,7 @@ async function inputParams(request, url) {
 const INDEX402_VERIFY_HASH = "fefecc6b5a5341440f9c5d3f85e2bd23058b71074718ccf8078baa6cd4224e8d";
 const MCP_PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MCP_SERVER_INFO = { name: "lens-extract-x402", title: "LensExtract x402 APIs", version: "1.0.0" };
-const MCP_INSTRUCTIONS = "LensExtract: 41 pay-per-call (36 services + 5 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
+const MCP_INSTRUCTIONS = "LensExtract: 60 pay-per-call (53 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
 const b64utf8 = (s) => btoa(unescape(encodeURIComponent(s)));
 
 function handServices(env) {
@@ -2471,7 +3258,7 @@ async function processMcpMessage(msg, request, env, url) {
       return { status: 200, body: rpcResult(id, {}) };
     case "tools/call": {
       const svc = allServices(env).find((s) => s.operationId === params.name);
-      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 41 available tools.`) };
+      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 60 available tools.`) };
       const args = params.arguments && typeof params.arguments === "object" ? params.arguments : {};
       const metaPayment = params._meta && typeof params._meta === "object" ? params._meta["x402/payment"] : undefined;
       const headerPayment = request.headers.get("payment-signature") || request.headers.get("x-payment");
@@ -2493,7 +3280,7 @@ async function processMcpMessage(msg, request, env, url) {
         headers.set("x-payment", request.headers.get("x-payment"));
       }
       const paidReq = new Request(svcPaidUrl(url.origin, svc), { method: "POST", headers });
-      const res = await handlePaidJson(paidReq, env, new URL(svcPaidUrl(url.origin, svc)), svcCfg(url.origin, svc), async () => svc.produce(args));
+      const res = await handlePaidJson(paidReq, env, new URL(svcPaidUrl(url.origin, svc)), svcCfg(url.origin, svc), async () => svc.produce(args, { env, request }));
       const payload = await res.json().catch(() => null);
       if (res.status === 200 && payload) {
         let receipt = null;
@@ -2539,7 +3326,7 @@ function mcpServerCard(origin) {
   return { $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
     name: "io.github.alkeke45-cpu/lens-extract-x402",
     title: "LensExtract x402 APIs",
-    description: "41 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, data, bundles. USDC on Base.",
+    description: "60 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
     version: "1.0.0",
     websiteUrl: origin,
     repository: { url: "https://github.com/alkeke45-cpu/lens-extract-x402", source: "github" },
@@ -2555,7 +3342,7 @@ function agentCard(origin, env) {
   }));
   return {
     name: "LensExtract",
-    description: "41 pay-per-call x402 APIs for AI agents (36 services + 5 one-call bundles: web research, crypto market, verification, place briefing, macro market - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather, crypto prices/OHLC, multi-chain gas, BTC fees, token info, domain intel, email validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, world time, QR codes, geocoding, air quality, RSS digest, link check and knowledge search. Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
+    description: "60 pay-per-call x402 APIs for AI agents (53 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, sentiment scoring and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
     supportedInterfaces: [{ url: `${origin}/a2a`, protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
     url: `${origin}/a2a`, protocolVersion: "1.0", version: "1.0.0",
     provider: { organization: "LensExtract", url: origin },
@@ -2594,7 +3381,7 @@ async function handleA2a(request, env, url) {
   const catalog = services.map((s) => ({ id: s.operationId, method: s.method, path: s.path, price: s.priceDisplay, currency: "USDC", network: "eip155:8453", paidEndpoint: svcPaidUrl(url.origin, s), summary: s.summary }));
   const reply = svc
     ? `${svc.operationId}: ${svc.summary}. Price ${svc.priceDisplay} USDC on Base (eip155:8453) per call via x402, no API key. Pay ${svc.method} ${svcPaidUrl(url.origin, svc)} (call unpaid first to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header), or use MCP tools/call at ${url.origin}/mcp and retry with params._meta["x402/payment"]. Product data is returned only after payment settles.`
-    : `LensExtract offers 41 pay-per-call x402 APIs (36 services + 5 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
+    : `LensExtract offers 60 pay-per-call x402 APIs (53 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
   const taskId = crypto.randomUUID();
   const contextId = message.contextId || crypto.randomUUID();
   const agentMessage = v1
@@ -2605,16 +3392,16 @@ async function handleA2a(request, env, url) {
     id: taskId, contextId, kind: "task",
     status: { state: v1 ? "TASK_STATE_COMPLETED" : "completed", message: agentMessage, timestamp: new Date().toISOString() },
     artifacts: [{ artifactId: crypto.randomUUID(), name: "lens-extract-catalog",
-      description: "41 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
+      description: "60 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
       parts: [v1 ? { data: artifactData, mediaType: "application/json" } : { kind: "data", data: artifactData }] }],
     history: [message, agentMessage],
   }));
 }
 function llmsTxt(origin, env) {
   const lines = [
-    "# LensExtract — 41 pay-per-call x402 APIs for AI agents (36 services + 5 bundles)",
+    "# LensExtract — 60 pay-per-call x402 APIs for AI agents (53 services + 7 bundles)",
     "",
-    "> Web extraction, crypto/DeFi market data, weather, geo and utility APIs, plus 5 bundle endpoints that combine several services into one paid call below the sum of their standalone prices. Payment is per call in USDC on Base (eip155:8453) via the x402 protocol. No API key, no account, no subscription. Prices $0.001-$0.10 per call.",
+    "> Web extraction, crypto/DeFi market data, weather, geo, AI and utility APIs, plus 7 bundle endpoints that combine several services into one paid call below the sum of their standalone prices. Payment is per call in USDC on Base (eip155:8453) via the x402 protocol. No API key, no account, no subscription. Prices $0.001-$0.10 per call.",
     "",
     "## Start in 5 minutes",
     "",
@@ -2636,6 +3423,10 @@ function llmsTxt(origin, env) {
     "- Anything about a named place (weather, air, local time): GET /v1/bundle/place?name=... ($0.005). Coordinates already known: /v1/weather, /v1/air-quality ($0.002 each).",
     "- Cross-asset macro context (FX, metals, stocks, crypto): GET /v1/bundle/macro-market ($0.010).",
     "- DeFi yield/TVL questions: /v1/defi-yield-radar, /v1/defi-tvl, /v1/crypto-alpha-feed. Wallet/token checks: /v1/base-wallet-scan, /v1/token-info, /v1/token-contract-guard.",
+    "- Is this token safe / worth trading: GET /v1/token-verdict?address=0x... ($0.005) for one scored verdict, or GET /v1/bundle/token-due-diligence?address=0x... ($0.015) for verdict + DEX data + contract guard + trending in one call.",
+    "- Find a paid API for a job you cannot do: GET /v1/x402-discover?q=... ($0.002) searches the public x402 catalogs and recommends the best-priced endpoint.",
+    "- Generate text or an image: GET /v1/llm-chat?prompt=... ($0.002), GET /v1/image-generate?prompt=... ($0.01). Score text tone: GET /v1/sentiment?text=... ($0.002). Screenshot a page: GET /v1/screenshot?url=... ($0.002).",
+    "- Utility micro-calls ($0.001 each): /v1/uuid, /v1/random, /v1/ip, /v1/ping, /v1/status, /v1/sun-times, /v1/public-holidays, /v1/dictionary - or all the core utilities in GET /v1/bundle/utility-pack ($0.004).",
     "",
     "## Errors (you are only charged for delivered data)",
     "",
@@ -2653,7 +3444,7 @@ function llmsTxt(origin, env) {
     "## MCP (Model Context Protocol)",
     "",
     `- Endpoint: POST ${origin}/mcp (stateless Streamable HTTP; initialize 2025-11-25 and server/discover 2026-07-28 both supported)`,
-    "- `tools/list` is free and lists all 41 tools with input schemas and exact prices.",
+    "- `tools/list` is free and lists all 60 tools with input schemas and exact prices.",
     "- Unpaid `tools/call` returns an isError result whose structuredContent is the x402 PaymentRequired challenge (price + paid endpoint, no product data). Retry with the signed payment at `params._meta[\"x402/payment\"]` to execute; the receipt returns at `result._meta[\"x402/payment-response\"]`.",
     "",
     "## A2A (Agent2Agent)",
@@ -2667,7 +3458,7 @@ function llmsTxt(origin, env) {
     `- x402 discovery: ${origin}/.well-known/x402`,
     `- Health: ${origin}/health`,
     "",
-    "## Services and bundles (41)",
+    "## Services and bundles (60)",
     "",
   ];
   for (const svc of allServices(env)) {
@@ -2845,7 +3636,7 @@ async function handleFetch(request, env, ctx) {
       const p = await inputParams(request, url);
       const inputProps = {};
       for (const prm of catalogSvc.params) inputProps[prm.name] = { type: prm.type, description: prm.description };
-      return handlePaidJson(request, env, url, { description: catalogSvc.description, priceAtomic: catalogSvc.priceAtomic, payTo: WORK_WALLET, inputProps, inputRequired: catalogSvc.params.filter((prm) => prm.required).map((prm) => prm.name), outputProps: { product: { type: "string" }, fetchedAt: { type: "string" }, source: { type: "string" } }, outputExample: catalogSvc.outputExample }, async () => catalogSvc.produce(p));
+      return handlePaidJson(request, env, url, { description: catalogSvc.description, priceAtomic: catalogSvc.priceAtomic, payTo: WORK_WALLET, inputProps, inputRequired: catalogSvc.params.filter((prm) => prm.required).map((prm) => prm.name), outputProps: { product: { type: "string" }, fetchedAt: { type: "string" }, source: { type: "string" } }, outputExample: catalogSvc.outputExample }, async () => catalogSvc.produce(p, { env, request }));
     }
     return json({ error: "not found" }, 404);
 }

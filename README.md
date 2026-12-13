@@ -1,4 +1,4 @@
-# LensExtract — 41 pay-per-call x402 APIs for AI agents (36 services + 5 bundles)
+# LensExtract — 60 pay-per-call x402 APIs for AI agents (53 services + 7 bundles)
 
 **Keyless, pay-per-call micro-APIs settled in USDC on Base via the
 [x402 protocol](https://www.x402.org/) (HTTP 402). No accounts, no API keys,
@@ -57,6 +57,23 @@ discovery document; the discovery document is the source of truth.
 | `GET /v1/rss-digest` | $0.005 | Parse any RSS 2.0/Atom feed URL into a clean JSON digest of latest items. |
 | `GET /v1/link-check` | $0.002 | Probe any URL: status, redirect chain, headers, response timing. |
 | `GET /v1/knowledge-search` | $0.005 | Search Wikipedia + Hacker News in one call. |
+| `GET /v1/token-verdict` | $0.005 | One scored 0–100 token safety & liquidity verdict (grade A–F, flags, per-check points) by contract address (DexScreener, multi-chain). |
+| `GET /v1/x402-discover` | $0.002 | Search the public HIVE402 + 402index catalogs by capability: ranked paid x402 endpoints with prices, price statistics and a recommendation. |
+| `GET /v1/llm-chat` | $0.002 | LLM chat completion (Llama 3.1 8B via Cloudflare Workers AI) with system prompt, max-tokens and temperature controls. |
+| `GET /v1/image-generate` | $0.01 | Text-to-image generation (FLUX.1 Schnell via Cloudflare Workers AI), JPEG as base64, seed-reproducible. |
+| `GET /v1/sentiment` | $0.002 | Sentiment score −1..+1 with label, confidence and matched words for any English text (transparent lexicon scorer). |
+| `GET /v1/screenshot` | $0.002 | Website screenshot as base64 PNG for any public URL, width/crop options (thum.io). |
+| `GET /v1/polymarket-odds` | $0.005 | Live Polymarket prediction-market odds: outcome prices, implied probabilities, decimal odds, 24h volume and liquidity. |
+| `GET /v1/phone-validate` | $0.002 | Phone validation: E.164 format, country, mobile/fixed/toll-free type and numbering-plan validity score. |
+| `GET /v1/weather-alerts` | $0.002 | Active US National Weather Service watches, warnings and advisories by state, with severity and instructions. |
+| `GET /v1/uuid` | $0.001 | UUID v4 generator, up to 100 cryptographically random UUIDs per call. |
+| `GET /v1/random` | $0.001 | Secure random integers, floats, hex/string tokens or choice picks (CSPRNG, no modulo bias). |
+| `GET /v1/ip` | $0.001 | Your public IP, country and edge location exactly as this service sees your call. |
+| `GET /v1/ping` | $0.001 | Service pong + clock, or a timed HTTP probe (status + response ms) of any public URL. |
+| `GET /v1/status` | $0.001 | LensExtract service status/catalog size, or an HTTP status summary for any public URL. |
+| `GET /v1/sun-times` | $0.001 | Sunrise, sunset, solar noon, day length and twilight bands for any coordinates, date and timezone. |
+| `GET /v1/public-holidays` | $0.001 | Upcoming public holidays or a full year calendar for any country (Nager.Date). |
+| `GET /v1/dictionary` | $0.001 | English definitions by part of speech with examples, synonyms/antonyms and phonetics (Wiktionary). |
 
 One extra route is priced separately and is **not** a Base USDC route:
 `GET /ask` (10 sats, sBTC on Stacks) answers a Bitcoin/Stacks question.
@@ -78,6 +95,8 @@ before settlement and is never charged.
 | `GET /v1/bundle/verify?email=user@example.com` | $0.009 | $0.017 | Email validation, domain DNS/RDAP intel, link preview and link health, derived from any one of `email` / `domain` / `url`. |
 | `GET /v1/bundle/place?name=Berlin` | $0.005 | $0.008 | Geocode, weather forecast, air quality (AQI) and local time from a place name alone. |
 | `GET /v1/bundle/macro-market` | $0.010 | $0.017 | Fiat FX rates, precious metals, stock/index quotes and crypto prices — the cross-asset snapshot. |
+| `GET /v1/bundle/token-due-diligence?address=0x...` | $0.015 | $0.03 | Scored token verdict + DEX price/liquidity data + Base contract guard + trending context — the pre-trade check. |
+| `GET /v1/bundle/utility-pack` | $0.004 | $0.007 | UUID + secure random + your IP echo + ping + status + world time in one micro-call. |
 
 ## Start in 5 minutes
 
@@ -173,12 +192,12 @@ Free endpoints: `GET /health`, `GET /.well-known/x402`,
 
 ## MCP, A2A and agent discovery
 
-The same 41 services and bundles are exposed as agent-native surfaces on the same host,
+The same 60 services and bundles are exposed as agent-native surfaces on the same host,
 all keyless:
 
 - **MCP server** (Model Context Protocol, stateless Streamable HTTP):
   `POST https://lens-extract-x402.alkeke45.workers.dev/mcp` — `tools/list`
-  is free and lists all 41 tools with input schemas and exact prices. An
+  is free and lists all 60 tools with input schemas and exact prices. An
   unpaid `tools/call` returns an `isError` result whose `structuredContent`
   is the x402 v2 PaymentRequired challenge (exact atomic amount, paid
   endpoint, no product data); retry with the signed payment at
@@ -193,7 +212,7 @@ all keyless:
 
 - **A2A agent** (Agent2Agent): card at
   [`/.well-known/agent-card.json`](https://lens-extract-x402.alkeke45.workers.dev/.well-known/agent-card.json)
-  (41 skills with prices), JSON-RPC at `POST /a2a`.
+  (60 skills with prices), JSON-RPC at `POST /a2a`.
 - **llms.txt**:
   [`/llms.txt`](https://lens-extract-x402.alkeke45.workers.dev/llms.txt) —
   catalog, prices and payment steps in one agent-readable file.

@@ -2124,15 +2124,324 @@ async function inputParams(request, url) {
   return p;
 }
 
+// --- MCP / A2A / llms.txt discovery (added 2026-12-13) ---
+// Dual-era MCP over Streamable HTTP at POST /mcp: legacy 2025-11-25
+// initialize handshake plus 2026-07-28 server/discover, stateless (no
+// session id). tools/list exposes all 36 paid services for free.
+// tools/call follows the x402 MCP transport: without payment it returns a
+// tool result with isError:true whose structuredContent (mirrored byte-equal
+// in content[0].text) is the x402 v2 PaymentRequired challenge for the
+// service's paid HTTP endpoint - price, accepts and paid path included,
+// zero product data, produce() never runs. A retry carrying the signed
+// payment at params._meta["x402/payment"] (or a PAYMENT-SIGNATURE /
+// X-PAYMENT header) is verified and settled through the same
+// handlePaidJson path as the HTTP routes, and only then is the product
+// returned, with the receipt at result._meta["x402/payment-response"].
+// A2A Agent Card at /.well-known/agent-card.json (v1.0 shape plus legacy
+// fields), minimal A2A JSON-RPC endpoint at /a2a (catalog + payment
+// instructions only, no product data), catalog summary at /llms.txt.
+const INDEX402_VERIFY_HASH = "fefecc6b5a5341440f9c5d3f85e2bd23058b71074718ccf8078baa6cd4224e8d";
+const MCP_PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+const MCP_SERVER_INFO = { name: "lens-extract-x402", title: "LensExtract x402 APIs", version: "1.0.0" };
+const MCP_INSTRUCTIONS = "LensExtract: 36 pay-per-call x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
+const b64utf8 = (s) => btoa(unescape(encodeURIComponent(s)));
+
+function handServices(env) {
+  return [
+    { path: "/v1/extract", operationId: "extract", method: "POST", priceAtomic: price(env), priceDisplay: "$0.001", payTo: payTo(env), tag: "Data",
+      summary: "Extract - Clean markdown/text extraction from a web page URL", description: DESCRIPTION,
+      params: [{ name: "url", required: true, type: "string", description: "Public http(s) page URL to extract" }, { name: "maxChars", required: false, type: "number", description: "Max characters of markdown returned (default 20000, cap 50000)" }],
+      produce: async (p) => {
+        if (!p.url || !/^https?:\/\//i.test(p.url)) { const e = new Error("arguments must include a valid http(s) url"); e.status = 400; throw e; }
+        const maxChars = Math.min(Number(p.maxChars) || 20000, 50000);
+        const r = await fetch(p.url, { headers: { "user-agent": "LensExtract/1.0 (+x402 service)" }, redirect: "follow" });
+        if (!r.ok) throw new Error(`upstream returned HTTP ${r.status}`);
+        const { title, markdown } = htmlToMarkdown(await r.text());
+        const clipped = markdown.slice(0, maxChars);
+        return { url: p.url, finalUrl: r.url, title, markdown: clipped, text: clipped, wordCount: clipped.split(/\s+/).filter(Boolean).length, truncated: markdown.length > maxChars, fetchedAt: new Date().toISOString(), source: "Direct fetch of the target page at request time" };
+      } },
+    { path: "/v1/morpho-vault-audit", operationId: "morphoVaultAudit", method: "GET", priceAtomic: MORPHO_AUDIT_PRICE, priceDisplay: "$0.10", payTo: WORK_WALLET, tag: "Finance",
+      summary: "Morpho Vaults V2 verified census & timelock audit (snapshot 2026-12-11)", description: MORPHO_AUDIT_DESC, params: [], produce: () => morphoAuditProduct() },
+    { path: "/v1/crypto-alpha-feed", operationId: "cryptoAlphaFeed", method: "GET", priceAtomic: ALPHA_FEED_PRICE, priceDisplay: "$0.05", payTo: WORK_WALLET, tag: "Finance",
+      summary: "Live Morpho Vaults V2 TVL & APY feed (top 25 vaults)", description: ALPHA_FEED_DESC, params: [], produce: () => alphaFeedProduct() },
+    { path: "/v1/base-gas-and-sequencer", operationId: "baseGasAndSequencer", method: "GET", priceAtomic: GAS_PRICE_ATOMIC, priceDisplay: "$0.005", payTo: WORK_WALLET, tag: "Data",
+      summary: "Live Base gas price, block base fee/utilization, L1 blob fee and fee-history estimate", description: GAS_DESC, params: [], produce: () => baseGasProduct() },
+    { path: "/v1/defi-yield-radar", operationId: "defiYieldRadar", method: "GET", priceAtomic: YIELD_PRICE_ATOMIC, priceDisplay: "$0.01", payTo: WORK_WALLET, tag: "Finance",
+      summary: "Top 20 USDC yields on Base & Arbitrum by APY (DeFiLlama, live)", description: YIELD_DESC, params: [], produce: () => yieldRadarProduct() },
+    { path: "/v1/token-contract-guard", operationId: "tokenContractGuard", method: "GET", priceAtomic: GUARD_PRICE_ATOMIC, priceDisplay: "$0.01", payTo: WORK_WALLET, tag: "Security",
+      summary: "Heuristic Base ERC-20 screen: bytecode, EIP-1967 proxy, standard views", description: GUARD_DESC,
+      params: [{ name: "address", required: true, type: "string", description: "Base token contract address (0x...)" }], produce: (p) => tokenGuardProduct(p.address) },
+    { path: "/v1/crypto-momentum-signals", operationId: "cryptoMomentumSignals", method: "GET", priceAtomic: MOMENTUM_PRICE_ATOMIC, priceDisplay: "$0.01", payTo: WORK_WALLET, tag: "Finance",
+      summary: "BTC/ETH/SOL momentum stats: price, 7d change, RSI(14), 30d realized volatility (Kraken, live)", description: MOMENTUM_DESC, params: [], produce: () => momentumProduct() },
+    { path: "/v1/stablecoin-peg-monitor", operationId: "stablecoinPegMonitor", method: "GET", priceAtomic: PEG_PRICE_ATOMIC, priceDisplay: "$0.005", payTo: WORK_WALLET, tag: "Finance",
+      summary: "Major USD stablecoin prices and deviation from $1 in bps (live)", description: PEG_DESC, params: [], produce: () => pegProduct() },
+    { path: "/v1/fear-greed", operationId: "fearGreed", method: "GET", priceAtomic: FNG_PRICE_ATOMIC, priceDisplay: "$0.005", payTo: WORK_WALLET, tag: "Finance",
+      summary: "Crypto Fear & Greed index: current value/classification + 30d history (live)", description: FNG_DESC, params: [], produce: () => fearGreedProduct() },
+    { path: "/v1/base-wallet-scan", operationId: "baseWalletScan", method: "GET", priceAtomic: WALLET_PRICE_ATOMIC, priceDisplay: "$0.01", payTo: WORK_WALLET, tag: "Data",
+      summary: "Base address scan: ETH balance, tx count, contract flag, major token balances (live RPC)", description: WALLET_DESC,
+      params: [{ name: "address", required: true, type: "string", description: "Base address to scan (0x...)" }], produce: (p) => walletScanProduct(p.address) },
+    { path: "/v1/ens-lookup", operationId: "ensLookup", method: "GET", priceAtomic: ENS_PRICE_ATOMIC, priceDisplay: "$0.005", payTo: WORK_WALLET, tag: "Data",
+      summary: "ENS forward/reverse resolution (?name=vitalik.eth or ?address=0x...)", description: ENS_DESC,
+      params: [{ name: "name", required: false, type: "string", description: "ENS name to forward-resolve" }, { name: "address", required: false, type: "string", description: "Address to reverse-resolve" }],
+      produce: (p) => ensProduct(p) },
+  ];
+}
+function allServices(env) {
+  return [...handServices(env), ...NEW_SERVICE_CATALOG.map((svc) => ({
+    path: svc.path, operationId: svc.operationId, method: "GET", priceAtomic: svc.priceAtomic,
+    priceDisplay: "$" + Number(svc.priceUsd).toString(), payTo: WORK_WALLET, tag: svc.tag,
+    summary: svc.summary, description: svc.description, params: svc.params, produce: svc.produce,
+  }))];
+}
+const svcPaidUrl = (origin, svc) => `${origin}${svc.path}`;
+const svcEnrichedDesc = (origin, svc) => `${svc.description} Price: ${svc.priceDisplay} USDC on Base (eip155:8453) per call via x402, no API key. Paid endpoint: ${svc.method} ${svcPaidUrl(origin, svc)}.`;
+function svcCfg(origin, svc) {
+  const inputProps = {};
+  for (const prm of svc.params) inputProps[prm.name] = { type: prm.type, description: prm.description };
+  return { description: svcEnrichedDesc(origin, svc), priceAtomic: svc.priceAtomic, payTo: svc.payTo,
+    inputProps, inputRequired: svc.params.filter((prm) => prm.required).map((prm) => prm.name),
+    outputProps: { product: { type: "string" }, fetchedAt: { type: "string" }, source: { type: "string" } }, outputExample: {} };
+}
+function paymentChallenge(origin, svc, error) {
+  const cfg = svcCfg(origin, svc);
+  return { x402Version: 2, error,
+    resource: { url: svcPaidUrl(origin, svc), description: cfg.description, mimeType: "application/json" },
+    accepts: [paidReqsV2(svc.priceAtomic, svc.payTo)],
+    extensions: { bazaar: bazaarExt(cfg) } };
+}
+function mcpTool(origin, svc) {
+  const properties = {};
+  for (const prm of svc.params) properties[prm.name] = { type: prm.type, description: prm.description };
+  const required = svc.params.filter((prm) => prm.required).map((prm) => prm.name);
+  return { name: svc.operationId, title: svc.summary.split(":")[0],
+    description: `${svc.summary}. ${svcEnrichedDesc(origin, svc)} Unpaid tools/call returns the x402 PaymentRequired challenge; retry with params._meta["x402/payment"] to execute.`,
+    inputSchema: { type: "object", properties, ...(required.length ? { required } : {}), additionalProperties: false },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    _meta: { price: svc.priceDisplay, priceAtomic: svc.priceAtomic, currency: "USDC", network: "eip155:8453", asset: USDC_BASE, payTo: svc.payTo, paidEndpoint: svcPaidUrl(origin, svc), method: svc.method, x402: true } };
+}
+const rpcResult = (id, result) => ({ jsonrpc: "2.0", id, result });
+const rpcError = (id, code, message, data) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message, ...(data !== undefined ? { data } : {}) } });
+
+async function processMcpMessage(msg, request, env, url) {
+  if (!msg || typeof msg !== "object" || typeof msg.method !== "string") {
+    return { status: 400, body: rpcError(msg && msg.id, -32600, "Invalid Request: expected a JSON-RPC 2.0 message with a method") };
+  }
+  const id = msg.id;
+  const params = msg.params && typeof msg.params === "object" ? msg.params : {};
+  if (id === undefined) return null; // notification (notifications/initialized etc.) -> 202, no body
+  switch (msg.method) {
+    case "initialize": {
+      const requested = params.protocolVersion;
+      const negotiated = MCP_PROTOCOL_VERSIONS.includes(requested) && requested !== "2026-07-28" ? requested : "2025-11-25";
+      return { status: 200, headers: { "mcp-protocol-version": negotiated }, body: rpcResult(id, {
+        protocolVersion: negotiated,
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: MCP_SERVER_INFO, instructions: MCP_INSTRUCTIONS }) };
+    }
+    case "server/discover":
+      return { status: 200, headers: { "mcp-protocol-version": "2026-07-28" }, body: rpcResult(id, {
+        supportedVersions: MCP_PROTOCOL_VERSIONS, protocolVersions: MCP_PROTOCOL_VERSIONS,
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: MCP_SERVER_INFO, instructions: MCP_INSTRUCTIONS,
+        _meta: { "io.modelcontextprotocol/serverInfo": MCP_SERVER_INFO } }) };
+    case "ping":
+      return { status: 200, body: rpcResult(id, {}) };
+    case "tools/list":
+      return { status: 200, body: rpcResult(id, { tools: allServices(env).map((svc) => mcpTool(url.origin, svc)) }) };
+    case "prompts/list":
+      return { status: 200, body: rpcResult(id, { prompts: [] }) };
+    case "resources/list":
+      return { status: 200, body: rpcResult(id, { resources: [] }) };
+    case "resources/templates/list":
+      return { status: 200, body: rpcResult(id, { resourceTemplates: [] }) };
+    case "logging/setLevel":
+      return { status: 200, body: rpcResult(id, {}) };
+    case "tools/call": {
+      const svc = allServices(env).find((s) => s.operationId === params.name);
+      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 36 available tools.`) };
+      const args = params.arguments && typeof params.arguments === "object" ? params.arguments : {};
+      const metaPayment = params._meta && typeof params._meta === "object" ? params._meta["x402/payment"] : undefined;
+      const headerPayment = request.headers.get("payment-signature") || request.headers.get("x-payment");
+      if (metaPayment === undefined && !headerPayment) {
+        const challenge = paymentChallenge(url.origin, svc, "PAYMENT-SIGNATURE header is required");
+        return { status: 200, headers: { "payment-required": b64utf8(JSON.stringify(challenge)) }, body: rpcResult(id, {
+          content: [
+            { type: "text", text: JSON.stringify(challenge) },
+            { type: "text", text: `Payment required: ${svc.priceDisplay} USDC on Base (eip155:8453) for ${svc.operationId}. Paid endpoint: ${svc.method} ${svcPaidUrl(url.origin, svc)}. Retry this tools/call with the signed x402 payment at params._meta["x402/payment"], or pay the HTTP endpoint with a PAYMENT-SIGNATURE header. No product data is returned before payment settles.` },
+          ],
+          structuredContent: challenge, isError: true }) };
+      }
+      const headers = new Headers();
+      if (metaPayment !== undefined) {
+        headers.set("payment-signature", typeof metaPayment === "string" ? metaPayment : b64utf8(JSON.stringify(metaPayment)));
+      } else if (request.headers.get("payment-signature")) {
+        headers.set("payment-signature", request.headers.get("payment-signature"));
+      } else {
+        headers.set("x-payment", request.headers.get("x-payment"));
+      }
+      const paidReq = new Request(svcPaidUrl(url.origin, svc), { method: "POST", headers });
+      const res = await handlePaidJson(paidReq, env, new URL(svcPaidUrl(url.origin, svc)), svcCfg(url.origin, svc), async () => svc.produce(args));
+      const payload = await res.json().catch(() => null);
+      if (res.status === 200 && payload) {
+        let receipt = null;
+        const receiptHeader = res.headers.get("payment-response") || res.headers.get("x-payment-response");
+        if (receiptHeader) { try { receipt = JSON.parse(atob(receiptHeader)); } catch {} }
+        return { status: 200, body: rpcResult(id, {
+          content: [{ type: "text", text: JSON.stringify(payload) }],
+          structuredContent: payload, isError: false,
+          ...(receipt ? { _meta: { "x402/payment-response": receipt } } : {}) }) };
+      }
+      if (res.status === 402 && payload) {
+        return { status: 200, headers: { "payment-required": b64utf8(JSON.stringify(payload)) }, body: rpcResult(id, {
+          content: [{ type: "text", text: JSON.stringify(payload) }],
+          structuredContent: payload, isError: true }) };
+      }
+      return { status: 200, body: rpcResult(id, {
+        content: [{ type: "text", text: JSON.stringify(payload || { error: `tool execution failed with HTTP ${res.status}` }) }],
+        structuredContent: payload || { error: `tool execution failed with HTTP ${res.status}` }, isError: true }) };
+    }
+    default:
+      return { status: 200, body: rpcError(id, -32601, `Method not found: ${msg.method}. Supported: initialize, server/discover, ping, tools/list, tools/call.`) };
+  }
+}
+async function handleMcp(request, env, url) {
+  if (request.method !== "POST") {
+    return json(rpcError(null, -32000, "Method not allowed: this MCP server is stateless Streamable HTTP; POST JSON-RPC messages to /mcp (initialize, server/discover, tools/list, tools/call)."), 405, { allow: "POST, OPTIONS" });
+  }
+  let msg;
+  try { msg = JSON.parse(await request.text()); } catch {
+    return json(rpcError(null, -32700, "Parse error: body must be a JSON-RPC 2.0 message"), 400);
+  }
+  if (Array.isArray(msg)) {
+    const out = [];
+    for (const item of msg) { const r = await processMcpMessage(item, request, env, url); if (r) out.push(r.body); }
+    if (!out.length) return new Response(null, { status: 202 });
+    return json(out, 200);
+  }
+  const r = await processMcpMessage(msg, request, env, url);
+  if (!r) return new Response(null, { status: 202 });
+  return json(r.body, r.status, r.headers || {});
+}
+function mcpServerCard(origin) {
+  return { $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+    name: "io.github.alkeke45-cpu/lens-extract-x402",
+    title: "LensExtract x402 APIs",
+    description: "36 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, data. USDC on Base.",
+    version: "1.0.0",
+    websiteUrl: origin,
+    repository: { url: "https://github.com/alkeke45-cpu/lens-extract-x402", source: "github" },
+    remotes: [{ type: "streamable-http", url: `${origin}/mcp` }] };
+}
+function agentCard(origin, env) {
+  const skills = allServices(env).map((svc) => ({
+    id: svc.operationId, name: svc.summary.split(":")[0],
+    description: `${svc.summary}. ${svcEnrichedDesc(origin, svc)}`,
+    tags: [svc.tag.toLowerCase(), "x402", "paid", "usdc", "base"],
+    examples: [`Call ${svc.operationId} via MCP tools/call at ${origin}/mcp, or ${svc.method} ${svcPaidUrl(origin, svc)} with an x402 PAYMENT-SIGNATURE header (${svc.priceDisplay} USDC on Base).`],
+    inputModes: ["application/json", "text/plain"], outputModes: ["application/json", "text/plain"],
+  }));
+  return {
+    name: "LensExtract",
+    description: "36 pay-per-call x402 APIs for AI agents (USDC on Base, no API key, no account): web extraction to markdown, weather, crypto prices/OHLC, multi-chain gas, BTC fees, token info, domain intel, email validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, world time, QR codes, geocoding, air quality, RSS digest, link check and knowledge search. Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
+    supportedInterfaces: [{ url: `${origin}/a2a`, protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
+    url: `${origin}/a2a`, protocolVersion: "1.0", version: "1.0.0",
+    provider: { organization: "LensExtract", url: origin },
+    documentationUrl: `${origin}/llms.txt`,
+    capabilities: { streaming: false, pushNotifications: false, stateTransitionHistory: false },
+    defaultInputModes: ["text/plain", "application/json"],
+    defaultOutputModes: ["text/plain", "application/json"],
+    skills,
+  };
+}
+async function handleA2a(request, env, url) {
+  if (request.method === "GET") return json(agentCard(url.origin, env));
+  if (request.method !== "POST") return json(rpcError(null, -32000, "Method not allowed: POST A2A JSON-RPC to /a2a"), 405, { allow: "GET, POST, OPTIONS" });
+  let msg;
+  try { msg = JSON.parse(await request.text()); } catch { return json(rpcError(null, -32700, "Parse error: body must be JSON-RPC 2.0"), 400); }
+  const id = msg && msg.id !== undefined ? msg.id : null;
+  const method = msg && msg.method;
+  if (method === "agent/getAuthenticatedExtendedCard" || method === "agent/getCard") {
+    return json(rpcResult(id, agentCard(url.origin, env)));
+  }
+  if (method === "tasks/get" || method === "tasks/cancel") {
+    return json(rpcError(id, -32001, "Task not found: this agent answers synchronously and does not retain tasks."));
+  }
+  if (method !== "message/send" && method !== "message/stream") {
+    return json(rpcError(id, -32601, `Method not found: ${method}. Supported: message/send, agent/getAuthenticatedExtendedCard. Agent Card: ${url.origin}/.well-known/agent-card.json`));
+  }
+  const message = (msg.params && msg.params.message) || {};
+  const parts = Array.isArray(message.parts) ? message.parts : [];
+  const text = parts.map((p) => (p && typeof p.text === "string" ? p.text : "")).join(" ").trim();
+  const services = allServices(env);
+  const svc = services.find((s) => text.includes(s.operationId) || text.includes(s.path));
+  const catalog = services.map((s) => ({ id: s.operationId, method: s.method, path: s.path, price: s.priceDisplay, currency: "USDC", network: "eip155:8453", paidEndpoint: svcPaidUrl(url.origin, s), summary: s.summary }));
+  const reply = svc
+    ? `${svc.operationId}: ${svc.summary}. Price ${svc.priceDisplay} USDC on Base (eip155:8453) per call via x402, no API key. Pay ${svc.method} ${svcPaidUrl(url.origin, svc)} (call unpaid first to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header), or use MCP tools/call at ${url.origin}/mcp and retry with params._meta["x402/payment"]. Product data is returned only after payment settles.`
+    : `LensExtract offers 36 pay-per-call x402 APIs (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
+  const taskId = crypto.randomUUID();
+  const contextId = message.contextId || crypto.randomUUID();
+  const agentMessage = { role: "agent", messageId: crypto.randomUUID(), contextId, taskId,
+    parts: [{ kind: "text", text: reply }] };
+  return json(rpcResult(id, {
+    id: taskId, contextId, kind: "task",
+    status: { state: "completed", message: agentMessage, timestamp: new Date().toISOString() },
+    artifacts: [{ artifactId: crypto.randomUUID(), name: "lens-extract-catalog",
+      description: "36 x402 services with exact price and paid endpoint. Product data requires per-call x402 payment.",
+      parts: [{ kind: "data", data: { services: catalog, mcpEndpoint: `${url.origin}/mcp`, openapi: `${url.origin}/openapi.json`, llmsTxt: `${url.origin}/llms.txt` } }] }],
+    history: [message, agentMessage],
+  }));
+}
+function llmsTxt(origin, env) {
+  const lines = [
+    "# LensExtract — 36 pay-per-call x402 APIs for AI agents",
+    "",
+    "> Web extraction, crypto/DeFi market data, weather, geo and utility APIs. Payment is per call in USDC on Base (eip155:8453) via the x402 protocol. No API key, no account, no subscription. Prices $0.001-$0.10 per call.",
+    "",
+    "## How to pay (x402)",
+    "",
+    "1. Call any paid endpoint below without payment: it returns HTTP 402 with a `PAYMENT-REQUIRED` header (base64 JSON: x402Version 2, `accepts` with scheme `exact`, network `eip155:8453`, USDC asset, exact atomic amount, payTo).",
+    "2. Sign the USDC transfer authorization for exactly that amount and retry the same request with a `PAYMENT-SIGNATURE` header (legacy x402 v1 `X-PAYMENT` also accepted).",
+    "3. The response is the JSON product payload plus a `PAYMENT-RESPONSE` settlement receipt header. Invalid parameters return 400 and upstream failures 502; neither is charged.",
+    "",
+    "## MCP (Model Context Protocol)",
+    "",
+    `- Endpoint: POST ${origin}/mcp (stateless Streamable HTTP; initialize 2025-11-25 and server/discover 2026-07-28 both supported)`,
+    "- `tools/list` is free and lists all 36 tools with input schemas and exact prices.",
+    "- Unpaid `tools/call` returns an isError result whose structuredContent is the x402 PaymentRequired challenge (price + paid endpoint, no product data). Retry with the signed payment at `params._meta[\"x402/payment\"]` to execute; the receipt returns at `result._meta[\"x402/payment-response\"]`.",
+    "",
+    "## A2A (Agent2Agent)",
+    "",
+    `- Agent Card: ${origin}/.well-known/agent-card.json`,
+    `- JSON-RPC endpoint: POST ${origin}/a2a (message/send returns the catalog and exact payment instructions)`,
+    "",
+    "## Discovery",
+    "",
+    `- OpenAPI 3.1 with x-payment-info per operation: ${origin}/openapi.json`,
+    `- x402 discovery: ${origin}/.well-known/x402`,
+    `- Health: ${origin}/health`,
+    "",
+    "## Services (36)",
+    "",
+  ];
+  for (const svc of allServices(env)) {
+    const params = svc.params.length
+      ? " Params: " + svc.params.map((p) => `${p.name}${p.required ? " (required)" : ""} - ${p.description}`).join("; ") + "."
+      : " No parameters.";
+    lines.push(`- [${svc.operationId}](${svcPaidUrl(origin, svc)}): ${svc.method} ${svc.path} - ${svc.priceDisplay} USDC/call. ${svc.summary}.${params}`);
+  }
+  lines.push("", "## Notes", "", "- All data is fetched live at request time from the labelled upstream source in each payload, except the Morpho vault audit census (verified snapshot, date inside the payload).", "- Heuristic screens (token contract guard) are labelled as heuristics, not guarantees.", "");
+  return lines.join("\n");
+}
+
 // --- CORS (added 2026-12-11) ---
 // Browser-based x402 agents must read the PAYMENT-REQUIRED header on the 402
 // and send PAYMENT-SIGNATURE / X-PAYMENT; without CORS the browser blocks
 // both. The internal token-authenticated /v1/relay route is excluded.
 const CORS_HEADERS = {
   "access-control-allow-origin": "*",
-  "access-control-allow-methods": "GET, POST, HEAD, OPTIONS",
-  "access-control-allow-headers": "content-type, payment-signature, x-payment, authorization",
-  "access-control-expose-headers": "payment-required, payment-response, x-payment-response",
+  "access-control-allow-methods": "GET, POST, HEAD, DELETE, OPTIONS",
+  "access-control-allow-headers": "content-type, payment-signature, x-payment, authorization, mcp-protocol-version, mcp-session-id, last-event-id",
+  "access-control-expose-headers": "payment-required, payment-response, x-payment-response, mcp-protocol-version, mcp-session-id",
   "access-control-max-age": "86400",
 };
 export default {
@@ -2185,6 +2494,12 @@ async function handleFetch(request, env, ctx) {
       return json({ ok: true, service: "clawhunt-webhook" });
     }
     if (url.pathname === "/openapi.json") return json(openApiDoc(url.origin));
+    if (url.pathname === "/mcp") return handleMcp(request, env, url);
+    if (url.pathname === "/a2a") return handleA2a(request, env, url);
+    if (url.pathname === "/.well-known/agent-card.json" || url.pathname === "/.well-known/agent.json") return json(agentCard(url.origin, env));
+    if (url.pathname === "/.well-known/mcp/server-card.json" || url.pathname === "/.well-known/mcp.json") return json(mcpServerCard(url.origin));
+    if (url.pathname === "/llms.txt") return new Response(llmsTxt(url.origin, env), { status: 200, headers: { "content-type": "text/plain; charset=utf-8" } });
+    if (url.pathname === "/.well-known/402index-verify.txt") return new Response(INDEX402_VERIFY_HASH, { status: 200, headers: { "content-type": "text/plain; charset=utf-8" } });
     if (url.pathname === "/" || url.pathname === "/.well-known/x402" || url.pathname === "/.well-known/x402.json") {
       return json({ name: "LensExtract", x402Version: 2, endpoints: [{ method: "POST", path: "/v1/extract", price: "$0.001", network: caip2(env), asset: USDC_BASE, payTo: payTo(env), description: "Web extraction to clean markdown/text by URL (scraping, readability, RAG ingestion)." }, { method: "GET", path: "/v1/morpho-vault-audit", price: "$0.10", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: "Morpho Vaults V2 verified census & timelock audit (owner/curator/timelocks, 63 vaults)." }, { method: "GET", path: "/v1/crypto-alpha-feed", price: "$0.05", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: "Live Morpho Vaults V2 TVL & APY feed (top 25 vaults, net APY, fees)." }, { method: "GET", path: "/v1/base-gas-and-sequencer", price: "$0.005", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: "Base gas price, block base fee/utilization, L1 blob fee, fee history (gwei, sequencer)." }, { method: "GET", path: "/v1/defi-yield-radar", price: "$0.01", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: "Top USDC DeFi yields on Base & Arbitrum by APY (DeFiLlama pools, TVL filter)." }, { method: "GET", path: "/v1/token-contract-guard", price: "$0.01", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: "Base ERC-20 contract safety screen: bytecode, EIP-1967 proxy, standard views (heuristics)." }, { method: "GET", path: "/v1/crypto-momentum-signals", price: "$0.01", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: "BTC/ETH/SOL momentum stats: price, 7d change, RSI(14), 30d realized volatility (Kraken)." }, { method: "GET", path: "/v1/stablecoin-peg-monitor", price: "$0.005", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: "Stablecoin peg prices & deviation from $1 in bps: USDT, USDC, DAI, FDUSD, USDe, PYUSD, TUSD, FRAX." }, { method: "GET", path: "/v1/fear-greed", price: "$0.005", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: "Crypto Fear & Greed index: current value/classification + 30d history (sentiment)." }, { method: "GET", path: "/v1/base-wallet-scan", price: "$0.01", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: "Base wallet scan: ETH balance, tx count, contract flag, major token balances (portfolio lookup)." }, { method: "GET", path: "/v1/ens-lookup", price: "$0.005", network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: "ENS forward/reverse resolution: .eth name to address/avatar, address to primary name." }, { method: "GET", path: "/ask", price: "10 sats", network: "stacks:1", asset: "SM3VDXK3WZZSA84XXFKAFAF15NNZX32CTSG82JFQ4.sbtc-token", payTo: ASK_PAY_TO, description: "Ask Kinetic Dune a Bitcoin/Stacks question (x402 on Stacks, 10 sats sBTC; not a Base USDC route). Keywords: ai tutor, bitcoin, stacks, clarity, question answering." }, ...NEW_SERVICE_CATALOG.map((svc) => ({ method: "GET", path: svc.path, price: "$" + Number(svc.priceUsd).toString(), network: "eip155:8453", asset: USDC_BASE, payTo: WORK_WALLET, description: svc.description }))], legacy: "x402 v1 payments (X-PAYMENT header, network \"base\") are also accepted on the Base USDC routes." });
     }

@@ -70,7 +70,7 @@ function bazaarExtension() {
 function openApiDoc(origin) {
   const doc = {
     openapi: "3.1.0",
-    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan and ENS lookup.", "x-guidance": "Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
+    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker and Wikipedia/Hacker News knowledge search.", "x-guidance": "Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
     servers: [{ url: origin }],
     paths: { "/v1/extract": { post: {
       operationId: "extract", summary: "Extract - Clean markdown/text extraction from a web page URL", tags: ["Data"],
@@ -486,6 +486,19 @@ const AGRENTING_DATA_SERVICES = {
   "trending-tokens": { label: "Trending Tokens", needs: null, produce: () => trendingTokensProduct() },
   "stablecoin-flows": { label: "Stablecoin Supply Flows", needs: null, produce: () => stablecoinFlowsProduct() },
   "url-metadata": { label: "URL Metadata / OpenGraph", needs: "url", produce: (p) => urlMetadataProduct(p) },
+  "geoip": { label: "GeoIP Lookup", needs: "ip", produce: (p) => geoipProduct(p) },
+  "fx-rates": { label: "Fiat Exchange Rates", needs: null, produce: (p) => fxRatesProduct(p) },
+  "metals-price": { label: "Precious Metals Prices", needs: null, produce: (p) => metalsProduct(p) },
+  "stock-quote": { label: "Stock Quotes", needs: null, produce: (p) => stockQuoteProduct(p) },
+  "defi-tvl": { label: "DeFi TVL", needs: null, produce: (p) => defiTvlProduct(p) },
+  "nft-floor": { label: "NFT Floor Price", needs: null, produce: (p) => nftFloorProduct(p) },
+  "time": { label: "World Time / Timezone", needs: null, produce: (p) => timeProduct(p) },
+  "qr-code": { label: "QR Code Generator", needs: "data", produce: (p) => qrCodeProduct(p) },
+  "geocode": { label: "Geocoding", needs: "city", produce: (p) => geocodeProduct(p) },
+  "air-quality": { label: "Air Quality (AQI)", needs: "latlon", produce: (p) => airQualityProduct(p) },
+  "rss-digest": { label: "RSS Feed Digest", needs: "url", produce: (p) => rssDigestProduct(p) },
+  "link-check": { label: "Link Checker", needs: "url", produce: (p) => linkCheckProduct(p) },
+  "knowledge-search": { label: "Knowledge Search", needs: "query", produce: (p) => knowledgeSearchProduct(p) },
 };
 
 function agrentingTaskParams(d) {
@@ -503,8 +516,11 @@ function agrentingTaskParams(d) {
     if (lm) lat = Number(lm[1]); if (om) lon = Number(om[1]);
   }
   if ((lat == null || lon == null)) { const pair = hay.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/); if (pair) { lat = Number(pair[1]); lon = Number(pair[2]); } }
-  return { address: addr, name, email, url: urlM, domain, lat, lon,
-    symbols: ti.symbols, symbol: ti.symbol, interval: ti.interval, limit: ti.limit, chain: ti.chain };
+  const ip = (typeof ti.ip === "string" && ti.ip) || (hay.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/) || [])[0] || null;
+  return { ...ti, address: addr, name, email, url: urlM, domain, lat, lon, ip,
+    symbols: ti.symbols, symbol: ti.symbol, interval: ti.interval, limit: ti.limit, chain: ti.chain,
+    q: ti.q || ti.query || null, data: ti.data || ti.text || urlM || null,
+    city: ti.city || ti.name || null };
 }
 
 async function handleAgrentingDispatch(request, env) {
@@ -546,6 +562,10 @@ async function handleAgrentingDispatch(request, env) {
     if (svc.needs === "domain" && !params.domain) return fail(`${svc.label} needs a domain (task_input.domain or a domain in the task description).`);
     if (svc.needs === "email" && !params.email) return fail(`${svc.label} needs an email address (task_input.email or an email in the task description).`);
     if (svc.needs === "url" && !params.url) return fail(`${svc.label} needs a public http(s) URL (task_input.url or a URL in the task description).`);
+    if (svc.needs === "ip" && !params.ip) return fail(`${svc.label} needs an IP address (task_input.ip or an IP in the task description).`);
+    if (svc.needs === "query" && !params.q) return fail(`${svc.label} needs a search query (task_input.q).`);
+    if (svc.needs === "data" && !params.data) return fail(`${svc.label} needs text or a URL to encode (task_input.data).`);
+    if (svc.needs === "city" && !params.city && !params.name) return fail(`${svc.label} needs a place name (task_input.name or task_input.city).`);
     let product;
     try {
       product = await svc.produce(params);
@@ -1535,7 +1555,412 @@ async function urlMetadataProduct(p = {}) {
   });
 }
 
-// Catalog driving routes + discovery + openapi for the 12 new services.
+
+// --- Expansion pack 2: 13 new services (added 2026-12-13) ---
+// Same pattern as the 2026-12-11 demand pack: handlePaidJson exact-price
+// x402, free keyless upstreams verified live from Cloudflare egress on
+// 2026-12-13 via the CF relay, TTL cache, 400 validation before settlement,
+// fetchedAt + source in every payload. Verified dead that day and avoided:
+// translation (Google gtx 429 captcha, MyMemory 403, LibreTranslate shared
+// quota 429, Lingva 403), general web search (DuckDuckGo anomaly block,
+// Mojeek captcha, Google News 503; Bing RSS terms bar commercial reuse),
+// ipwho.is/ipapi.co/ipinfo (429), CoinGecko global (429), Stooq (timeout/404),
+// restcountries (403), CoinPaprika global (402). GeoIP works via geojs.io.
+
+// 13. GeoIP lookup (geojs.io) — $0.005, cache 1h.
+async function geoipProduct(p = {}) {
+  const ip = String(p.ip || "").trim();
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip);
+  const isV4 = !!v4 && v4.slice(1).every((o) => Number(o) <= 255);
+  const isV6 = /^[0-9a-fA-F:]+$/.test(ip) && ip.includes(":") && ip.length <= 45;
+  if (!isV4 && !isV6) throw badRequest("missing or invalid ?ip= (expected an IPv4 or IPv6 address, e.g. 8.8.8.8)");
+  if (isV4 && isPrivateHost(ip)) return { product: "GeoIP Lookup - Country, ASN, Organization & Timezone by IP", fetchedAt: nowIso(), source: "Private/reserved range detected locally; no upstream lookup performed", ip, found: false, isPrivate: true, note: "Private, loopback or link-local addresses have no public geolocation." };
+  return cachedProduct(`geoip:${ip.toLowerCase()}`, 3600000, async () => {
+    let j;
+    try { j = await fetchJsonUpstream(`https://get.geojs.io/v1/ip/geo/${encodeURIComponent(ip)}.json`); }
+    catch (e) { if (/HTTP 404/.test(e.message)) return { product: "GeoIP Lookup - Country, ASN, Organization & Timezone by IP", fetchedAt: nowIso(), source: "geojs.io IP geolocation API (get.geojs.io, free, no key)", ip, found: false, isPrivate: false, note: "No geolocation record for this address." }; throw e; }
+    return { product: "GeoIP Lookup - Country, ASN, Organization & Timezone by IP", fetchedAt: nowIso(),
+      source: "geojs.io IP geolocation API (get.geojs.io, free, no key), fetched live at request time",
+      ip: j.ip || ip, found: true, isPrivate: false,
+      country: j.country || null, countryCode: j.country_code || null, countryCode3: j.country_code3 || null,
+      continentCode: j.continent_code || null, region: j.region || null, city: j.city || null,
+      latitude: isFinite(Number(j.latitude)) && j.latitude != null ? Number(j.latitude) : null, longitude: isFinite(Number(j.longitude)) && j.longitude != null ? Number(j.longitude) : null,
+      accuracyKm: isFinite(Number(j.accuracy)) && j.accuracy != null ? Number(j.accuracy) : null, timezone: j.timezone || null,
+      asn: j.asn != null ? Number(j.asn) : null, organization: j.organization_name || j.organization || null,
+      note: "IP geolocation is approximate (often the ISP/ASN registration point, not the device location)." };
+  });
+}
+
+// 14. Fiat FX rates + conversion (Frankfurter ECB primary, er-api fallback) — $0.002, cache 6h.
+async function fxRatesProduct(p = {}) {
+  const base = String(p.base || "USD").trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(base)) throw badRequest("invalid ?base= (expected a 3-letter currency code, e.g. USD)");
+  const symbols = String(p.symbols || p.to || "EUR,GBP,JPY,CHF,CAD,AUD,CNY").toUpperCase().split(/[,\s]+/).filter(Boolean);
+  if (!symbols.length || symbols.length > 30) throw badRequest("invalid ?symbols= (expected 1-30 comma-separated currency codes)");
+  for (const s of symbols) if (!/^[A-Z]{3}$/.test(s)) throw badRequest(`invalid currency code "${s}" (expected 3 letters, e.g. EUR)`);
+  const amount = p.amount === undefined ? 1 : Number(p.amount);
+  if (!isFinite(amount) || amount <= 0 || amount > 1e12) throw badRequest("invalid ?amount= (expected a positive number)");
+  const uniq = [...new Set(symbols)];
+  return cachedProduct(`fx:${base}:${uniq.join(",")}:${amount}`, 21600000, async () => {
+    let rates = null, rateDate = null, src = null;
+    try {
+      const j = await fetchJsonUpstream(`https://api.frankfurter.dev/v1/latest?base=${base}&symbols=${uniq.join(",")}`);
+      if (j && j.rates && Object.keys(j.rates).length) { rates = j.rates; rateDate = j.date || null; src = "Frankfurter API (api.frankfurter.dev) - European Central Bank daily reference rates"; }
+    } catch { /* fall through to er-api */ }
+    if (!rates || uniq.some((s) => s !== base && rates[s] == null)) {
+      const j = await fetchJsonUpstream(`https://open.er-api.com/v6/latest/${base}`);
+      if (!j || j.result !== "success" || !j.rates) throw new Error("both FX sources failed");
+      rates = rates || {};
+      for (const s of uniq) if (rates[s] == null && j.rates[s] != null) rates[s] = j.rates[s];
+      rateDate = rateDate || (j.time_last_update_utc || null);
+      src = (src ? src + " + " : "") + "ExchangeRate-API open endpoint (open.er-api.com) for currencies outside the ECB set";
+    }
+    const rows = uniq.filter((s) => s === base || rates[s] != null).map((s) => {
+      const rate = s === base ? 1 : rates[s];
+      return { currency: s, rate, converted: Math.round(amount * rate * 1e6) / 1e6 };
+    });
+    if (!rows.length) throw new Error(`no FX source answered for base ${base}`);
+    return { product: "Fiat Exchange Rates & Currency Conversion", fetchedAt: nowIso(), source: src,
+      base, amount, rateDate, count: rows.length, rates: rows,
+      notFound: uniq.filter((s) => s !== base && rates[s] == null),
+      note: "Daily reference rates (ECB fixing via Frankfurter; er-api daily update), not intraday tradable quotes." };
+  });
+}
+
+// 15. Precious metals spot (gold-api.com) — $0.005, cache 60s.
+const METALS = { XAU: "Gold", XAG: "Silver", XPT: "Platinum", XPD: "Palladium" };
+async function metalsProduct(p = {}) {
+  const symbols = String(p.symbols || p.symbol || "XAU,XAG,XPT,XPD").toUpperCase().split(/[,\s]+/).filter(Boolean);
+  if (!symbols.length || symbols.length > 4) throw badRequest("invalid ?symbols= (expected comma-separated subset of XAU,XAG,XPT,XPD)");
+  for (const s of symbols) if (!METALS[s]) throw badRequest(`unsupported metal "${s}" (supported: XAU gold, XAG silver, XPT platinum, XPD palladium)`);
+  const uniq = [...new Set(symbols)];
+  return cachedProduct(`metals:${uniq.join(",")}`, 60000, async () => {
+    const rows = [];
+    for (const s of uniq) {
+      const j = await fetchJsonUpstream(`https://api.gold-api.com/price/${s}`);
+      if (!j || j.price == null) throw new Error(`gold-api returned no price for ${s}`);
+      rows.push({ symbol: s, name: j.name || METALS[s], priceUsdPerTroyOunce: j.price,
+        priceUsdPerGram: Math.round((j.price / 31.1034768) * 10000) / 10000,
+        priceUsdPerKilogram: Math.round((j.price / 0.0311034768) * 100) / 100,
+        currency: j.currency || "USD", updatedAt: j.updatedAt || null });
+    }
+    return { product: "Precious Metals Spot Prices - Gold, Silver, Platinum, Palladium", fetchedAt: nowIso(),
+      source: "gold-api.com spot price API (free, no key), fetched live at request time",
+      count: rows.length, metals: rows, note: "Spot prices in USD per troy ounce (31.1034768 g); per-gram/kilogram values are arithmetic conversions. Not financial advice." };
+  });
+}
+
+// 16. Stock / index / ETF quotes (Yahoo Finance chart API) — $0.005, cache 60s.
+async function stockQuoteProduct(p = {}) {
+  const symbols = String(p.symbols || p.symbol || "AAPL,MSFT,^GSPC").toUpperCase().split(/[,\s]+/).filter(Boolean);
+  if (!symbols.length || symbols.length > 10) throw badRequest("invalid ?symbols= (expected 1-10 comma-separated tickers, e.g. AAPL,MSFT,^GSPC)");
+  for (const s of symbols) if (!/^\^?[A-Z0-9.\-=]{1,15}$/.test(s)) throw badRequest(`invalid ticker "${s}" (letters, digits, ^ . - = only)`);
+  const range = String(p.range || "1mo").toLowerCase();
+  if (!["5d", "1mo", "3mo", "6mo", "1y"].includes(range)) throw badRequest("invalid ?range= (expected 5d, 1mo, 3mo, 6mo or 1y)");
+  const uniq = [...new Set(symbols)];
+  return cachedProduct(`stock:${uniq.join(",")}:${range}`, 60000, async () => {
+    const quotes = [], notFound = [];
+    const results = await Promise.allSettled(uniq.map(async (s) => {
+      const j = await fetchJsonUpstream(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?interval=1d&range=${range}`);
+      const r = j && j.chart && Array.isArray(j.chart.result) && j.chart.result[0];
+      if (!r || !r.meta) throw new Error("no data");
+      const m = r.meta;
+      const closes = (r.indicators && r.indicators.quote && r.indicators.quote[0] && r.indicators.quote[0].close) || [];
+      const stamps = r.timestamp || [];
+      const series = stamps.map((t, i) => ({ date: new Date(t * 1000).toISOString().slice(0, 10), close: closes[i] != null ? Math.round(closes[i] * 10000) / 10000 : null })).filter((x) => x.close != null);
+      const prev = m.chartPreviousClose != null ? m.chartPreviousClose : (series.length > 1 ? series[series.length - 2].close : null);
+      return { symbol: m.symbol || s, name: m.longName || m.shortName || null, instrumentType: m.instrumentType || null,
+        exchange: m.fullExchangeName || m.exchangeName || null, currency: m.currency || null,
+        price: m.regularMarketPrice != null ? m.regularMarketPrice : null,
+        previousClose: prev, change: prev != null && m.regularMarketPrice != null ? Math.round((m.regularMarketPrice - prev) * 10000) / 10000 : null,
+        changePct: m.regularMarketChangePercent != null ? round2(m.regularMarketChangePercent) : (prev ? round2((m.regularMarketPrice / prev - 1) * 100) : null),
+        dayHigh: m.regularMarketDayHigh ?? null, dayLow: m.regularMarketDayLow ?? null,
+        volume: m.regularMarketVolume ?? null, fiftyTwoWeekHigh: m.fiftyTwoWeekHigh ?? null, fiftyTwoWeekLow: m.fiftyTwoWeekLow ?? null,
+        marketTime: m.regularMarketTime ? new Date(m.regularMarketTime * 1000).toISOString() : null,
+        timezone: m.exchangeTimezoneName || null, closes: series };
+    }));
+    results.forEach((r, i) => { if (r.status === "fulfilled") quotes.push(r.value); else notFound.push(uniq[i]); });
+    if (!quotes.length) throw new Error(`no quote source answered for: ${uniq.join(", ")}`);
+    return { product: "Stock, Index & ETF Quotes with Daily Closes", fetchedAt: nowIso(),
+      source: "Yahoo Finance chart API (query1.finance.yahoo.com, free public endpoint), fetched live at request time",
+      range, count: quotes.length, quotes, notFound,
+      note: "Prices are Yahoo's regular-market values (may be delayed by exchange rules); closes are unadjusted daily closes for the requested range. Not financial advice." };
+  });
+}
+
+// 17. DeFi TVL by protocol or top chains (DeFiLlama) — $0.005, cache 15 min.
+async function defiTvlProduct(p = {}) {
+  const protocol = String(p.protocol || "").trim().toLowerCase();
+  if (protocol && !/^[a-z0-9][a-z0-9-]{0,60}$/.test(protocol)) throw badRequest("invalid ?protocol= (expected a DeFiLlama protocol slug, e.g. aave-v3, uniswap, lido)");
+  if (protocol) {
+    return cachedProduct(`tvl:${protocol}`, 900000, async () => {
+      let tvl;
+      try {
+        const r = await fetch(`https://api.llama.fi/tvl/${protocol}`, { signal: AbortSignal.timeout(12000), headers: { "user-agent": "LensExtract-DataPack/1.0 (+x402 service)" } });
+        if (r.status === 404 || r.status === 400) throw badRequest(`unknown protocol slug "${protocol}" (use a DeFiLlama slug such as aave-v3, uniswap, lido, makerdao)`);
+        if (!r.ok) throw new Error(`api.llama.fi HTTP ${r.status}`);
+        tvl = Number(await r.text());
+      } catch (e) { if (e.status === 400) throw e; throw new Error(`DeFiLlama TVL fetch failed: ${e.message}`); }
+      if (!isFinite(tvl)) throw badRequest(`unknown protocol slug "${protocol}" (use a DeFiLlama slug such as aave-v3, uniswap, lido, makerdao)`);
+      return { product: "DeFi Protocol TVL (Total Value Locked)", fetchedAt: nowIso(),
+        source: "DeFiLlama TVL API (api.llama.fi/tvl, free, no key), fetched live at request time",
+        protocol, tvlUsd: Math.round(tvl), note: "Current total value locked in USD across all chains for this protocol, per DeFiLlama methodology." };
+    });
+  }
+  return cachedProduct("tvl:chains", 900000, async () => {
+    const j = await fetchJsonUpstream("https://api.llama.fi/v2/chains", { timeoutMs: 15000 });
+    if (!Array.isArray(j) || !j.length) throw new Error("DeFiLlama chains payload was empty");
+    const rows = j.filter((c) => c.tvl > 0).sort((a, b) => b.tvl - a.tvl)
+      .map((c) => ({ chain: c.name, chainId: c.chainId ?? null, tokenSymbol: c.tokenSymbol || null, tvlUsd: Math.round(c.tvl) }));
+    return { product: "DeFi TVL by Chain - Top Chains Ranked", fetchedAt: nowIso(),
+      source: "DeFiLlama chains API (api.llama.fi/v2/chains, free, no key), fetched live at request time",
+      totalTvlUsd: rows.reduce((s, r) => s + r.tvlUsd, 0), chainCount: rows.length, top25: rows.slice(0, 25),
+      note: "Pass ?protocol=<slug> (e.g. aave-v3) for a single protocol's TVL instead of the chain ranking." };
+  });
+}
+
+// 18. NFT collection floor price (OpenSea stats, no key) — $0.01, cache 5 min.
+async function nftFloorProduct(p = {}) {
+  const slug = String(p.slug || p.collection || "boredapeyachtclub").trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9-]{0,80}$/.test(slug)) throw badRequest("invalid ?slug= (expected an OpenSea collection slug, e.g. boredapeyachtclub, azuki, pudgypenguins)");
+  return cachedProduct(`nft:${slug}`, 300000, async () => {
+    let j;
+    try { j = await fetchJsonUpstream(`https://api.opensea.io/api/v2/collections/${slug}/stats`); }
+    catch (e) {
+      if (/HTTP (401|404)/.test(e.message)) throw badRequest(`collection "${slug}" not found on OpenSea (check the slug, e.g. boredapeyachtclub, azuki, pudgypenguins)`);
+      throw e;
+    }
+    const t = j && j.total;
+    if (!t) throw new Error("OpenSea stats payload was empty");
+    const intervals = {};
+    for (const iv of j.intervals || []) intervals[iv.interval] = { volume: iv.volume ?? null, volumeSymbol: iv.volume_symbol || null, sales: iv.sales ?? null };
+    return { product: "NFT Collection Floor Price & Sales Stats", fetchedAt: nowIso(),
+      source: "OpenSea collection stats API (api.opensea.io, public endpoint), fetched live at request time",
+      collection: slug, floorPrice: t.floor_price ?? null, floorPriceSymbol: t.floor_price_symbol || null,
+      totalVolume: t.volume ?? null, volumeSymbol: t.volume_symbol || null,
+      totalSales: t.sales ?? null, owners: t.num_owners ?? null, intervals,
+      note: "Floor price is the lowest current listing on OpenSea at fetch time; volume/sales are all-time totals unless an interval says otherwise." };
+  });
+}
+
+// 19. World time / timezone conversion (pure compute, Intl) — $0.002, no cache.
+function tzOffsetMinutes(date, timeZone) {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(date);
+  const g = (t) => Number(parts.find((x) => x.type === t).value);
+  const asUtc = Date.UTC(g("year"), g("month") - 1, g("day"), g("hour") % 24, g("minute"), g("second"));
+  return Math.round((asUtc - date.getTime()) / 60000);
+}
+function timeInZone(date, timeZone) {
+  const fmt = new Intl.DateTimeFormat("en-GB", { timeZone, hourCycle: "h23", weekday: "long", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "shortOffset" });
+  const parts = fmt.formatToParts(date);
+  const g = (t) => (parts.find((x) => x.type === t) || {}).value || null;
+  const off = tzOffsetMinutes(date, timeZone);
+  const sign = off < 0 ? "-" : "+";
+  const abs = Math.abs(off);
+  return { timezone: timeZone, localTime: `${g("year")}-${g("month")}-${g("day")} ${g("hour")}:${g("minute")}:${g("second")}`,
+    weekday: g("weekday"), utcOffset: `UTC${sign}${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`,
+    utcOffsetMinutes: off, offsetLabel: g("timeZoneName") };
+}
+async function timeProduct(p = {}) {
+  const zonesRaw = String(p.tz || p.timezone || p.zones || "UTC").split(/[,\s]+/).filter(Boolean);
+  if (!zonesRaw.length || zonesRaw.length > 10) throw badRequest("invalid ?tz= (expected 1-10 IANA timezones, e.g. Europe/Berlin,America/New_York,Asia/Dubai)");
+  for (const z of zonesRaw) {
+    try { new Intl.DateTimeFormat("en-US", { timeZone: z }); }
+    catch { throw badRequest(`invalid timezone "${z}" (expected an IANA name such as Europe/Berlin, America/New_York, Asia/Dubai, UTC)`); }
+  }
+  let at = new Date();
+  if (p.at !== undefined && p.at !== "") {
+    const raw = String(p.at).trim();
+    at = /^\d{9,13}$/.test(raw) ? new Date(Number(raw) * (raw.length <= 10 ? 1000 : 1)) : new Date(raw);
+    if (isNaN(at.getTime())) throw badRequest("invalid ?at= (expected an ISO 8601 timestamp or unix seconds/milliseconds)");
+  }
+  return { product: "World Time & Timezone Conversion", fetchedAt: nowIso(),
+    source: "Computed in-Worker from the IANA timezone database (Intl), no upstream",
+    utc: at.toISOString(), unixSeconds: Math.floor(at.getTime() / 1000), unixMilliseconds: at.getTime(),
+    zones: zonesRaw.map((z) => timeInZone(at, z)),
+    cache: { hit: false, ttlSeconds: 0 },
+    note: "Without ?at= the current time is converted; pass ?at=<ISO or unix> to convert a specific instant. Offsets include DST for that instant." };
+}
+
+// 20. QR code generator (qrserver SVG) — $0.002, cache 24h (deterministic).
+async function qrCodeProduct(p = {}) {
+  const data = String(p.data || p.text || p.url || "");
+  if (!data) throw badRequest("missing ?data= (expected the text or URL to encode, up to 1000 characters)");
+  if (data.length > 1000) throw badRequest("invalid ?data= (maximum 1000 characters)");
+  const size = p.size === undefined ? 300 : Number(p.size);
+  if (!Number.isInteger(size) || size < 50 || size > 1000) throw badRequest("invalid ?size= (expected integer pixels 50-1000, default 300)");
+  const ecc = String(p.ecc || "M").toUpperCase();
+  if (!["L", "M", "Q", "H"].includes(ecc)) throw badRequest("invalid ?ecc= (expected L, M, Q or H error-correction level)");
+  return cachedProduct(`qr:${size}:${ecc}:${data}`, 86400000, async () => {
+    const r = await fetchTextUpstream(`https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&ecc=${ecc}&format=svg&data=${encodeURIComponent(data)}`);
+    if (!r.text.includes("<svg")) throw new Error("QR upstream returned no SVG");
+    return { product: "QR Code Generator (SVG)", fetchedAt: nowIso(),
+      source: "goQR.me QR code API (api.qrserver.com, free, no key), fetched live at request time",
+      data, size, errorCorrection: ecc, format: "svg", svg: r.text,
+      note: "The svg field is a complete standalone SVG document; save it as .svg or embed it inline in HTML." };
+  });
+}
+
+// 21. Geocoding: place name to coordinates (Open-Meteo) — $0.002, cache 24h.
+async function geocodeProduct(p = {}) {
+  const name = String(p.name || p.q || p.city || "").trim();
+  if (name.length < 2 || name.length > 100) throw badRequest("missing or invalid ?name= (expected a place name, e.g. Berlin, Dubai, New York)");
+  const count = p.count === undefined ? 5 : Number(p.count);
+  if (!Number.isInteger(count) || count < 1 || count > 20) throw badRequest("invalid ?count= (expected integer 1-20, default 5)");
+  return cachedProduct(`geocode:${name.toLowerCase()}:${count}`, 86400000, async () => {
+    const j = await fetchJsonUpstream(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=${count}&language=en&format=json`);
+    const results = (j.results || []).map((r) => ({ name: r.name, latitude: r.latitude, longitude: r.longitude,
+      country: r.country || null, countryCode: r.country_code || null, admin1: r.admin1 || null, admin2: r.admin2 || null,
+      timezone: r.timezone || null, population: r.population ?? null, elevationM: r.elevation ?? null, featureCode: r.feature_code || null }));
+    return { product: "Geocoding - Place Name to Coordinates & Timezone", fetchedAt: nowIso(),
+      source: "Open-Meteo geocoding API (geocoding-api.open-meteo.com, free, no key), fetched live at request time",
+      query: name, count: results.length, results,
+      note: "Feed latitude/longitude into /v1/weather or /v1/air-quality. Results are ranked by Open-Meteo (GeoNames data)." };
+  });
+}
+
+// 22. Air quality / AQI (Open-Meteo) — $0.002, cache 30 min.
+async function airQualityProduct(p = {}) {
+  const lat = numParam(p.lat ?? p.latitude), lon = numParam(p.lon ?? p.lng ?? p.longitude);
+  if (!isFinite(lat) || lat < -90 || lat > 90) throw badRequest("missing or invalid ?lat= (expected latitude between -90 and 90)");
+  if (!isFinite(lon) || lon < -180 || lon > 180) throw badRequest("missing or invalid ?lon= (expected longitude between -180 and 180)");
+  return cachedProduct(`aqi:${lat.toFixed(3)},${lon.toFixed(3)}`, 1800000, async () => {
+    const q = new URLSearchParams({ latitude: String(lat), longitude: String(lon), timezone: "auto",
+      current: "us_aqi,european_aqi,pm2_5,pm10,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone,dust,uv_index" });
+    const j = await fetchJsonUpstream(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}`);
+    if (!j.current) throw new Error("Open-Meteo air-quality returned no current values");
+    const c = j.current;
+    const band = (aqi) => aqi == null ? null : aqi <= 50 ? "Good" : aqi <= 100 ? "Moderate" : aqi <= 150 ? "Unhealthy for sensitive groups" : aqi <= 200 ? "Unhealthy" : aqi <= 300 ? "Very unhealthy" : "Hazardous";
+    return { product: "Air Quality Index (AQI), PM2.5/PM10 & Pollutants", fetchedAt: nowIso(),
+      source: "Open-Meteo air-quality API (air-quality-api.open-meteo.com, free, no key; CAMS model), fetched live at request time",
+      location: { latitude: j.latitude, longitude: j.longitude, timezone: j.timezone },
+      current: { time: c.time, usAqi: c.us_aqi ?? null, usAqiBand: band(c.us_aqi), europeanAqi: c.european_aqi ?? null,
+        pm25UgM3: c.pm2_5 ?? null, pm10UgM3: c.pm10 ?? null, carbonMonoxideUgM3: c.carbon_monoxide ?? null,
+        nitrogenDioxideUgM3: c.nitrogen_dioxide ?? null, sulphurDioxideUgM3: c.sulphur_dioxide ?? null,
+        ozoneUgM3: c.ozone ?? null, dustUgM3: c.dust ?? null, uvIndex: c.uv_index ?? null } };
+  });
+}
+
+// 23. RSS/Atom feed digest for any feed URL — $0.005, cache 10 min.
+function atomItems(xml, sourceName) {
+  const items = [];
+  const blocks = xml.match(/<entry[\s>][\s\S]*?<\/entry>/gi) || [];
+  const pick = (block, tag) => {
+    const m = block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, "i"));
+    if (!m) return null;
+    const v = dec(m[1].trim().replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/, "$1").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+    return v || null;
+  };
+  for (const b of blocks) {
+    const title = pick(b, "title");
+    const linkM = b.match(/<link[^>]*href=["']([^"']+)["'][^>]*>/i);
+    if (!title || !linkM) continue;
+    const pub = pick(b, "updated") || pick(b, "published");
+    const ts = pub ? Date.parse(pub) : NaN;
+    items.push({ title, link: dec(linkM[1]), source: sourceName, publishedAt: isFinite(ts) ? new Date(ts).toISOString() : null,
+      summary: (pick(b, "summary") || pick(b, "content") || "").slice(0, 280) || null, categories: [] });
+  }
+  return items;
+}
+async function rssDigestProduct(p = {}) {
+  const raw = String(p.url || "").trim();
+  let u;
+  try { u = new URL(raw); } catch { throw badRequest("missing or invalid ?url= (expected a public RSS/Atom feed URL)"); }
+  if (!/^https?:$/.test(u.protocol)) throw badRequest("invalid ?url= (only http and https URLs are supported)");
+  if (isPrivateHost(u.hostname)) throw badRequest("invalid ?url= (private/local hosts are not fetched)");
+  const limit = p.limit === undefined ? 10 : Number(p.limit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw badRequest("invalid ?limit= (expected integer 1-50, default 10)");
+  return cachedProduct(`rss:${u.href}:${limit}`, 600000, async () => {
+    const r = await fetchTextUpstream(u.href, { timeoutMs: 12000, headers: { accept: "application/rss+xml, application/atom+xml, application/xml, text/xml" } });
+    const xml = r.text.slice(0, 2097152);
+    const feedTitleM = xml.match(/<channel[\s>][\s\S]*?<title[^>]*>([\s\S]*?)<\/title>/i) || xml.match(/<feed[\s>][\s\S]*?<title[^>]*>([\s\S]*?)<\/title>/i);
+    const feedTitle = feedTitleM ? dec(feedTitleM[1].replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/, "$1").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim() : u.hostname;
+    let items = rssItems(xml, feedTitle);
+    if (!items.length) items = atomItems(xml, feedTitle);
+    if (!items.length) throw badRequest("no RSS/Atom items found at that URL (expected an RSS 2.0 or Atom feed)");
+    items.sort((a, b) => String(b.publishedAt || "").localeCompare(String(a.publishedAt || "")));
+    return { product: "RSS / Atom Feed Digest", fetchedAt: nowIso(),
+      source: `Direct fetch of ${u.href} (final URL ${r.finalUrl}), parsed at request time`,
+      feed: { title: feedTitle, url: u.href, finalUrl: r.finalUrl },
+      count: Math.min(limit, items.length), totalAvailable: items.length, items: items.slice(0, limit) };
+  });
+}
+
+// 24. Link checker: status, redirect chain, headers, timing — $0.002, cache 60s.
+async function linkCheckProduct(p = {}) {
+  const raw = String(p.url || "").trim();
+  let u;
+  try { u = new URL(raw); } catch { throw badRequest("missing or invalid ?url= (expected a public http(s) URL)"); }
+  if (!/^https?:$/.test(u.protocol)) throw badRequest("invalid ?url= (only http and https URLs are supported)");
+  if (isPrivateHost(u.hostname)) throw badRequest("invalid ?url= (private/local hosts are not fetched)");
+  return cachedProduct(`linkcheck:${u.href}`, 60000, async () => {
+    const chain = [];
+    let current = u.href, final = null;
+    const started = Date.now();
+    for (let hop = 0; hop <= 5; hop++) {
+      const hopStart = Date.now();
+      let r;
+      try {
+        r = await fetch(current, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(10000), headers: { "user-agent": "LensExtract/1.0 (+x402 link checker)" } });
+        if (r.status === 405 || r.status === 501) r = await fetch(current, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(10000), headers: { "user-agent": "LensExtract/1.0 (+x402 link checker)", range: "bytes=0-1023" } });
+      } catch (e) {
+        return { product: "Link Checker - Status, Redirect Chain & Response Headers", fetchedAt: nowIso(),
+          source: "Direct HTTP probe from the Worker at request time", url: u.href, ok: false, reachable: false,
+          error: e.message, redirectChain: chain, totalTimeMs: Date.now() - started };
+      }
+      const location = r.headers.get("location");
+      chain.push({ url: current, status: r.status, responseTimeMs: Date.now() - hopStart, location: location || null });
+      try { if (r.body) await r.body.cancel(); } catch {}
+      if ([301, 302, 303, 307, 308].includes(r.status) && location) {
+        let next;
+        try { next = new URL(location, current); } catch { break; }
+        if (!/^https?:$/.test(next.protocol) || isPrivateHost(next.hostname)) { final = { blockedRedirect: next.href }; break; }
+        current = next.href;
+        continue;
+      }
+      final = { url: current, status: r.status, ok: r.status >= 200 && r.status < 400,
+        contentType: r.headers.get("content-type") || null, contentLength: r.headers.get("content-length") || null,
+        server: r.headers.get("server") || null, cacheControl: r.headers.get("cache-control") || null,
+        lastModified: r.headers.get("last-modified") || null, etag: r.headers.get("etag") || null };
+      break;
+    }
+    return { product: "Link Checker - Status, Redirect Chain & Response Headers", fetchedAt: nowIso(),
+      source: "Direct HTTP probe from the Worker at request time (HEAD, GET fallback, redirects followed manually up to 5 hops)",
+      url: u.href, ok: !!(final && final.ok), reachable: true, redirects: Math.max(0, chain.length - 1),
+      redirectChain: chain, final, totalTimeMs: Date.now() - started };
+  });
+}
+
+// 25. Knowledge search: Wikipedia + Hacker News — $0.005, cache 15 min.
+async function knowledgeSearchProduct(p = {}) {
+  const q = String(p.q || p.query || "").trim();
+  if (q.length < 2 || q.length > 200) throw badRequest("missing or invalid ?q= (expected a search query of 2-200 characters)");
+  const limit = p.limit === undefined ? 10 : Number(p.limit);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 20) throw badRequest("invalid ?limit= (expected integer 1-20, default 10)");
+  return cachedProduct(`ksearch:${q.toLowerCase()}:${limit}`, 900000, async () => {
+    const warnings = [];
+    const wikiP = fetchJsonUpstream(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&format=json&srlimit=${limit}`, { timeoutMs: 12000 })
+      .then((j) => ((j.query && j.query.search) || []).map((s) => ({
+        title: s.title, url: `https://en.wikipedia.org/wiki/${encodeURIComponent(s.title.replace(/ /g, "_"))}`,
+        snippet: dec(String(s.snippet || "").replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim().slice(0, 300),
+        wordCount: s.wordcount ?? null, lastEdited: s.timestamp || null })))
+      .catch((e) => { warnings.push(`Wikipedia search failed: ${e.message}`); return []; });
+    const hnP = fetchJsonUpstream(`https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(q)}&tags=story&hitsPerPage=${limit}`, { timeoutMs: 12000 })
+      .then((j) => (j.hits || []).filter((h) => h.title).map((h) => ({
+        title: h.title, url: h.url || `https://news.ycombinator.com/item?id=${h.objectID}`,
+        discussionUrl: `https://news.ycombinator.com/item?id=${h.objectID}`,
+        points: h.points ?? null, comments: h.num_comments ?? null, author: h.author || null, publishedAt: h.created_at || null })))
+      .catch((e) => { warnings.push(`Hacker News search failed: ${e.message}`); return []; });
+    const [wikipedia, hackerNews] = await Promise.all([wikiP, hnP]);
+    if (!wikipedia.length && !hackerNews.length) throw new Error(`both search sources failed or returned nothing (${warnings.join("; ") || "no results"})`);
+    return { product: "Knowledge Search - Wikipedia Articles & Hacker News Stories", fetchedAt: nowIso(),
+      source: "Wikipedia API search (en.wikipedia.org) + Hacker News Algolia search (hn.algolia.com), fetched live at request time",
+      query: q, wikipedia, hackerNews, warnings,
+      note: "Encyclopedia + tech-community search, not a general web search engine; pair with /v1/extract to read any result URL as markdown." };
+  });
+}
+
+// Catalog driving routes + discovery + openapi for the 12 + 13 new services.
 // Prices are exact atomic USDC (6 decimals) on Base, fleet payTo.
 const NEW_SERVICE_CATALOG = [
   { path: "/v1/weather", operationId: "weatherForecast", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
@@ -1610,6 +2035,84 @@ const NEW_SERVICE_CATALOG = [
     params: [{ name: "url", required: true, type: "string", description: "Public http(s) page URL" }],
     outputExample: { title: "Example Domain", description: "Example description", openGraph: { image: "https://example.com/og.png" }, faviconUrl: "https://example.com/favicon.ico" },
     produce: (p) => urlMetadataProduct(p) },
+  { path: "/v1/geoip", operationId: "geoipLookup", priceAtomic: "5000", priceUsd: "0.005000", tag: "Data",
+    summary: "GeoIP lookup API: country, continent, coordinates, timezone, ASN and organization for any IPv4/IPv6 address (geojs.io)",
+    description: "IP geolocation / GeoIP lookup API for AI agents: resolve any IPv4 or IPv6 address to country, country code, continent, latitude/longitude, timezone, ASN and ISP/organization name, with private-range detection, from the free geojs.io API. Keywords: geoip, ip lookup, ip geolocation, ip location, asn lookup, isp, osint, fraud screening.",
+    params: [{ name: "ip", required: true, type: "string", description: "IPv4 or IPv6 address (e.g. 8.8.8.8)" }],
+    outputExample: { ip: "8.8.8.8", country: "United States", countryCode: "US", timezone: "America/Chicago", asn: 15169, organization: "Google LLC" },
+    produce: (p) => geoipProduct(p) },
+  { path: "/v1/fx-rates", operationId: "fxRates", priceAtomic: "2000", priceUsd: "0.002000", tag: "Finance",
+    summary: "Fiat exchange rates & currency converter: ECB daily reference rates for USD, EUR, GBP, JPY and 160+ currencies with amount conversion",
+    description: "Currency exchange rate API / forex converter: daily reference rates between fiat currencies (USD, EUR, GBP, JPY, CHF, CNY, AED, SAR and 160+ more) with instant amount conversion, from Frankfurter (European Central Bank fixings) with ExchangeRate-API fallback. Keywords: exchange rate, currency converter, forex, fx rates, usd to eur, money conversion.",
+    params: [{ name: "base", required: false, type: "string", description: "Base currency code (default USD)" }, { name: "symbols", required: false, type: "string", description: "Comma-separated target currencies, max 30 (default EUR,GBP,JPY,CHF,CAD,AUD,CNY)" }, { name: "amount", required: false, type: "number", description: "Amount to convert (default 1)" }],
+    outputExample: { base: "USD", amount: 100, rates: [{ currency: "EUR", rate: 0.92421, converted: 92.421 }] },
+    produce: (p) => fxRatesProduct(p) },
+  { path: "/v1/metals-price", operationId: "metalsPrice", priceAtomic: "5000", priceUsd: "0.005000", tag: "Finance",
+    summary: "Precious metals spot prices: gold (XAU), silver (XAG), platinum (XPT) and palladium (XPD) in USD per troy ounce, gram and kilogram",
+    description: "Gold price API / precious metals spot oracle: live USD spot prices for gold (XAU), silver (XAG), platinum (XPT) and palladium (XPD) per troy ounce with per-gram and per-kilogram conversions, from gold-api.com. Keywords: gold price, silver price, xauusd, precious metals, platinum, palladium, commodity prices.",
+    params: [{ name: "symbols", required: false, type: "string", description: "Comma-separated subset of XAU,XAG,XPT,XPD (default all four)" }],
+    outputExample: { metals: [{ symbol: "XAU", name: "Gold", priceUsdPerTroyOunce: 3731.42, priceUsdPerGram: 119.97 }] },
+    produce: (p) => metalsProduct(p) },
+  { path: "/v1/stock-quote", operationId: "stockQuote", priceAtomic: "5000", priceUsd: "0.005000", tag: "Finance",
+    summary: "Stock, index & ETF quotes: live price, change, day range, volume, 52-week range and daily closes for AAPL, MSFT, ^GSPC and more (Yahoo Finance)",
+    description: "Stock market quote API: current price, previous close, change and percent change, day high/low, volume, 52-week high/low and daily close series (5d-1y) for up to 10 tickers per call - stocks, ETFs and indices such as AAPL, MSFT, SPY, ^GSPC, ^IXIC - from Yahoo Finance. Keywords: stock price, stock quote, share price, market data, sp500, nasdaq, ticker lookup, equities.",
+    params: [{ name: "symbols", required: false, type: "string", description: "Comma-separated tickers, max 10 (default AAPL,MSFT,^GSPC)" }, { name: "range", required: false, type: "string", description: "Daily closes range: 5d, 1mo (default), 3mo, 6mo, 1y" }],
+    outputExample: { quotes: [{ symbol: "AAPL", name: "Apple Inc.", price: 338.65, changePct: -0.81, closes: [{ date: "2026-12-11", close: 340.1 }] }] },
+    produce: (p) => stockQuoteProduct(p) },
+  { path: "/v1/defi-tvl", operationId: "defiTvl", priceAtomic: "5000", priceUsd: "0.005000", tag: "Finance",
+    summary: "DeFi TVL API: total value locked for any protocol by slug (aave-v3, uniswap, lido) or the top-25 chains ranked by TVL (DeFiLlama)",
+    description: "DeFi total value locked (TVL) API: current TVL in USD for any DeFiLlama protocol slug (aave-v3, uniswap, lido, makerdao and thousands more), or with no parameter the top-25 blockchains ranked by TVL with the market total, from DeFiLlama. Keywords: defi tvl, total value locked, protocol tvl, chain tvl, defillama, aave tvl, uniswap tvl.",
+    params: [{ name: "protocol", required: false, type: "string", description: "DeFiLlama protocol slug (e.g. aave-v3); omit for top chains by TVL" }],
+    outputExample: { protocol: "aave-v3", tvlUsd: 12664052099 },
+    produce: (p) => defiTvlProduct(p) },
+  { path: "/v1/nft-floor", operationId: "nftFloor", priceAtomic: "10000", priceUsd: "0.010000", tag: "Finance",
+    summary: "NFT floor price API: lowest listing, total volume, sales and owners for any OpenSea collection by slug (boredapeyachtclub, azuki, pudgypenguins)",
+    description: "NFT floor price API: current floor price, all-time volume, total sales, owner count and 1d/7d/30d volume and sales intervals for any OpenSea collection slug (Bored Ape Yacht Club, Azuki, Pudgy Penguins and more). Keywords: nft floor price, opensea, nft collection stats, floor tracker, nft volume, blue chip nft.",
+    params: [{ name: "slug", required: false, type: "string", description: "OpenSea collection slug (default boredapeyachtclub)" }],
+    outputExample: { collection: "boredapeyachtclub", floorPrice: 5.96, floorPriceSymbol: "ETH", owners: 5712 },
+    produce: (p) => nftFloorProduct(p) },
+  { path: "/v1/time", operationId: "worldTime", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
+    summary: "World time & timezone converter: current time or any timestamp converted across up to 10 IANA timezones with UTC offsets and DST",
+    description: "World clock / timezone conversion API (utility micro-call): convert the current time or any ISO/unix timestamp across up to 10 IANA timezones (Europe/Berlin, America/New_York, Asia/Dubai...) returning local time, weekday, UTC offset with DST applied, plus unix seconds/milliseconds. Computed in-Worker from the IANA database, no upstream. Keywords: world time, timezone converter, current time, unix timestamp, utc offset, time zone, clock api.",
+    params: [{ name: "tz", required: false, type: "string", description: "Comma-separated IANA timezones, max 10 (default UTC)" }, { name: "at", required: false, type: "string", description: "Instant to convert: ISO 8601 or unix seconds/ms (default now)" }],
+    outputExample: { utc: "2026-12-13T06:00:00.000Z", unixSeconds: 1797132000, zones: [{ timezone: "Europe/Berlin", localTime: "2026-12-13 07:00:00", utcOffset: "UTC+01:00" }] },
+    produce: (p) => timeProduct(p) },
+  { path: "/v1/qr-code", operationId: "qrCode", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
+    summary: "QR code generator API: encode any text or URL (up to 1000 chars) as a standalone SVG QR code with size and error-correction options",
+    description: "QR code generator API for agents: turn any text, URL or payment string (up to 1000 characters) into a complete standalone SVG QR code, with pixel size (50-1000) and error-correction level (L/M/Q/H) options, via the free goQR.me API. Keywords: qr code generator, qr svg, encode url, barcode, qr api.",
+    params: [{ name: "data", required: true, type: "string", description: "Text or URL to encode (max 1000 chars)" }, { name: "size", required: false, type: "number", description: "SVG size in pixels 50-1000 (default 300)" }, { name: "ecc", required: false, type: "string", description: "Error correction: L, M (default), Q, H" }],
+    outputExample: { data: "https://example.com", size: 300, format: "svg", svg: "<svg ...>...</svg>" },
+    produce: (p) => qrCodeProduct(p) },
+  { path: "/v1/geocode", operationId: "geocode", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
+    summary: "Geocoding API: place/city name to latitude, longitude, country, timezone and population (Open-Meteo/GeoNames) - pairs with weather & air quality",
+    description: "Geocoding API: resolve any city or place name to ranked matches with latitude, longitude, country, region, IANA timezone, population and elevation from Open-Meteo (GeoNames data) - the missing first step before weather, air-quality or sunrise lookups by coordinates. Keywords: geocoding, city coordinates, place lookup, latitude longitude, location search, timezone by city.",
+    params: [{ name: "name", required: true, type: "string", description: "Place name (e.g. Berlin, Dubai, New York)" }, { name: "count", required: false, type: "number", description: "Results 1-20 (default 5)" }],
+    outputExample: { query: "Berlin", results: [{ name: "Berlin", latitude: 52.52437, longitude: 13.41053, country: "Germany", timezone: "Europe/Berlin" }] },
+    produce: (p) => geocodeProduct(p) },
+  { path: "/v1/air-quality", operationId: "airQuality", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
+    summary: "Air quality API: US & European AQI with health band, PM2.5, PM10, ozone, NO2, SO2, CO, dust and UV index by coordinates (Open-Meteo/CAMS)",
+    description: "Air quality index (AQI) API: current US AQI with health band (Good to Hazardous), European AQI, PM2.5 and PM10 particulates, ozone, nitrogen dioxide, sulphur dioxide, carbon monoxide, dust and UV index for any latitude/longitude, from Open-Meteo (CAMS atmospheric model). Keywords: air quality, aqi, pm2.5, pollution, uv index, ozone, environmental data.",
+    params: [{ name: "lat", required: true, type: "number", description: "Latitude -90..90 (e.g. 52.52)" }, { name: "lon", required: true, type: "number", description: "Longitude -180..180 (e.g. 13.41)" }],
+    outputExample: { current: { usAqi: 33, usAqiBand: "Good", pm25UgM3: 7.1, pm10UgM3: 8.2 } },
+    produce: (p) => airQualityProduct(p) },
+  { path: "/v1/rss-digest", operationId: "rssDigest", priceAtomic: "5000", priceUsd: "0.005000", tag: "Data",
+    summary: "RSS/Atom feed digest API: fetch any feed URL and return clean JSON items (title, link, published time, summary, categories)",
+    description: "RSS feed parser / digest API: fetch any public RSS 2.0 or Atom feed URL and return normalized JSON items - title, link, published timestamp, summary and categories - sorted newest first, for agent news monitoring and content pipelines. Keywords: rss parser, rss digest, atom feed, feed reader, news monitoring, headlines api.",
+    params: [{ name: "url", required: true, type: "string", description: "Public RSS/Atom feed URL" }, { name: "limit", required: false, type: "number", description: "Items to return, 1-50 (default 10)" }],
+    outputExample: { feed: { title: "Example Feed" }, items: [{ title: "Latest post", link: "https://example.com/post", publishedAt: "2026-12-13T06:00:00.000Z" }] },
+    produce: (p) => rssDigestProduct(p) },
+  { path: "/v1/link-check", operationId: "linkCheck", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
+    summary: "Link checker API: HTTP status, full redirect chain, final URL, content type/length, server and response time for any public URL",
+    description: "Link checker / URL health API: probe any public URL and report reachability, HTTP status, every redirect hop with its status and timing, final URL, content type and length, server, cache-control, last-modified and etag headers, and total response time. Keywords: link checker, url status, redirect checker, http status, broken link, uptime check, website health.",
+    params: [{ name: "url", required: true, type: "string", description: "Public http(s) URL to check" }],
+    outputExample: { url: "https://example.com", ok: true, redirects: 0, final: { status: 200, contentType: "text/html" }, totalTimeMs: 120 },
+    produce: (p) => linkCheckProduct(p) },
+  { path: "/v1/knowledge-search", operationId: "knowledgeSearch", priceAtomic: "5000", priceUsd: "0.005000", tag: "Data",
+    summary: "Knowledge search API: Wikipedia articles plus Hacker News stories for any query, with snippets, points and discussion links",
+    description: "Knowledge search API for research agents: one query returns ranked Wikipedia articles (title, URL, snippet, word count, last edited) plus Hacker News stories (title, URL, points, comment count, discussion link) - encyclopedia facts and tech-community signal in a single call, ready to feed into /v1/extract. Keywords: search api, wikipedia search, hacker news search, research, knowledge lookup, facts, tech news search.",
+    params: [{ name: "q", required: true, type: "string", description: "Search query (2-200 characters)" }, { name: "limit", required: false, type: "number", description: "Results per source, 1-20 (default 10)" }],
+    outputExample: { query: "bitcoin", wikipedia: [{ title: "Bitcoin", url: "https://en.wikipedia.org/wiki/Bitcoin" }], hackerNews: [{ title: "Bitcoin discussion", points: 120 }] },
+    produce: (p) => knowledgeSearchProduct(p) },
 ];
 
 async function inputParams(request, url) {

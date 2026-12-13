@@ -1332,11 +1332,14 @@ async function tokenInfoProduct(p = {}) {
   if (chain === "solana" ? !sol : !evm) throw badRequest(chain === "solana" ? "missing or invalid ?address= (expected a Solana mint address)" : "missing or invalid ?address= (expected a 0x-prefixed 20-byte contract address)");
   return cachedProduct(`token:${chain}:${address.toLowerCase()}`, 60000, async () => {
     let j;
-    try { j = await fetchJsonUpstream(`https://api.dexscreener.com/latest/dex/tokens/${encodeURIComponent(address)}`); }
-    catch (e) {
-      if (!/HTTP 429/.test(e.message)) throw e;
-      await new Promise((r) => setTimeout(r, 900));
-      j = await fetchJsonUpstream(`https://api.dexscreener.com/latest/dex/tokens/${encodeURIComponent(address)}`);
+    // DexScreener rate-limits shared Cloudflare egress in bursts (observed
+    // HTTP 429 live 2026-12-13); retry with backoff before giving up.
+    for (let attempt = 0; ; attempt++) {
+      try { j = await fetchJsonUpstream(`https://api.dexscreener.com/latest/dex/tokens/${encodeURIComponent(address)}`); break; }
+      catch (e) {
+        if (!/HTTP 429/.test(e.message) || attempt >= 2) throw e;
+        await new Promise((r) => setTimeout(r, 900 * (attempt + 1)));
+      }
     }
     const all = Array.isArray(j.pairs) ? j.pairs : [];
     const pairs = all.filter((x) => x.chainId === chain).sort((a, b) => ((b.liquidity && b.liquidity.usd) || 0) - ((a.liquidity && a.liquidity.usd) || 0));

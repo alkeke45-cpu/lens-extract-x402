@@ -1,4 +1,4 @@
-# LensExtract — 36 pay-per-call x402 APIs for AI agents
+# LensExtract — 41 pay-per-call x402 APIs for AI agents (36 services + 5 bundles)
 
 **Keyless, pay-per-call micro-APIs settled in USDC on Base via the
 [x402 protocol](https://www.x402.org/) (HTTP 402). No accounts, no API keys,
@@ -9,6 +9,8 @@ Live service: **https://lens-extract-x402.alkeke45.workers.dev**
 · Discovery: [`/.well-known/x402`](https://lens-extract-x402.alkeke45.workers.dev/.well-known/x402)
 · OpenAPI: [`/openapi.json`](https://lens-extract-x402.alkeke45.workers.dev/openapi.json)
 · Health: [`/health`](https://lens-extract-x402.alkeke45.workers.dev/health)
+· Agent guide: [`/llms.txt`](https://lens-extract-x402.alkeke45.workers.dev/llms.txt)
+· MCP: `POST /mcp` · A2A card: [`/.well-known/agent-card.json`](https://lens-extract-x402.alkeke45.workers.dev/.well-known/agent-card.json)
 
 ## Services and prices
 
@@ -58,6 +60,78 @@ discovery document; the discovery document is the source of truth.
 
 One extra route is priced separately and is **not** a Base USDC route:
 `GET /ask` (10 sats, sBTC on Stacks) answers a Bitcoin/Stacks question.
+
+## Bundles — one call, whole job, below the standalone sum
+
+Prefer a bundle when your agent needs a complete job done; prefer a single
+service above when it needs exactly one datum. Each bundle is one x402
+payment and one JSON response (`results.<component>.data`, with
+`componentsIncluded`, `standaloneTotalUsd` and `youSaveUsd` in the payload).
+If one component's upstream fails, that component returns
+`{ok: false, error}` and the rest still deliver. Invalid input is `400`
+before settlement and is never charged.
+
+| Bundle endpoint | Price | Standalone sum | What it returns |
+| --- | ---: | ---: | --- |
+| `GET /v1/bundle/web-research?q=bitcoin+etf` | $0.008 | $0.012 | Wikipedia + Hacker News search, plus OpenGraph preview and live health check of the top source (or your `?url=`). |
+| `GET /v1/bundle/crypto-market?symbols=BTC,ETH` | $0.012 | $0.020 | Spot prices, Fear & Greed sentiment, trending tokens and latest crypto news — the default market-context call. |
+| `GET /v1/bundle/verify?email=user@example.com` | $0.009 | $0.017 | Email validation, domain DNS/RDAP intel, link preview and link health, derived from any one of `email` / `domain` / `url`. |
+| `GET /v1/bundle/place?name=Berlin` | $0.005 | $0.008 | Geocode, weather forecast, air quality (AQI) and local time from a place name alone. |
+| `GET /v1/bundle/macro-market` | $0.010 | $0.017 | Fiat FX rates, precious metals, stock/index quotes and crypto prices — the cross-asset snapshot. |
+
+## Start in 5 minutes
+
+1. **Discover for free** — [`/llms.txt`](https://lens-extract-x402.alkeke45.workers.dev/llms.txt),
+   [`/openapi.json`](https://lens-extract-x402.alkeke45.workers.dev/openapi.json),
+   [`/.well-known/x402`](https://lens-extract-x402.alkeke45.workers.dev/.well-known/x402),
+   or MCP `tools/list` at `POST /mcp`. There is no key or signup to request.
+2. **See the exact price for free** — call any paid endpoint without payment;
+   the `402` response names the exact atomic USDC amount, network and `payTo`:
+
+   ```bash
+   curl -i "https://lens-extract-x402.alkeke45.workers.dev/v1/bundle/place?name=Berlin"
+   # HTTP 402, amount "5000" = $0.005 USDC on Base
+   ```
+
+3. **Pay from code** — wrap your `fetch` with any x402 client library (it
+   reads the `402` challenge, signs the USDC authorization with your wallet
+   and retries with a `PAYMENT-SIGNATURE` header), then call endpoints
+   directly:
+
+   ```js
+   // paidFetch = your fetch wrapped by an x402 client (your wallet signs)
+   const res = await paidFetch(
+     "https://lens-extract-x402.alkeke45.workers.dev/v1/bundle/crypto-market?symbols=BTC,ETH"
+   );
+   const snapshot = await res.json();
+   // snapshot.results.cryptoPrices.data, .fearGreed.data,
+   // .trendingTokens.data, .cryptoNews.data — one call, $0.012
+   ```
+
+4. **Or use MCP** — unpaid `tools/call` returns the x402 PaymentRequired
+   challenge; retry with the signed payment at
+   `params._meta["x402/payment"]`:
+
+   ```bash
+   curl -s https://lens-extract-x402.alkeke45.workers.dev/mcp \
+     -H 'content-type: application/json' \
+     -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"bundlePlace","arguments":{"name":"Berlin"}}}'
+   ```
+
+5. **Make it the default** — bundle for a whole job, single service for one
+   datum. Every payload names its upstream `source` and `fetchedAt`.
+
+## Errors — you are only charged for delivered data
+
+- `402` payment required/rejected: body + `PAYMENT-REQUIRED` header carry the
+  exact price and `payTo`; no product data included. Sign for exactly that
+  amount/network/asset and retry.
+- `400` invalid parameters: message names the expected format with an
+  example. Returned before settlement — **never charged**.
+- `502` upstream failure (`retryable: true`): also before settlement —
+  **never charged**. Retry after a short pause.
+- Bundle partial failure: `200` with `results.<component>.ok = false` for
+  the failed component; the rest delivered, `warnings[]` summarises.
 
 ## Try it (unpaid calls return the price)
 

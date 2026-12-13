@@ -1300,7 +1300,6 @@ async function tokenInfoProduct(p = {}) {
       priceUsd: x.priceUsd != null ? Number(x.priceUsd) : null, priceNative: x.priceNative != null ? Number(x.priceNative) : null,
       liquidityUsd: x.liquidity ? x.liquidity.usd ?? null : null, fdvUsd: x.fdv ?? null, marketCapUsd: x.marketCap ?? null,
       volumeUsd: x.volume || null, priceChangePct: x.priceChange || null, txns: x.txns || null,
-      pairCreatedAt: x.pairCreatedAt ? new Date(x.pairCreatedAt).toISOString() : null,
       info: x.info ? { imageUrl: x.info.imageUrl || null, websites: x.info.websites || [], socials: x.info.socials || [] } : null });
     if (!pairs.length) return { product: "Token Info - Price, Liquidity & DEX Pairs by Contract", fetchedAt: nowIso(), source: "DexScreener public API (api.dexscreener.com), fetched live at request time",
       found: false, chain, address, pairsOnOtherChains: [...new Set(all.map((x) => x.chainId))],

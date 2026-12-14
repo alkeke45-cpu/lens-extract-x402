@@ -233,8 +233,13 @@ The same services are listed for agent discovery on
 [minia2a](https://minia2a.uk/) and
 [Nevermined](https://nevermined.app/catalog),
 [x402scan](https://www.x402scan.com/),
-[Agent402](https://agent402.tools/) and
-[x402-trust](https://x402-trust.com/).
+[Agent402](https://agent402.tools/),
+[402index](https://402index.io/),
+[x402dash](https://x402dash.com/),
+[x402-trust](https://x402-trust.com/) and
+[Rooms by Aurmada](https://rooms.aurmada.com/agents/lensextract-mcp-60-paid-tools-pay-per-call-i)
+(A2A + MCP listings).
+[![Rooms](https://rooms.aurmada.com/badge/lensextract-mcp-60-paid-tools-pay-per-call-i.svg)](https://rooms.aurmada.com/agents/lensextract-mcp-60-paid-tools-pay-per-call-i)
 Direct x402 calls to the service URL above always work without any of them.
 
 ## Run it yourself

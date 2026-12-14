@@ -70,7 +70,7 @@ function bazaarExtension() {
 function openApiDoc(origin) {
   const doc = {
     openapi: "3.1.0",
-    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, sentiment scoring, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
+    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, sentiment scoring, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
     servers: [{ url: origin }],
     paths: { "/v1/extract": { post: {
       operationId: "extract", summary: "Extract - Clean markdown/text extraction from a web page URL", tags: ["Data"],
@@ -513,6 +513,9 @@ const AGRENTING_DATA_SERVICES = {
   "x402-discover": { label: "x402 Service Discovery", needs: "query", produce: (p) => x402DiscoverProduct(p) },
   "llm-chat": { label: "LLM Chat", needs: "prompt", produce: (p, ctx) => llmChatProduct(p, ctx) },
   "image-generate": { label: "Image Generation", needs: "prompt", produce: (p, ctx) => imageGenerateProduct(p, ctx) },
+  "translate": { label: "Translation", needs: "text", produce: (p, ctx) => translateProduct(p, ctx) },
+  "ocr": { label: "OCR Image to Text", needs: "url", produce: (p, ctx) => ocrProduct(p, ctx) },
+  "transcribe": { label: "Audio Transcription", needs: "url", produce: (p, ctx) => transcribeProduct(p, ctx) },
   "sentiment": { label: "Sentiment Analysis", needs: "text", produce: (p) => sentimentProduct(p) },
   "screenshot": { label: "Website Screenshot", needs: "url", produce: (p) => screenshotProduct(p) },
   "polymarket-odds": { label: "Polymarket Odds", needs: null, produce: (p) => polymarketProduct(p) },
@@ -2496,6 +2499,119 @@ async function imageGenerateProduct(p = {}, ctx = {}) {
   return { ...value, cache: { hit: false, ttlSeconds: 0 } };
 }
 
+// AI pack 2026-12-14 (measured Bazaar demand: transcribe/ocr/translate):
+// translate $0.005, ocr $0.01, transcribe $0.02 — all Workers AI, own binding.
+const M2M_LANG_CODES = { en: "english", es: "spanish", fr: "french", de: "german", it: "italian", pt: "portuguese", nl: "dutch", ru: "russian", uk: "ukrainian", pl: "polish", cs: "czech", sk: "slovak", hu: "hungarian", ro: "romanian", bg: "bulgarian", hr: "croatian", sr: "serbian", sl: "slovenian", el: "greek", tr: "turkish", ar: "arabic", he: "hebrew", fa: "persian", ur: "urdu", hi: "hindi", bn: "bengali", ta: "tamil", te: "telugu", mr: "marathi", pa: "punjabi", gu: "gujarati", kn: "kannada", ml: "malayalam", zh: "chinese", ja: "japanese", ko: "korean", vi: "vietnamese", th: "thai", id: "indonesian", ms: "malay", tl: "tagalog", sw: "swahili", am: "amharic", ha: "hausa", yo: "yoruba", ig: "igbo", fi: "finnish", sv: "swedish", da: "danish", no: "norwegian", nb: "norwegian", is: "icelandic", et: "estonian", lv: "latvian", lt: "lithuanian", ga: "irish", cy: "welsh", ca: "catalan", eu: "basque", gl: "galician", sq: "albanian", mk: "macedonian", bs: "bosnian", ka: "georgian", hy: "armenian", az: "azerbaijani", kk: "kazakh", uz: "uzbek", mn: "mongolian", ne: "nepali", si: "sinhala", km: "khmer", lo: "lao", my: "burmese", ps: "pashto", ku: "kurdish", af: "afrikaans", zu: "zulu", xh: "xhosa", so: "somali" };
+function m2mLang(raw, field) {
+  const v = String(raw || "").trim().toLowerCase();
+  if (!v || !/^[a-z][a-z \-]{1,30}$/.test(v)) throw badRequest(`missing or invalid ?${field}= (expected a language name like spanish or ISO code like es)`);
+  return M2M_LANG_CODES[v] || v;
+}
+async function translateProduct(p = {}, ctx = {}) {
+  const text = String(p.text || p.q || "").trim();
+  if (!text || text.length > 2000) throw badRequest("missing or invalid ?text= (expected 1-2000 characters to translate)");
+  const targetLang = m2mLang(p.target_lang || p.targetLang || p.to, "target_lang");
+  const sourceLang = (p.source_lang || p.sourceLang || p.from) ? m2mLang(p.source_lang || p.sourceLang || p.from, "source_lang") : "english";
+  if (targetLang === sourceLang) throw badRequest("invalid ?target_lang= (target language must differ from source language; pass ?source_lang= if the text is not English)");
+  const env = ctx.env || {};
+  if (!env.AI) throw new Error("Workers AI binding unavailable on this deployment");
+  const model = "@cf/meta/m2m100-1.2b";
+  return cachedProduct(`translate:${sourceLang}:${targetLang}:${text}`, 86400000, async () => {
+    const r = await env.AI.run(model, { text, source_lang: sourceLang, target_lang: targetLang });
+    const translated = r && typeof r.translated_text === "string" ? r.translated_text.trim() : "";
+    if (!translated) throw new Error("Workers AI translation model returned no text");
+    return { product: "Translation - Many-to-Many Multilingual (M2M100)", fetchedAt: nowIso(),
+      source: `Cloudflare Workers AI (${model}) on this service's own account binding, generated at request time`,
+      model, text, translatedText: translated, sourceLang, targetLang,
+      note: "100+ languages; pass language names (spanish) or ISO codes (es). source_lang defaults to english - set it when the input text is not English." };
+  });
+}
+function bytesToBase64(bytes) {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  return btoa(bin);
+}
+async function fetchPublicBytes(rawUrl, maxBytes, kindLabel) {
+  let u;
+  try { u = new URL(String(rawUrl || "").trim()); } catch { throw badRequest(`missing or invalid ?url= (expected a public http(s) ${kindLabel} URL)`); }
+  if (!/^https?:$/.test(u.protocol)) throw badRequest("invalid ?url= (only http and https URLs are supported)");
+  if (isPrivateHost(u.hostname)) throw badRequest("invalid ?url= (private/local hosts are not fetched)");
+  const r = await fetch(u.href, { redirect: "follow", signal: AbortSignal.timeout(30000), headers: { "user-agent": "LensExtract/1.0 (+x402 service)" } });
+  if (!r.ok) throw new Error(`target URL returned HTTP ${r.status}`);
+  const contentType = (r.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  const declared = Number(r.headers.get("content-length") || 0);
+  if (declared > maxBytes) throw badRequest(`invalid ?url= (${kindLabel} file is ${declared} bytes, limit is ${maxBytes} bytes)`);
+  const chunks = []; let total = 0;
+  if (r.body && r.body.getReader) {
+    const reader = r.body.getReader();
+    for (;;) { const { done, value } = await reader.read(); if (done) break; total += value.length;
+      if (total > maxBytes) { try { await reader.cancel(); } catch {} throw badRequest(`invalid ?url= (${kindLabel} file exceeds the ${maxBytes}-byte limit)`); }
+      chunks.push(value); }
+  } else { const buf = new Uint8Array(await r.arrayBuffer()); total = buf.length;
+    if (total > maxBytes) throw badRequest(`invalid ?url= (${kindLabel} file exceeds the ${maxBytes}-byte limit)`); chunks.push(buf); }
+  const bytes = new Uint8Array(total); let off = 0;
+  for (const c of chunks) { bytes.set(c, off); off += c.length; }
+  if (!total) throw badRequest(`invalid ?url= (${kindLabel} file is empty)`);
+  return { url: u.href, finalUrl: r.url || u.href, contentType, bytes };
+}
+const OCR_PROMPT = "Transcribe all text visible in this image exactly as written, preserving line breaks and reading order. Output only the transcribed text, with no commentary. If the image contains no text, output nothing.";
+async function ocrProduct(p = {}, ctx = {}) {
+  const raw = String(p.url || "").trim();
+  if (!raw) throw badRequest("missing or invalid ?url= (expected a public http(s) image URL, max 5MB)");
+  const env = ctx.env || {};
+  if (!env.AI) throw new Error("Workers AI binding unavailable on this deployment");
+  return cachedProduct(`ocr:${raw}`, 86400000, async () => {
+    const img = await fetchPublicBytes(raw, 5242880, "image");
+    if (img.contentType && !img.contentType.startsWith("image/")) throw badRequest(`invalid ?url= (expected an image, target served content-type ${img.contentType})`);
+    const mime = img.contentType || "image/png";
+    let model = "@cf/moondream/moondream3.1-9B-A2B", text = "";
+    try {
+      const r = await env.AI.run(model, { task: "query", image: `data:${mime};base64,${bytesToBase64(img.bytes)}`,
+        question: OCR_PROMPT, reasoning: false, temperature: 0, max_tokens: 2048 });
+      text = r && typeof r.answer === "string" ? r.answer.trim() : "";
+      if (!text) throw new Error("vision model returned no text");
+    } catch (e1) {
+      if (img.bytes.length > 3145728) throw e1;
+      model = "@cf/llava-hf/llava-1.5-7b-hf";
+      const r = await env.AI.run(model, { image: [...img.bytes], prompt: OCR_PROMPT, max_tokens: 1024 });
+      text = r && typeof r.description === "string" ? r.description.trim() : "";
+      if (!text) throw new Error("vision models returned no text for this image");
+    }
+    return { product: "OCR - Image to Text (Vision Model)", fetchedAt: nowIso(),
+      source: `Cloudflare Workers AI (${model}) on this service's own account binding; image fetched from the supplied public URL at request time`,
+      model, url: img.url, finalUrl: img.finalUrl, contentType: mime, imageBytes: img.bytes.length,
+      text, charCount: text.length, lineCount: text.split("\n").filter((l) => l.trim()).length,
+      note: "Vision-model OCR: strong on documents, screenshots, signs and handwriting; verify critical digits/IDs before relying on them. Max image size 5MB." };
+  });
+}
+async function transcribeProduct(p = {}, ctx = {}) {
+  const raw = String(p.url || "").trim();
+  if (!raw) throw badRequest("missing or invalid ?url= (expected a public http(s) audio URL, max 10MB)");
+  const language = p.language === undefined ? null : String(p.language).trim().toLowerCase();
+  if (language && !/^[a-z]{2,3}(-[a-z]{2})?$/.test(language)) throw badRequest("invalid ?language= (expected an ISO code like en, es, ar; omit for auto-detect)");
+  const task = p.task === undefined ? "transcribe" : String(p.task).trim().toLowerCase();
+  if (task !== "transcribe" && task !== "translate") throw badRequest("invalid ?task= (expected transcribe or translate-to-English)");
+  const env = ctx.env || {};
+  if (!env.AI) throw new Error("Workers AI binding unavailable on this deployment");
+  return cachedProduct(`transcribe:${task}:${language || "auto"}:${raw}`, 86400000, async () => {
+    const audio = await fetchPublicBytes(raw, 10485760, "audio");
+    if (audio.contentType && !/^(audio\/|video\/|application\/octet-stream)/.test(audio.contentType))
+      throw badRequest(`invalid ?url= (expected an audio file, target served content-type ${audio.contentType})`);
+    const model = "@cf/openai/whisper-large-v3-turbo";
+    const r = await env.AI.run(model, { audio: bytesToBase64(audio.bytes), task, ...(language ? { language } : {}) });
+    const text = r && typeof r.text === "string" ? r.text.trim() : "";
+    if (!text) throw new Error("Whisper returned no transcription (silent or unsupported audio?)");
+    return { product: "Transcription - Speech to Text (Whisper Large v3 Turbo)", fetchedAt: nowIso(),
+      source: `Cloudflare Workers AI (${model}) on this service's own account binding; audio fetched from the supplied public URL at request time`,
+      model, url: audio.url, finalUrl: audio.finalUrl, contentType: audio.contentType || null, audioBytes: audio.bytes.length,
+      task, language: language || (r.transcription_info && r.transcription_info.language) || "auto",
+      text, wordCount: typeof r.word_count === "number" ? r.word_count : text.split(/\s+/).filter(Boolean).length,
+      words: Array.isArray(r.words) ? r.words.slice(0, 2000) : null,
+      vtt: typeof r.vtt === "string" ? r.vtt.slice(0, 100000) : null,
+      note: "Supports mp3/wav/m4a/ogg/flac/webm up to 10MB. task=translate returns English. words[] carries per-word timestamps when the model provides them; vtt is a WebVTT subtitle track." };
+  });
+}
+
 // 35. Sentiment scorer (in-Worker lexicon) — $0.002, no cache.
 const SENTIMENT_POS = new Set(("good great excellent amazing awesome fantastic wonderful brilliant superb outstanding perfect love loved loving happy joy joyful glad pleased delighted thrilled excited beautiful best better win winner winning success successful profit profitable gain gains growth strong strength bullish moon rocket surge surging rally rallies breakout opportunity opportunities hope hopeful optimistic confidence confident trust trusted reliable safe secure fast faster easy simple smooth impressive recommend recommended favorite favourite enjoy enjoyed fun funny smile smiling thanks thank grateful proud celebrate celebration victory achieve achieved achievement progress improve improved improvement positive upside breakout adoption adopted launch launched partnership deal approved approval support supported backing breakthrough innovation innovative leader leading top premium quality valuable worth reward rewards bonus free gift discount save savings cheap affordable bargain deal deals").split(" "));
 const SENTIMENT_NEG = new Set(("bad terrible awful horrible worst worse hate hated hating sad unhappy angry anger furious disappointed disappointing disappointment fail failed failure failing crash crashed crashing dump dumped dumping bearish plunge plunged collapse collapsed scam fraud fraudulent rug rugpull hack hacked exploit exploited stolen theft loss losses lose losing lost decline declined drop dropped falling falls down downside risk risky danger dangerous warning warn warned alert problem problems issue issues bug bugs broken break breaking delay delayed cancel cancelled banned ban blocked freeze frozen illiquid insolvent bankrupt bankruptcy default lawsuit sued fine fined penalty penalties investigation investigated suspicious fake phish phishing spam attack attacked vulnerable vulnerability outage down downtime slow slower difficult hard complicated confusing poor weak weakness bear bears short shorts sell selling sold exit exits fear fears afraid panic panicking capitulation blood bleeding rekt liquidated liquidation margin call debt debts deficit recession inflation unemployment layoffs fired shutdown closed closing end ended dead death killed kill violence war conflict crisis emergency disaster").split(" "));
@@ -3036,7 +3152,7 @@ const NEW_SERVICE_CATALOG = [
     summary: "Status API: LensExtract service status and catalog size, or an HTTP status summary (final URL, headers, timing) for any public URL (utility micro-call)",
     description: "Status check API: with no parameters returns this service's status, version and catalog size; with ?url= it follows redirects and returns that URL's HTTP status, final URL, content type/length, server, cache headers and response time. Keywords: status api, http status checker, website status, url status, health status, uptime.",
     params: [{ name: "url", required: false, type: "string", description: "Public http(s) URL to summarize; omit for LensExtract service status" }],
-    outputExample: { ok: true, service: "lens-extract", catalogSize: 60 },
+    outputExample: { ok: true, service: "lens-extract", catalogSize: 63 },
     produce: (p) => statusProduct(p) },
   { path: "/v1/x402-discover", operationId: "x402Discover", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "x402 service discovery API: search the public HIVE402 + 402index catalogs by capability and get ranked paid endpoints with prices, price statistics and a recommendation",
@@ -3056,6 +3172,24 @@ const NEW_SERVICE_CATALOG = [
     params: [{ name: "prompt", required: true, type: "string", description: "Image description, 1-1000 characters" }, { name: "steps", required: false, type: "number", description: "Diffusion steps 1-8 (default 4)" }, { name: "seed", required: false, type: "number", description: "Optional seed 0-2147483647 for reproducible images" }],
     outputExample: { format: "jpeg", encoding: "base64", imageBase64: "/9j/4AAQSkZJRg..." },
     produce: (p, ctx) => imageGenerateProduct(p, ctx) },
+  { path: "/v1/translate", operationId: "translateText", priceAtomic: "5000", priceUsd: "0.005000", tag: "AI",
+    summary: "Translation API: translate text between 100+ languages (M2M100 many-to-many model via Cloudflare Workers AI), language names or ISO codes",
+    description: "Machine translation API for agents: translate up to 2000 characters between 100+ languages with Meta's M2M100 many-to-many model on Cloudflare Workers AI - English, Spanish, French, German, Arabic, Chinese, Japanese and more, no pivot through English. Pass target_lang as a name (spanish) or ISO code (es); source_lang defaults to english. Use for localization, multilingual support replies, content pipelines and cross-language research. Keywords: translate api, translation, machine translation, language translator, localize, english to spanish, multilingual, m2m100.",
+    params: [{ name: "text", required: true, type: "string", description: "Text to translate, 1-2000 characters" }, { name: "target_lang", required: true, type: "string", description: "Target language name or ISO code (e.g. spanish, es, arabic, ar)" }, { name: "source_lang", required: false, type: "string", description: "Source language name or ISO code (default english)" }],
+    outputExample: { text: "Hello world", translatedText: "Hola mundo", sourceLang: "english", targetLang: "spanish" },
+    produce: (p, ctx) => translateProduct(p, ctx) },
+  { path: "/v1/ocr", operationId: "ocrImage", priceAtomic: "10000", priceUsd: "0.010000", tag: "AI",
+    summary: "OCR API: extract all text from any public image URL (documents, screenshots, signs, handwriting) with a vision model via Cloudflare Workers AI",
+    description: "Optical character recognition (OCR) API for agents: pass a public image URL (png/jpeg/webp, max 5MB) and receive the full transcribed text with line breaks preserved, read by a vision-language model (Moondream 3.1, LLaVA fallback) on Cloudflare Workers AI. Built for document digitization, receipt/invoice reading, screenshot text extraction, sign/label reading and image-to-markdown pipelines. Keywords: ocr api, image to text, extract text from image, document ocr, receipt scanner, screenshot text, handwriting recognition, vision ocr.",
+    params: [{ name: "url", required: true, type: "string", description: "Public http(s) image URL (max 5MB)" }],
+    outputExample: { text: "INVOICE #1042\nTotal: $59.00", charCount: 24, lineCount: 2 },
+    produce: (p, ctx) => ocrProduct(p, ctx) },
+  { path: "/v1/transcribe", operationId: "transcribeAudio", priceAtomic: "20000", priceUsd: "0.020000", tag: "AI",
+    summary: "Transcription API: speech-to-text for any public audio URL with Whisper Large v3 Turbo (word timestamps + WebVTT subtitles, 99 languages, optional translate-to-English)",
+    description: "Audio transcription / speech-to-text API for agents: pass a public audio URL (mp3/wav/m4a/ogg/flac/webm, max 10MB) and receive the full transcript from OpenAI Whisper Large v3 Turbo on Cloudflare Workers AI, with word count, per-word timestamps and a WebVTT subtitle track. Auto-detects among 99 languages or takes an explicit language code; task=translate returns English subtitles for foreign-language audio. Use for podcast/meeting notes, voice-message processing, subtitle generation and audio search indexing. Keywords: transcribe api, speech to text, whisper api, audio transcription, subtitles, vtt, podcast transcript, voice to text, asr.",
+    params: [{ name: "url", required: true, type: "string", description: "Public http(s) audio URL (max 10MB)" }, { name: "language", required: false, type: "string", description: "ISO language code (e.g. en, es, ar); omit for auto-detect" }, { name: "task", required: false, type: "string", description: "transcribe (default) or translate (to English)" }],
+    outputExample: { text: "Welcome to the show.", wordCount: 4, language: "en", vtt: "WEBVTT\n\n00:00.000 --> 00:02.000\nWelcome to the show." },
+    produce: (p, ctx) => transcribeProduct(p, ctx) },
   { path: "/v1/sentiment", operationId: "sentimentScore", priceAtomic: "2000", priceUsd: "0.002000", tag: "AI",
     summary: "Sentiment analysis API: score any English text -1..+1 with label, confidence and matched positive/negative words (transparent lexicon scorer)",
     description: "Sentiment analysis API for headlines, reviews, social posts and market chatter: deterministic lexicon scoring with intensifier weights and negation handling returns a -1..+1 score, label (positive to negative), confidence and the exact matched words behind the score. Computed in-Worker, no upstream. Keywords: sentiment analysis, sentiment score, text classification, opinion mining, bullish bearish text, review sentiment.",
@@ -3130,7 +3264,7 @@ async function inputParams(request, url) {
 // --- MCP / A2A / llms.txt discovery (added 2026-12-13) ---
 // Dual-era MCP over Streamable HTTP at POST /mcp: legacy 2025-11-25
 // initialize handshake plus 2026-07-28 server/discover, stateless (no
-// session id). tools/list exposes all 60 paid services/bundles for free.
+// session id). tools/list exposes all 63 paid services/bundles for free.
 // tools/call follows the x402 MCP transport: without payment it returns a
 // tool result with isError:true whose structuredContent (mirrored byte-equal
 // in content[0].text) is the x402 v2 PaymentRequired challenge for the
@@ -3146,7 +3280,7 @@ async function inputParams(request, url) {
 const INDEX402_VERIFY_HASH = "fefecc6b5a5341440f9c5d3f85e2bd23058b71074718ccf8078baa6cd4224e8d";
 const MCP_PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MCP_SERVER_INFO = { name: "lens-extract-x402", title: "LensExtract x402 APIs", version: "1.0.0" };
-const MCP_INSTRUCTIONS = "LensExtract: 60 pay-per-call (53 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
+const MCP_INSTRUCTIONS = "LensExtract: 63 pay-per-call (56 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
 const b64utf8 = (s) => btoa(unescape(encodeURIComponent(s)));
 
 function handServices(env) {
@@ -3261,7 +3395,7 @@ async function processMcpMessage(msg, request, env, url) {
       return { status: 200, body: rpcResult(id, {}) };
     case "tools/call": {
       const svc = allServices(env).find((s) => s.operationId === params.name);
-      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 60 available tools.`) };
+      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 63 available tools.`) };
       const args = params.arguments && typeof params.arguments === "object" ? params.arguments : {};
       const metaPayment = params._meta && typeof params._meta === "object" ? params._meta["x402/payment"] : undefined;
       const headerPayment = request.headers.get("payment-signature") || request.headers.get("x-payment");
@@ -3329,7 +3463,7 @@ function mcpServerCard(origin) {
   return { $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
     name: "io.github.alkeke45-cpu/lens-extract-x402",
     title: "LensExtract x402 APIs",
-    description: "60 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
+    description: "63 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
     version: "1.0.0",
     websiteUrl: origin,
     repository: { url: "https://github.com/alkeke45-cpu/lens-extract-x402", source: "github" },
@@ -3345,7 +3479,7 @@ function agentCard(origin, env) {
   }));
   return {
     name: "LensExtract",
-    description: "60 pay-per-call x402 APIs for AI agents (53 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, sentiment scoring and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
+    description: "63 pay-per-call x402 APIs for AI agents (56 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, sentiment scoring and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
     supportedInterfaces: [{ url: `${origin}/a2a`, protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
     url: `${origin}/a2a`, protocolVersion: "1.0", version: "1.0.0",
     provider: { organization: "LensExtract", url: origin },
@@ -3384,7 +3518,7 @@ async function handleA2a(request, env, url) {
   const catalog = services.map((s) => ({ id: s.operationId, method: s.method, path: s.path, price: s.priceDisplay, currency: "USDC", network: "eip155:8453", paidEndpoint: svcPaidUrl(url.origin, s), summary: s.summary }));
   const reply = svc
     ? `${svc.operationId}: ${svc.summary}. Price ${svc.priceDisplay} USDC on Base (eip155:8453) per call via x402, no API key. Pay ${svc.method} ${svcPaidUrl(url.origin, svc)} (call unpaid first to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header), or use MCP tools/call at ${url.origin}/mcp and retry with params._meta["x402/payment"]. Product data is returned only after payment settles.`
-    : `LensExtract offers 60 pay-per-call x402 APIs (53 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
+    : `LensExtract offers 63 pay-per-call x402 APIs (56 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
   const taskId = crypto.randomUUID();
   const contextId = message.contextId || crypto.randomUUID();
   const agentMessage = v1
@@ -3395,14 +3529,14 @@ async function handleA2a(request, env, url) {
     id: taskId, contextId, kind: "task",
     status: { state: v1 ? "TASK_STATE_COMPLETED" : "completed", message: agentMessage, timestamp: new Date().toISOString() },
     artifacts: [{ artifactId: crypto.randomUUID(), name: "lens-extract-catalog",
-      description: "60 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
+      description: "63 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
       parts: [v1 ? { data: artifactData, mediaType: "application/json" } : { kind: "data", data: artifactData }] }],
     history: [message, agentMessage],
   }));
 }
 function llmsTxt(origin, env) {
   const lines = [
-    "# LensExtract — 60 pay-per-call x402 APIs for AI agents (53 services + 7 bundles)",
+    "# LensExtract — 63 pay-per-call x402 APIs for AI agents (56 services + 7 bundles)",
     "",
     "> Web extraction, crypto/DeFi market data, weather, geo, AI and utility APIs, plus 7 bundle endpoints that combine several services into one paid call below the sum of their standalone prices. Payment is per call in USDC on Base (eip155:8453) via the x402 protocol. No API key, no account, no subscription. Prices $0.001-$0.10 per call.",
     "",
@@ -3428,7 +3562,7 @@ function llmsTxt(origin, env) {
     "- DeFi yield/TVL questions: /v1/defi-yield-radar, /v1/defi-tvl, /v1/crypto-alpha-feed. Wallet/token checks: /v1/base-wallet-scan, /v1/token-info, /v1/token-contract-guard.",
     "- Is this token safe / worth trading: GET /v1/token-verdict?address=0x... ($0.005) for one scored verdict, or GET /v1/bundle/token-due-diligence?address=0x... ($0.015) for verdict + DEX data + contract guard + trending in one call.",
     "- Find a paid API for a job you cannot do: GET /v1/x402-discover?q=... ($0.002) searches the public x402 catalogs and recommends the best-priced endpoint.",
-    "- Generate text or an image: GET /v1/llm-chat?prompt=... ($0.002), GET /v1/image-generate?prompt=... ($0.01). Score text tone: GET /v1/sentiment?text=... ($0.002). Screenshot a page: GET /v1/screenshot?url=... ($0.002).",
+    "- Generate text or an image: GET /v1/llm-chat?prompt=... ($0.002), GET /v1/image-generate?prompt=... ($0.01). Translate text: GET /v1/translate?text=...&target_lang=es ($0.005). Read text from an image: GET /v1/ocr?url=... ($0.01). Transcribe audio: GET /v1/transcribe?url=... ($0.02). Score text tone: GET /v1/sentiment?text=... ($0.002). Screenshot a page: GET /v1/screenshot?url=... ($0.002).",
     "- Utility micro-calls ($0.001 each): /v1/uuid, /v1/random, /v1/ip, /v1/ping, /v1/status, /v1/sun-times, /v1/public-holidays, /v1/dictionary - or all the core utilities in GET /v1/bundle/utility-pack ($0.004).",
     "",
     "## Errors (you are only charged for delivered data)",
@@ -3447,7 +3581,7 @@ function llmsTxt(origin, env) {
     "## MCP (Model Context Protocol)",
     "",
     `- Endpoint: POST ${origin}/mcp (stateless Streamable HTTP; initialize 2025-11-25 and server/discover 2026-07-28 both supported)`,
-    "- `tools/list` is free and lists all 60 tools with input schemas and exact prices.",
+    "- `tools/list` is free and lists all 63 tools with input schemas and exact prices.",
     "- Unpaid `tools/call` returns an isError result whose structuredContent is the x402 PaymentRequired challenge (price + paid endpoint, no product data). Retry with the signed payment at `params._meta[\"x402/payment\"]` to execute; the receipt returns at `result._meta[\"x402/payment-response\"]`.",
     "",
     "## A2A (Agent2Agent)",
@@ -3461,7 +3595,7 @@ function llmsTxt(origin, env) {
     `- x402 discovery: ${origin}/.well-known/x402`,
     `- Health: ${origin}/health`,
     "",
-    "## Services and bundles (60)",
+    "## Services and bundles (63)",
     "",
   ];
   for (const svc of allServices(env)) {

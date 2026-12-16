@@ -1,5 +1,7 @@
 # LensExtract — 64 pay-per-call x402 APIs for AI agents (57 services + 7 bundles)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-alkeke45-cpu-lens-extract-x402-5fe9f8e9/badge.svg)](https://www.tensorblock.co/mcp/servers/github-alkeke45-cpu-lens-extract-x402-5fe9f8e9)
+
 **Keyless, pay-per-call micro-APIs settled in USDC on Base via the
 [x402 protocol](https://www.x402.org/) (HTTP 402). No accounts, no API keys,
 no subscriptions: call an endpoint, get a `402` with the exact price, retry

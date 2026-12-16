@@ -1,4 +1,4 @@
-# LensExtract — 64 pay-per-call x402 APIs for AI agents (57 services + 7 bundles)
+# LensExtract — 66 pay-per-call x402 APIs for AI agents (59 services + 7 bundles)
 
 **Keyless, pay-per-call micro-APIs settled in USDC on Base via the
 [x402 protocol](https://www.x402.org/) (HTTP 402). No accounts, no API keys,
@@ -65,6 +65,8 @@ discovery document; the discovery document is the source of truth.
 | `GET /v1/ocr` | $0.01 | OCR: extract all text from a public image URL (vision model via Cloudflare Workers AI, max 5MB). |
 | `GET /v1/transcribe` | $0.02 | Speech-to-text for a public audio URL (Whisper Large v3 Turbo via Cloudflare Workers AI, word timestamps + WebVTT, max 10MB). |
 | `GET /v1/text-to-speech` | $0.01 | Text-to-speech: up to 500 characters to MP3 base64 (MeloTTS via Cloudflare Workers AI; en/es/fr/zh/ja/ko). |
+| `GET /v1/embeddings` | $0.002 | Multilingual text embeddings (BGE-M3 via Cloudflare Workers AI, 1024 dimensions; batch up to 32 texts via POST). |
+| `GET /v1/document-to-markdown` | $0.005 | Convert PDF/DOCX/XLSX/ODS/ODT/HTML/XML/CSV (public URL or base64, max 5MB) to clean markdown (Cloudflare Workers AI). |
 | `GET /v1/sentiment` | $0.002 | Sentiment score −1..+1 with label, confidence and matched words for any English text (transparent lexicon scorer). |
 | `GET /v1/screenshot` | $0.002 | Website screenshot as base64 PNG for any public URL, width/crop options (thum.io). |
 | `GET /v1/polymarket-odds` | $0.005 | Live Polymarket prediction-market odds: outcome prices, implied probabilities, decimal odds, 24h volume and liquidity. |
@@ -196,12 +198,12 @@ Free endpoints: `GET /health`, `GET /.well-known/x402`,
 
 ## MCP, A2A and agent discovery
 
-The same 64 services and bundles are exposed as agent-native surfaces on the same host,
+The same 66 services and bundles are exposed as agent-native surfaces on the same host,
 all keyless:
 
 - **MCP server** (Model Context Protocol, stateless Streamable HTTP):
   `POST https://lens-extract-x402.alkeke45.workers.dev/mcp` — `tools/list`
-  is free and lists all 64 tools with input schemas and exact prices. An
+  is free and lists all 66 tools with input schemas and exact prices. An
   unpaid `tools/call` returns an `isError` result whose `structuredContent`
   is the x402 v2 PaymentRequired challenge (exact atomic amount, paid
   endpoint, no product data); retry with the signed payment at
@@ -216,7 +218,7 @@ all keyless:
 
 - **A2A agent** (Agent2Agent): card at
   [`/.well-known/agent-card.json`](https://lens-extract-x402.alkeke45.workers.dev/.well-known/agent-card.json)
-  (64 skills with prices), JSON-RPC at `POST /a2a`.
+  (66 skills with prices), JSON-RPC at `POST /a2a`.
 - **llms.txt**:
   [`/llms.txt`](https://lens-extract-x402.alkeke45.workers.dev/llms.txt) —
   catalog, prices and payment steps in one agent-readable file.

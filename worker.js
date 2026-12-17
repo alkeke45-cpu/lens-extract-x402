@@ -2935,7 +2935,7 @@ function humanizeSeconds(log10Seconds) {
 async function passwordStrengthProduct(p = {}) {
   const pw = p.password;
   if (typeof pw !== "string" || pw.length < 1 || pw.length > 256)
-    throw badRequest("missing or invalid password (expected a string of 1-256 characters; POST {password} preferred so it stays out of the URL)");
+    throw badRequest("missing or invalid candidate phrase (expected a string of 1-256 characters; never send a password you actually use, test candidate phrases only)");
   const classes = { lowercase: /[a-z]/.test(pw), uppercase: /[A-Z]/.test(pw), digits: /\d/.test(pw),
     symbols: /[^A-Za-z0-9\s]/.test(pw), spaces: /\s/.test(pw), nonAscii: /[^\x00-\x7F]/.test(pw) };
   let pool = (classes.lowercase ? 26 : 0) + (classes.uppercase ? 26 : 0) + (classes.digits ? 10 : 0) +
@@ -2992,11 +2992,11 @@ async function passwordStrengthProduct(p = {}) {
       human: humanizeSeconds(log10Seconds) };
   }
   return { product: "Password Strength - Entropy & Crack-Time Estimate", fetchedAt: nowIso(),
-    source: "Computed in-Worker (charset-pool entropy minus common-password, dictionary, sequence, repeat and year penalties; zxcvbn-style score bands); the password is never echoed, cached or stored",
+    source: "Computed in-Worker (charset-pool entropy minus common-password, dictionary, sequence, repeat and year penalties; zxcvbn-style score bands); the candidate phrase is never echoed, cached, logged or stored",
     length: pw.length, classes, classCount, charsetPoolSize: pool,
     entropyBits: entropy, score, scoreOutOf100: Math.min(100, Math.round(entropy)), label,
     isCommonPassword: isCommon, crackTimes, warnings, suggestions, cache: { hit: false, ttlSeconds: 0 },
-    note: "Estimate only: real strength depends on how the password was generated and how the verifier hashes it. Crack times assume half the search space on average. Prefer POST {password} so the value stays out of URLs; it is not echoed in this response, not cached and not stored. Generate a strong one with /v1/random." };
+    note: "Estimate only: real strength depends on how the phrase was generated and how the verifier hashes it. Crack times assume half the search space on average. Never send a password you actually use; test candidate phrases only. The phrase is not echoed in this response, not cached, not logged and not stored. Generate a strong candidate with /v1/random." };
 }
 
 const UNIT_TABLE = {
@@ -3643,9 +3643,9 @@ const NEW_SERVICE_CATALOG = [
     outputExample: { count: 2, keywords: [{ keyword: "machine learning models", score: 1, count: 3 }, { keyword: "training data", score: 0.72, count: 2 }] },
     produce: (p) => keywordsProduct(p) },
   { path: "/v1/password-strength", operationId: "passwordStrength", priceAtomic: "1000", priceUsd: "0.001000", tag: "Security",
-    summary: "Password strength API: entropy bits, 0-4 score, crack-time estimates and feedback for a password (never echoed, cached or stored; POST preferred)",
-    description: "Password strength checker API for signup and security agents: POST {password} (preferred, so the value stays out of URLs) and receive entropy bits, a 0-4 score with label, common-password detection, crack-time estimates for online and offline attack rates, and concrete warnings and suggestions. Computed in-Worker; the password is never echoed in the response, never cached and never stored. Pair with /v1/random to generate a strong replacement. Keywords: password strength, password checker, entropy, crack time, password score, weak password, zxcvbn.",
-    params: [{ name: "password", required: true, type: "string", description: "Password to evaluate, 1-256 characters (POST {password} preferred over query string)" }],
+    summary: "Candidate passphrase strength estimator: entropy bits, 0-4 score, crack-time estimates and feedback for a made-up test phrase (never send a password you actually use)",
+    description: "Candidate passphrase strength estimator for signup and security agents. It scores a made-up test phrase you invent for evaluation - entropy bits, a 0-4 score with label, common-password detection, crack-time estimates for online and offline attack rates, and concrete warnings and suggestions - computed in-Worker from the phrase itself. Safety: never send a password you actually use on any account; test candidate phrases only, ideally ones not yet used anywhere. The submitted phrase is never echoed in the response, never cached, never logged and never stored. Pair with /v1/random to generate a strong candidate. Keywords: password strength, passphrase strength, entropy, crack time, password score, weak password, zxcvbn.",
+    params: [{ name: "password", required: true, type: "string", description: "Candidate test phrase to evaluate, 1-256 characters. Never send a password you actually use; test candidate phrases only. The phrase is not echoed, logged, cached or stored." }],
     outputExample: { length: 16, entropyBits: 84.2, score: 4, label: "very strong", isCommonPassword: false },
     produce: (p) => passwordStrengthProduct(p) },
   { path: "/v1/unit-convert", operationId: "unitConvert", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
@@ -4021,7 +4021,7 @@ function llmsTxt(origin, env) {
     "- DeFi yield/TVL questions: /v1/defi-yield-radar, /v1/defi-tvl, /v1/crypto-alpha-feed. Wallet/token checks: /v1/base-wallet-scan, /v1/token-info, /v1/token-contract-guard.",
     "- Is this token safe / worth trading: GET /v1/token-verdict?address=0x... ($0.005) for one scored verdict, or GET /v1/bundle/token-due-diligence?address=0x... ($0.015) for verdict + DEX data + contract guard + trending in one call.",
     "- Find a paid API for a job you cannot do: GET /v1/x402-discover?q=... ($0.002) searches the public x402 catalogs and recommends the best-priced endpoint.",
-    "- Generate text or an image: GET /v1/llm-chat?prompt=... ($0.002), GET /v1/image-generate?prompt=... ($0.01). Translate text: GET /v1/translate?text=...&target_lang=es ($0.005). Read text from an image: GET /v1/ocr?url=... ($0.01). Transcribe audio: GET /v1/transcribe?url=... ($0.02). Speak text: GET /v1/text-to-speech?text=...&lang=en ($0.01, MP3 base64). Embed text for RAG/semantic search: GET /v1/embeddings?text=... ($0.002, BGE-M3 1024-dim; POST {texts:[...]} batches up to 32). Convert a document to markdown: GET /v1/document-to-markdown?url=... ($0.005, PDF/DOCX/XLSX/HTML/CSV, max 5MB; or POST {base64, filename}). Score text tone: GET /v1/sentiment?text=... ($0.002). Extract named entities: GET /v1/entities?text=... ($0.002). Extract keywords: GET /v1/keywords?text=... ($0.002). Check password strength: POST /v1/password-strength {password} ($0.001, never echoed or stored). Convert units: GET /v1/unit-convert?value=100&from=km&to=mi ($0.001). Screenshot a page: GET /v1/screenshot?url=... ($0.002).",
+    "- Generate text or an image: GET /v1/llm-chat?prompt=... ($0.002), GET /v1/image-generate?prompt=... ($0.01). Translate text: GET /v1/translate?text=...&target_lang=es ($0.005). Read text from an image: GET /v1/ocr?url=... ($0.01). Transcribe audio: GET /v1/transcribe?url=... ($0.02). Speak text: GET /v1/text-to-speech?text=...&lang=en ($0.01, MP3 base64). Embed text for RAG/semantic search: GET /v1/embeddings?text=... ($0.002, BGE-M3 1024-dim; POST {texts:[...]} batches up to 32). Convert a document to markdown: GET /v1/document-to-markdown?url=... ($0.005, PDF/DOCX/XLSX/HTML/CSV, max 5MB; or POST {base64, filename}). Score text tone: GET /v1/sentiment?text=... ($0.002). Extract named entities: GET /v1/entities?text=... ($0.002). Extract keywords: GET /v1/keywords?text=... ($0.002). Estimate candidate passphrase strength: POST /v1/password-strength ($0.001) scores a made-up test phrase; never send a password you actually use, test candidate phrases only; the phrase is never echoed, logged or stored. Convert units: GET /v1/unit-convert?value=100&from=km&to=mi ($0.001). Screenshot a page: GET /v1/screenshot?url=... ($0.002).",
     "- Utility micro-calls ($0.001 each): /v1/uuid, /v1/random, /v1/ip, /v1/ping, /v1/status, /v1/sun-times, /v1/public-holidays, /v1/dictionary - or all the core utilities in GET /v1/bundle/utility-pack ($0.004).",
     "",
     "## Errors (you are only charged for delivered data)",

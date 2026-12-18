@@ -70,7 +70,7 @@ function bazaarExtension() {
 function openApiDoc(origin) {
   const doc = {
     openapi: "3.1.0",
-    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
+    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
     servers: [{ url: origin }],
     paths: { "/v1/extract": { post: {
       operationId: "extract", summary: "Extract - Clean markdown/text extraction from a web page URL", tags: ["Data"],
@@ -524,6 +524,10 @@ const AGRENTING_DATA_SERVICES = {
   "keywords": { label: "Keyword Extraction", needs: "text", produce: (p) => keywordsProduct(p) },
   "password-strength": { label: "Password Strength", needs: "password", produce: (p) => passwordStrengthProduct(p) },
   "unit-convert": { label: "Unit Converter", needs: "value", produce: (p) => unitConvertProduct(p) },
+  "text-diff": { label: "Text Diff", needs: "before", produce: (p) => textDiffProduct(p) },
+  "json-validate": { label: "JSON Validator", needs: "json", produce: (p) => jsonValidateProduct(p) },
+  "markdown-to-html": { label: "Markdown to HTML", needs: "markdown", produce: (p) => markdownToHtmlProduct(p) },
+  "cron-expression": { label: "Cron Expression Parser", needs: "expression", produce: (p) => cronExpressionProduct(p) },
   "screenshot": { label: "Website Screenshot", needs: "url", produce: (p) => screenshotProduct(p) },
   "polymarket-odds": { label: "Polymarket Odds", needs: null, produce: (p) => polymarketProduct(p) },
   "phone-validate": { label: "Phone Validation", needs: "phone", produce: (p) => phoneValidateProduct(p) },
@@ -3063,6 +3067,491 @@ async function unitConvertProduct(p = {}) {
     note: "Categories: length, mass, temperature, volume, speed, data, time, area, energy, pressure. Data uses decimal KB=1000 bytes and binary KiB=1024 bytes. Currency conversion is /v1/fx-rates." };
 }
 
+
+// Developer-utility pack 2026-12-18 (measured Bazaar demand 2026-12-18:
+// json validate 245 calls/30d median $0.001, markdown to html 230 median
+// $0.002, cron expression 101, text diff 91; ssl certificate check 202 was
+// NOT built - no free source with documented resale terms: crt.sh publishes
+// no API terms/license and rate-limits (429 observed), Cert Spotter
+// unauthenticated is evaluation-only, CertIndex free tier is explicitly
+// non-commercial). All four below are pure in-Worker code, $0.001 each.
+async function textDiffProduct(p = {}) {
+  const before = p.before ?? p.old ?? p.a ?? p.text1 ?? p.original;
+  const after = p.after ?? p.new ?? p.b ?? p.text2 ?? p.modified;
+  if (typeof before !== "string" || typeof after !== "string")
+    throw badRequest("missing or invalid input (expected {before, after} strings, e.g. POST {\"before\":\"line1\\nline2\",\"after\":\"line1\\nline3\"}; aliases old/new, a/b, text1/text2)");
+  if (before.length > 20000 || after.length > 20000)
+    throw badRequest("invalid input (before and after must each be at most 20000 characters)");
+  const ignoreWs = p.ignoreWhitespace === true || p.ignoreWhitespace === "true" || p.ignoreWhitespace === "1";
+  const splitLines = (s) => (s === "" ? [] : s.replace(/\r\n?/g, "\n").split("\n"));
+  const aLines = splitLines(before), bLines = splitLines(after);
+  if (aLines.length > 1000 || bLines.length > 1000)
+    throw badRequest("invalid input (before and after must each be at most 1000 lines)");
+  const key = (s) => (ignoreWs ? s.trim().replace(/\s+/g, " ") : s);
+  const aKeys = aLines.map(key), bKeys = bLines.map(key);
+  const n = aLines.length, m = bLines.length;
+  // LCS dynamic program (n,m <= 1000, so at most ~1M cells).
+  const dp = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--)
+    for (let j = m - 1; j >= 0; j--)
+      dp[i][j] = aKeys[i] === bKeys[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  const ops = [];
+  let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (aKeys[i] === bKeys[j]) { ops.push({ type: "context", beforeLine: i + 1, afterLine: j + 1, text: aLines[i] }); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { ops.push({ type: "remove", beforeLine: i + 1, afterLine: null, text: aLines[i] }); i++; }
+    else { ops.push({ type: "add", beforeLine: null, afterLine: j + 1, text: bLines[j] }); j++; }
+  }
+  while (i < n) { ops.push({ type: "remove", beforeLine: i + 1, afterLine: null, text: aLines[i] }); i++; }
+  while (j < m) { ops.push({ type: "add", beforeLine: null, afterLine: j + 1, text: bLines[j] }); j++; }
+  const added = ops.filter((o) => o.type === "add").length;
+  const removed = ops.filter((o) => o.type === "remove").length;
+  const unchanged = ops.filter((o) => o.type === "context").length;
+  // Unified diff with 3 lines of context per hunk.
+  let unified = "";
+  if (added || removed) {
+    const hunks = [];
+    let cur = null;
+    ops.forEach((op, idx) => {
+      if (op.type !== "context") {
+        const start = Math.max(0, idx - 3), end = Math.min(ops.length - 1, idx + 3);
+        if (cur && start <= cur.end + 1) cur.end = Math.max(cur.end, end);
+        else { cur = { start, end }; hunks.push(cur); }
+      }
+    });
+    const parts = ["--- before", "+++ after"];
+    for (const h of hunks) {
+      const slice = ops.slice(h.start, h.end + 1);
+      const aStart = (slice.find((o) => o.beforeLine != null) || {}).beforeLine || 0;
+      const bStart = (slice.find((o) => o.afterLine != null) || {}).afterLine || 0;
+      const aCount = slice.filter((o) => o.type !== "add").length;
+      const bCount = slice.filter((o) => o.type !== "remove").length;
+      parts.push(`@@ -${aStart},${aCount} +${bStart},${bCount} @@`);
+      for (const o of slice) parts.push((o.type === "add" ? "+" : o.type === "remove" ? "-" : " ") + o.text);
+    }
+    unified = parts.join("\n");
+  }
+  const similarity = n + m === 0 ? 1 : Math.round((2 * unchanged / (n + m)) * 10000) / 10000;
+  return { product: "Text Diff - Line Diff with Unified Patch", fetchedAt: nowIso(),
+    source: "Computed in-Worker with an LCS line-diff (no upstream); deterministic",
+    identical: added === 0 && removed === 0, ignoreWhitespace: ignoreWs,
+    beforeLines: n, afterLines: m, addedLines: added, removedLines: removed, unchangedLines: unchanged,
+    similarity, unifiedDiff: unified, operations: ops, cache: { hit: false, ttlSeconds: 0 },
+    note: "Line-level diff. operations lists every line as context/add/remove with 1-based line numbers; unifiedDiff is a standard patch with 3 context lines (empty when identical). Max 20000 characters and 1000 lines per side. POST {before, after} preferred for multi-line text." };
+}
+
+function jsonStructureStats(value) {
+  const stats = { objects: 0, arrays: 0, strings: 0, numbers: 0, booleans: 0, nulls: 0, keys: 0, maxDepth: 0, totalValues: 0 };
+  const walk = (v, depth) => {
+    stats.totalValues++;
+    if (depth > stats.maxDepth) stats.maxDepth = depth;
+    if (v === null) stats.nulls++;
+    else if (Array.isArray(v)) { stats.arrays++; for (const item of v) walk(item, depth + 1); }
+    else if (typeof v === "object") { stats.objects++; const ks = Object.keys(v); stats.keys += ks.length; for (const k of ks) walk(v[k], depth + 1); }
+    else if (typeof v === "string") stats.strings++;
+    else if (typeof v === "number") stats.numbers++;
+    else if (typeof v === "boolean") stats.booleans++;
+  };
+  walk(value, 1);
+  return stats;
+}
+function jsonTypeOf(v) {
+  if (v === null) return "null";
+  if (Array.isArray(v)) return "array";
+  if (typeof v === "number") return Number.isInteger(v) ? "integer" : "number";
+  return typeof v;
+}
+function validateAgainstSchema(value, schema, path, errors) {
+  if (errors.length >= 50 || !schema || typeof schema !== "object" || Array.isArray(schema)) return;
+  if (Array.isArray(schema.enum) && !schema.enum.some((e) => JSON.stringify(e) === JSON.stringify(value)))
+    errors.push({ path, message: `value is not one of the allowed enum values` });
+  if (typeof schema.type === "string") {
+    const actual = jsonTypeOf(value);
+    const ok = schema.type === actual || (schema.type === "number" && actual === "integer");
+    if (!ok) { errors.push({ path, message: `expected type ${schema.type}, got ${actual}` }); return; }
+  }
+  if (typeof value === "number") {
+    if (typeof schema.minimum === "number" && value < schema.minimum) errors.push({ path, message: `value ${value} is below minimum ${schema.minimum}` });
+    if (typeof schema.maximum === "number" && value > schema.maximum) errors.push({ path, message: `value ${value} is above maximum ${schema.maximum}` });
+  }
+  if (typeof value === "string") {
+    if (typeof schema.minLength === "number" && value.length < schema.minLength) errors.push({ path, message: `string length ${value.length} is below minLength ${schema.minLength}` });
+    if (typeof schema.maxLength === "number" && value.length > schema.maxLength) errors.push({ path, message: `string length ${value.length} is above maxLength ${schema.maxLength}` });
+    if (typeof schema.pattern === "string" && schema.pattern.length <= 200) {
+      try { if (!new RegExp(schema.pattern).test(value)) errors.push({ path, message: `string does not match pattern ${schema.pattern}` }); }
+      catch { errors.push({ path, message: "schema pattern is not a valid regular expression" }); }
+    }
+  }
+  if (Array.isArray(value)) {
+    if (typeof schema.minItems === "number" && value.length < schema.minItems) errors.push({ path, message: `array length ${value.length} is below minItems ${schema.minItems}` });
+    if (typeof schema.maxItems === "number" && value.length > schema.maxItems) errors.push({ path, message: `array length ${value.length} is above maxItems ${schema.maxItems}` });
+    if (schema.items && typeof schema.items === "object")
+      value.forEach((item, idx) => validateAgainstSchema(item, schema.items, `${path}[${idx}]`, errors));
+  }
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    if (Array.isArray(schema.required))
+      for (const k of schema.required) if (typeof k === "string" && !(k in value)) errors.push({ path, message: `missing required property "${k}"` });
+    const props = schema.properties && typeof schema.properties === "object" ? schema.properties : {};
+    for (const [k, sub] of Object.entries(props))
+      if (k in value) validateAgainstSchema(value[k], sub, `${path}.${k}`, errors);
+    if (schema.additionalProperties === false)
+      for (const k of Object.keys(value)) if (!(k in props)) errors.push({ path: `${path}.${k}`, message: `additional property "${k}" is not allowed` });
+  }
+}
+function findJsonErrorPosition(text) {
+  // Fallback error locator: V8 JSON.parse messages sometimes omit the
+  // character position. This small recursive-descent scanner re-walks the
+  // grammar and reports the index of the first token it cannot accept.
+  let i = 0;
+  const fail = () => { const e = new Error("json-scan"); e.pos = i; throw e; };
+  const ws = () => { while (i < text.length && " \t\n\r".includes(text[i])) i++; };
+  function parseString() {
+    if (text[i] !== '"') fail();
+    i++;
+    while (i < text.length) {
+      const c = text[i];
+      if (c === '"') { i++; return; }
+      if (c === "\\") { i += 2; continue; }
+      if (c < " ") fail();
+      i++;
+    }
+    fail();
+  }
+  function parseNumber() {
+    const m = text.slice(i).match(/^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?/);
+    if (!m) fail();
+    i += m[0].length;
+  }
+  function parseValue(depth) {
+    if (depth > 500) fail();
+    ws();
+    const c = text[i];
+    if (c === "{") {
+      i++; ws();
+      if (text[i] === "}") { i++; return; }
+      for (;;) {
+        ws(); parseString(); ws();
+        if (text[i] !== ":") fail();
+        i++; parseValue(depth + 1); ws();
+        if (text[i] === ",") { i++; continue; }
+        if (text[i] === "}") { i++; return; }
+        fail();
+      }
+    }
+    if (c === "[") {
+      i++; ws();
+      if (text[i] === "]") { i++; return; }
+      for (;;) {
+        parseValue(depth + 1); ws();
+        if (text[i] === ",") { i++; continue; }
+        if (text[i] === "]") { i++; return; }
+        fail();
+      }
+    }
+    if (c === '"') return parseString();
+    if (text.startsWith("true", i)) { i += 4; return; }
+    if (text.startsWith("false", i)) { i += 5; return; }
+    if (text.startsWith("null", i)) { i += 4; return; }
+    if (c === "-" || (c >= "0" && c <= "9")) return parseNumber();
+    fail();
+  }
+  try {
+    parseValue(0); ws();
+    return i < text.length ? i : null;
+  } catch (e) {
+    return typeof e.pos === "number" ? Math.min(e.pos, text.length) : null;
+  }
+}
+async function jsonValidateProduct(p = {}) {
+  const raw = p.json ?? p.text ?? p.data ?? p.input;
+  if (raw === undefined || raw === null || (typeof raw === "string" && raw.trim() === ""))
+    throw badRequest("missing or invalid input (expected {json: \"<JSON text>\"} up to 100000 characters, optionally {schema: {...}}; aliases text/data)");
+  if (typeof raw === "string" && raw.length > 100000)
+    throw badRequest("invalid input (json text must be at most 100000 characters)");
+  let schema = p.schema;
+  if (typeof schema === "string") {
+    if (schema.length > 20000) throw badRequest("invalid ?schema= (at most 20000 characters)");
+    try { schema = JSON.parse(schema); } catch { throw badRequest("invalid ?schema= (schema string is not valid JSON)"); }
+  }
+  if (schema !== undefined && (typeof schema !== "object" || schema === null || Array.isArray(schema)))
+    throw badRequest("invalid ?schema= (expected a JSON Schema object subset: type, required, properties, items, enum, minimum, maximum, minLength, maxLength, pattern, additionalProperties)");
+  let value, valid = true, error = null;
+  const text = typeof raw === "string" ? raw : JSON.stringify(raw);
+  try { value = JSON.parse(text); }
+  catch (e) {
+    valid = false;
+    const msg = String(e && e.message || e);
+    const posMatch = msg.match(/position\s+(\d+)/i);
+    const position = posMatch ? Number(posMatch[1]) : findJsonErrorPosition(text);
+    let line = null, column = null, snippet = null;
+    if (position != null) {
+      const upto = text.slice(0, position);
+      line = upto.split("\n").length;
+      column = position - upto.lastIndexOf("\n");
+      snippet = text.slice(Math.max(0, position - 40), position + 40);
+    }
+    error = { message: msg, position, line, column, snippet };
+  }
+  const base = { product: "JSON Validator - Syntax Check, Error Location, Structure Stats", fetchedAt: nowIso(),
+    source: "Computed in-Worker with the platform JSON parser plus structure analysis (no upstream); deterministic",
+    valid, inputChars: text.length, inputBytes: new TextEncoder().encode(text).length, cache: { hit: false, ttlSeconds: 0 } };
+  if (!valid) return { ...base, error, note: "Invalid JSON is a successful validation result (valid:false with the parser error, character position, line, column and a snippet around the failure), not a charged error. Fix the input at the reported position and re-validate." };
+  const pretty = JSON.stringify(value, null, 2);
+  const result = { ...base, rootType: jsonTypeOf(value), structure: jsonStructureStats(value),
+    formatted: pretty.length <= 20000 ? pretty : null, formattedTruncated: pretty.length > 20000,
+    minifiedChars: JSON.stringify(value).length,
+    note: "Optional schema check supports a JSON Schema subset: type, required, properties (recursive), items, enum, minimum/maximum, minLength/maxLength, pattern, minItems/maxItems, additionalProperties:false. Max 100000 input characters; formatted output capped at 20000 characters." };
+  if (schema !== undefined) {
+    const errors = [];
+    validateAgainstSchema(value, schema, "$", errors);
+    result.schemaValid = errors.length === 0;
+    result.schemaErrors = errors;
+  }
+  return result;
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function safeMarkdownUrl(escapedUrl) {
+  // Input arrives HTML-escaped; unescape entities before scheme checks so
+  // obfuscations like &#106;avascript: or java&Tab;script: cannot slip past.
+  const url = escapedUrl.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+    .replace(/[\u0000-\u0020\u007f]/g, "").trim();
+  if (/^(https?:|mailto:)/i.test(url)) return url;
+  if (/^(\/|#|\.\/|\.\.\/)/.test(url) && !/^\/\//.test(url)) return url;
+  return null;
+}
+function markdownInline(escaped) {
+  const stash = [];
+  const keep = (html) => { stash.push(html); return `\u0000${stash.length - 1}\u0000`; };
+  let s = escaped.replace(/`([^`\n]+)`/g, (_, code) => keep(`<code>${code}</code>`));
+  s = s.replace(/!\[([^\]\n]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_, alt, url) => {
+    const safe = safeMarkdownUrl(url);
+    return safe ? keep(`<img src="${escapeHtml(safe)}" alt="${alt}">`) : alt;
+  });
+  s = s.replace(/\[([^\]\n]+)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_, label, url) => {
+    const safe = safeMarkdownUrl(url);
+    return safe ? keep(`<a href="${escapeHtml(safe)}">${label}</a>`) : label;
+  });
+  s = s.replace(/(^|[\s(])((?:https?:\/\/)[^\s<]+)/g, (_, pre, url) => {
+    const trail = url.match(/[.,;:!?]+$/);
+    const clean = trail ? url.slice(0, -trail[0].length) : url;
+    const safe = safeMarkdownUrl(clean);
+    return pre + (safe ? keep(`<a href="${escapeHtml(safe)}">${clean}</a>`) : clean) + (trail ? trail[0] : "");
+  });
+  s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+       .replace(/__([^_\n]+)__/g, "<strong>$1</strong>")
+       .replace(/~~([^~\n]+)~~/g, "<del>$1</del>")
+       .replace(/\*([^*\n]+)\*/g, "<em>$1</em>")
+       .replace(/(?<![\w])_([^_\n]+)_(?![\w])/g, "<em>$1</em>");
+  return s.replace(/\u0000(\d+)\u0000/g, (_, idx) => stash[Number(idx)] ?? "");
+}
+async function markdownToHtmlProduct(p = {}) {
+  const md = p.markdown ?? p.text ?? p.md ?? p.data;
+  if (typeof md !== "string" || md.trim() === "")
+    throw badRequest("missing or invalid input (expected {markdown: \"# Title\\n\\ntext\"} 1-50000 characters; aliases text/md)");
+  if (md.length > 50000) throw badRequest("invalid input (markdown must be at most 50000 characters)");
+  const lines = md.replace(/\r\n?/g, "\n").split("\n");
+  const out = [], headings = [];
+  let i = 0;
+  const isTableSep = (s) => /^\s*\|?[\s:|-]+\|[\s:|-]*$/.test(s) && s.includes("-");
+  const splitRow = (s) => s.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+  while (i < lines.length) {
+    const line = lines[i];
+    if (line.trim() === "") { i++; continue; }
+    const fence = line.match(/^\s*```([A-Za-z0-9_+-]*)\s*$/);
+    if (fence) {
+      const buf = []; i++;
+      while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) { buf.push(lines[i]); i++; }
+      i++;
+      const lang = fence[1] ? ` class="language-${fence[1]}"` : "";
+      out.push(`<pre><code${lang}>${escapeHtml(buf.join("\n"))}\n</code></pre>`);
+      continue;
+    }
+    const heading = line.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/);
+    if (heading) {
+      const level = heading[1].length;
+      headings.push({ level, text: heading[2] });
+      out.push(`<h${level}>${markdownInline(escapeHtml(heading[2]))}</h${level}>`);
+      i++; continue;
+    }
+    if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) { out.push("<hr>"); i++; continue; }
+    if (/^\s*>/.test(line)) {
+      const buf = [];
+      while (i < lines.length && /^\s*>/.test(lines[i])) { buf.push(lines[i].replace(/^\s*>\s?/, "")); i++; }
+      out.push(`<blockquote><p>${markdownInline(escapeHtml(buf.join(" ")))}</p></blockquote>`);
+      continue;
+    }
+    if (line.includes("|") && i + 1 < lines.length && isTableSep(lines[i + 1])) {
+      const header = splitRow(line);
+      const aligns = splitRow(lines[i + 1]).map((c) => /^:-+:$/.test(c) ? "center" : /^-+:$/.test(c) ? "right" : /^:-+$/.test(c) ? "left" : null);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].includes("|") && lines[i].trim() !== "") { rows.push(splitRow(lines[i])); i++; }
+      const cell = (tag, text, idx) => `<${tag}${aligns[idx] ? ` align="${aligns[idx]}"` : ""}>${markdownInline(escapeHtml(text ?? ""))}</${tag}>`;
+      out.push(`<table><thead><tr>${header.map((h, idx) => cell("th", h, idx)).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${header.map((_, idx) => cell("td", r[idx], idx)).join("")}</tr>`).join("")}</tbody></table>`);
+      continue;
+    }
+    const listItem = (s) => s.match(/^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/);
+    if (listItem(line)) {
+      const items = [];
+      while (i < lines.length && listItem(lines[i])) {
+        const mm = listItem(lines[i]);
+        items.push({ indent: mm[1].replace(/\t/g, "  ").length, ordered: /\d/.test(mm[2][0]), text: mm[3] });
+        i++;
+      }
+      // Render with a simple indent stack (2 spaces per level).
+      let html = "";
+      const stack = [];
+      for (const item of items) {
+        const level = Math.min(Math.floor(item.indent / 2), 5);
+        while (stack.length > level + 1) html += `</li></${stack.pop()}>`;
+        if (stack.length === level + 1 && stack[level] !== (item.ordered ? "ol" : "ul")) { html += `</li></${stack.pop()}>`; }
+        if (stack.length === level + 1) html += "</li>";
+        else { const tag = item.ordered ? "ol" : "ul"; stack.push(tag); html += `<${tag}>`; }
+        let text = item.text, task = "";
+        const taskMatch = text.match(/^\[( |x|X)\]\s+(.*)$/);
+        if (taskMatch) { task = `<input type="checkbox" disabled${taskMatch[1].toLowerCase() === "x" ? " checked" : ""}> `; text = taskMatch[2]; }
+        html += `<li>${task}${markdownInline(escapeHtml(text))}`;
+      }
+      while (stack.length) html += `</li></${stack.pop()}>`;
+      out.push(html);
+      continue;
+    }
+    const buf = [line.trim()]; i++;
+    while (i < lines.length && lines[i].trim() !== "" && !/^(#{1,6})\s/.test(lines[i]) && !/^\s*```/.test(lines[i])
+      && !/^\s*>/.test(lines[i]) && !listItem(lines[i]) && !/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(lines[i])
+      && !(lines[i].includes("|") && i + 1 < lines.length && isTableSep(lines[i + 1]))) {
+      buf.push(lines[i].trim()); i++;
+    }
+    out.push(`<p>${markdownInline(escapeHtml(buf.join(" ")))}</p>`);
+  }
+  const html = out.join("\n");
+  return { product: "Markdown to HTML - Sanitized Converter", fetchedAt: nowIso(),
+    source: "Computed in-Worker with a built-in Markdown renderer (no upstream); raw HTML in the input is escaped, never passed through",
+    html, sanitized: true, inputChars: md.length, htmlChars: html.length,
+    wordCount: md.split(/\s+/).filter(Boolean).length, headings, cache: { hit: false, ttlSeconds: 0 },
+    note: "Supports headings, paragraphs, bold/italic/strikethrough, inline code, fenced code blocks, links, images, autolinks, nested lists, task lists, blockquotes, horizontal rules and GFM tables. XSS-safe by construction: all raw HTML is escaped and link/image URLs are allowlisted to http(s), mailto and relative paths (javascript:/data: URLs are dropped to plain text). Max 50000 characters." };
+}
+
+const CRON_MONTH_NAMES = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+const CRON_DOW_NAMES = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+const CRON_ALIASES = { "@yearly": "0 0 1 1 *", "@annually": "0 0 1 1 *", "@monthly": "0 0 1 * *", "@weekly": "0 0 * * 0", "@daily": "0 0 * * *", "@midnight": "0 0 * * *", "@hourly": "0 * * * *" };
+function parseCronField(field, min, max, names, label) {
+  const values = new Set();
+  const resolve = (tok) => {
+    const lower = tok.toLowerCase();
+    if (names && lower in names) return names[lower];
+    if (!/^\d+$/.test(tok)) throw badRequest(`invalid cron ${label} field "${field}" (expected numbers ${min}-${max}${names ? ", names " + Object.keys(names).join("/") : ""}, *, ranges a-b, steps */n, lists a,b)`);
+    return Number(tok);
+  };
+  for (const part of field.split(",")) {
+    if (part === "") throw badRequest(`invalid cron ${label} field "${field}" (empty list item)`);
+    const [rangePart, stepPart, ...extra] = part.split("/");
+    if (extra.length) throw badRequest(`invalid cron ${label} field "${field}" (malformed step)`);
+    const step = stepPart === undefined ? 1 : Number(stepPart);
+    if (!Number.isInteger(step) || step < 1) throw badRequest(`invalid cron ${label} field "${field}" (step must be a positive integer)`);
+    let lo, hi;
+    if (rangePart === "*" || rangePart === "?") { lo = min; hi = max; }
+    else if (rangePart.includes("-")) {
+      const [a, b] = rangePart.split("-");
+      lo = resolve(a); hi = resolve(b);
+      if (lo > hi) throw badRequest(`invalid cron ${label} field "${field}" (range start ${lo} is after range end ${hi})`);
+    } else {
+      lo = resolve(rangePart);
+      hi = stepPart === undefined ? lo : max;
+    }
+    if (lo < min || hi > max) throw badRequest(`invalid cron ${label} field "${field}" (values must be ${min}-${max})`);
+    for (let v = lo; v <= hi; v += step) values.add(v);
+  }
+  return { values: [...values].sort((a, b) => a - b), restricted: !(field === "*" || field === "?") };
+}
+function describeCronField(parsed, label, names) {
+  const fmt = (v) => names && names[v] ? names[v] : String(v);
+  if (!parsed.restricted) return `every ${label}`;
+  if (parsed.values.length === 1) return `${label} ${fmt(parsed.values[0])}`;
+  return `${label}s ${parsed.values.map(fmt).join(", ")}`;
+}
+async function cronExpressionProduct(p = {}) {
+  let expr = typeof (p.expression ?? p.cron ?? p.expr) === "string" ? String(p.expression ?? p.cron ?? p.expr).trim() : "";
+  if (!expr) throw badRequest("missing or invalid ?expression= (expected a cron expression, e.g. expression=0 9 * * 1-5, or @daily)");
+  const alias = CRON_ALIASES[expr.toLowerCase()];
+  const normalized = alias || expr.replace(/\s+/g, " ");
+  const fields = normalized.split(" ");
+  if (fields.length !== 5 && fields.length !== 6)
+    throw badRequest(`invalid cron expression "${expr}" (expected 5 fields "minute hour day-of-month month day-of-week", optional leading seconds field, or an alias @hourly/@daily/@weekly/@monthly/@yearly)`);
+  const hasSeconds = fields.length === 6;
+  const f = hasSeconds ? fields.slice(1) : fields;
+  const seconds = hasSeconds ? parseCronField(fields[0], 0, 59, null, "second") : { values: [0], restricted: false };
+  const minutes = parseCronField(f[0], 0, 59, null, "minute");
+  const hours = parseCronField(f[1], 0, 23, null, "hour");
+  const dom = parseCronField(f[2], 1, 31, null, "day-of-month");
+  const months = parseCronField(f[3], 1, 12, CRON_MONTH_NAMES, "month");
+  const dowRaw = parseCronField(f[4], 0, 7, CRON_DOW_NAMES, "day-of-week");
+  const dow = { values: [...new Set(dowRaw.values.map((v) => v % 7))].sort((a, b) => a - b), restricted: dowRaw.restricted };
+  const count = p.count === undefined ? 5 : Number(p.count);
+  if (!Number.isInteger(count) || count < 1 || count > 20) throw badRequest("invalid ?count= (expected integer 1-20, default 5)");
+  const tz = typeof p.tz === "string" && p.tz ? p.tz : (typeof p.timezone === "string" && p.timezone ? p.timezone : "UTC");
+  let formatter = null;
+  if (tz !== "UTC") {
+    try { formatter = new Intl.DateTimeFormat("en-US", { timeZone: tz, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23", weekday: "short" }); }
+    catch { throw badRequest(`invalid ?tz= "${tz}" (expected an IANA timezone such as Europe/Berlin or America/New_York, default UTC)`); }
+  }
+  let fromMs = Date.now();
+  if (p.from !== undefined) {
+    fromMs = Date.parse(String(p.from));
+    if (!Number.isFinite(fromMs)) throw badRequest("invalid ?from= (expected an ISO 8601 timestamp, e.g. 2026-12-18T00:00:00Z)");
+  }
+  const minuteSet = new Set(minutes.values), hourSet = new Set(hours.values),
+    domSet = new Set(dom.values), monthSet = new Set(months.values), dowSet = new Set(dow.values);
+  const partsOf = (ms) => {
+    const d = new Date(ms);
+    if (!formatter) return { month: d.getUTCMonth() + 1, day: d.getUTCDate(), hour: d.getUTCHours(), minute: d.getUTCMinutes(), dow: d.getUTCDay() };
+    const parts = {};
+    for (const part of formatter.formatToParts(d)) parts[part.type] = part.value;
+    return { month: Number(parts.month), day: Number(parts.day), hour: Number(parts.hour) % 24, minute: Number(parts.minute),
+      dow: { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[parts.weekday] };
+  };
+  const nextRuns = [];
+  const horizonMs = fromMs + 8 * 366 * 86400000;
+  let t = Math.floor(fromMs / 60000) * 60000;
+  while (nextRuns.length < count && t <= horizonMs) {
+    const c = partsOf(t);
+    const domMatch = domSet.has(c.day), dowMatch = dowSet.has(c.dow);
+    const dayMatch = dom.restricted && dow.restricted ? (domMatch || dowMatch) : (domMatch && dowMatch);
+    if (monthSet.has(c.month) && dayMatch && hourSet.has(c.hour) && minuteSet.has(c.minute)) {
+      for (const sec of seconds.values) {
+        const candidate = t + sec * 1000;
+        if (candidate > fromMs && nextRuns.length < count) nextRuns.push(new Date(candidate).toISOString());
+      }
+    }
+    t += 60000;
+  }
+  const monthNames = [null, "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const dowNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const pad = (v) => String(v).padStart(2, "0");
+  const timeDesc = hours.values.length === 1 && minutes.values.length === 1
+    ? `at ${pad(hours.values[0])}:${pad(minutes.values[0])}${hasSeconds && seconds.values.length === 1 ? ":" + pad(seconds.values[0]) : ""}`
+    : `at ${describeCronField(minutes, "minute")}, ${describeCronField(hours, "hour")}${hasSeconds ? ", " + describeCronField(seconds, "second") : ""}`;
+  const dayDesc = dom.restricted && dow.restricted
+    ? `on day-of-month ${dom.values.join(", ")} or ${dow.values.map((v) => dowNames[v]).join(", ")} (standard cron OR rule)`
+    : dom.restricted ? `on day ${dom.values.join(", ")} of the month`
+    : dow.restricted ? `on ${dow.values.map((v) => dowNames[v]).join(", ")}`
+    : "every day";
+  const monthDesc = months.restricted ? ` in ${months.values.map((v) => monthNames[v]).join(", ")}` : "";
+  return { product: "Cron Expression Parser - Explanation and Next Runs", fetchedAt: nowIso(),
+    source: "Computed in-Worker with a built-in cron parser (no upstream); deterministic",
+    expression: expr, normalizedExpression: normalized, alias: alias ? expr.toLowerCase() : null,
+    explanation: `Runs ${timeDesc}, ${dayDesc}${monthDesc} (${tz}).`,
+    fields: { ...(hasSeconds ? { second: seconds.values } : {}), minute: minutes.values, hour: hours.values,
+      dayOfMonth: dom.values, month: months.values, dayOfWeek: dow.values },
+    timezone: tz, from: new Date(fromMs).toISOString(), nextRuns, cache: { hit: false, ttlSeconds: 0 },
+    note: "Standard 5-field cron (minute hour day-of-month month day-of-week) with optional leading seconds field, month/weekday names, ranges, steps, lists, ? and @hourly/@daily/@weekly/@monthly/@yearly aliases. Day-of-week 0 and 7 are both Sunday. When both day-of-month and day-of-week are restricted, standard cron OR semantics apply. Next runs are strictly after ?from= (default now), computed in ?tz= (IANA, default UTC), count 1-20." };
+}
+
 // 36. Website screenshot (thum.io free tier) — $0.002, cache 24h.
 async function screenshotProduct(p = {}) {
   const u = validateProbeUrl(p.url);
@@ -3568,7 +4057,7 @@ const NEW_SERVICE_CATALOG = [
     summary: "Status API: LensExtract service status and catalog size, or an HTTP status summary (final URL, headers, timing) for any public URL (utility micro-call)",
     description: "Status check API: with no parameters returns this service's status, version and catalog size; with ?url= it follows redirects and returns that URL's HTTP status, final URL, content type/length, server, cache headers and response time. Keywords: status api, http status checker, website status, url status, health status, uptime.",
     params: [{ name: "url", required: false, type: "string", description: "Public http(s) URL to summarize; omit for LensExtract service status" }],
-    outputExample: { ok: true, service: "lens-extract", catalogSize: 70 },
+    outputExample: { ok: true, service: "lens-extract", catalogSize: 74 },
     produce: (p) => statusProduct(p) },
   { path: "/v1/x402-discover", operationId: "x402Discover", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "x402 service discovery API: search the public HIVE402 + 402index catalogs by capability and get ranked paid endpoints with prices, price statistics and a recommendation",
@@ -3654,6 +4143,30 @@ const NEW_SERVICE_CATALOG = [
     params: [{ name: "value", required: true, type: "number", description: "Numeric value to convert (e.g. 100)" }, { name: "from", required: true, type: "string", description: "Source unit (e.g. km, lb, celsius, gal, mph, gib, kwh, psi)" }, { name: "to", required: true, type: "string", description: "Target unit in the same category (e.g. mi, kg, fahrenheit, l, kmh, gb, j, bar)" }],
     outputExample: { category: "length", value: 100, fromUnit: "km", toUnit: "mi", result: 62.1371192237334 },
     produce: (p) => unitConvertProduct(p) },
+  { path: "/v1/text-diff", operationId: "textDiff", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Text diff API: line-level diff of two texts with unified patch, added/removed counts and similarity score",
+    description: "Text diff / compare texts API for agents: POST {before, after} (up to 20000 characters and 1000 lines per side) and receive a line-level LCS diff - every line as context/add/remove with line numbers, a standard unified-diff patch with 3 context lines, added/removed/unchanged counts, identical flag and a 0-1 similarity score; optional ignoreWhitespace. Use for config change review, document revision checks, prompt/version comparison and test-output diffs. Computed in-Worker, deterministic, no upstream. Keywords: text diff, diff api, compare text, unified diff, string diff, patch, change detection.",
+    params: [{ name: "before", required: true, type: "string", description: "Original text (POST JSON body preferred for multi-line; max 20000 chars / 1000 lines)" }, { name: "after", required: true, type: "string", description: "Revised text (POST JSON body preferred; max 20000 chars / 1000 lines)" }, { name: "ignoreWhitespace", required: false, type: "boolean", description: "Ignore whitespace-only line differences (default false)" }],
+    outputExample: { identical: false, addedLines: 1, removedLines: 1, unchangedLines: 2, similarity: 0.6667, unifiedDiff: "--- before\n+++ after\n@@ -1,3 +1,3 @@\n line1\n-line2\n+line3" },
+    produce: (p) => textDiffProduct(p) },
+  { path: "/v1/json-validate", operationId: "jsonValidate", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "JSON validator API: syntax check with exact error position/line/column, structure stats, formatted output and optional JSON Schema subset check",
+    description: "JSON validation API for agents: POST {json: \"...\"} (up to 100000 characters) and receive valid true/false; when invalid, the exact parser error with character position, line, column and a snippet around the failure; when valid, root type, structure statistics (objects, arrays, keys, depth, value counts), pretty-formatted JSON and minified size. Optional {schema} validates against a JSON Schema subset (type, required, properties, items, enum, minimum/maximum, minLength/maxLength, pattern, additionalProperties) with per-path errors. Computed in-Worker, deterministic, no upstream. Keywords: json validate, json validator, json lint, json parser, json schema validation, check json, format json.",
+    params: [{ name: "json", required: true, type: "string", description: "JSON text to validate, up to 100000 characters (POST JSON body: {json: \"{...}\"})" }, { name: "schema", required: false, type: "object", description: "Optional JSON Schema subset object (type, required, properties, items, enum, bounds, pattern, additionalProperties)" }],
+    outputExample: { valid: true, rootType: "object", structure: { objects: 1, keys: 2, maxDepth: 2 }, minifiedChars: 21 },
+    produce: (p) => jsonValidateProduct(p) },
+  { path: "/v1/markdown-to-html", operationId: "markdownToHtml", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Markdown to HTML API: sanitized conversion (headings, tables, code, lists, links) with raw HTML escaped and URL allowlist",
+    description: "Markdown to HTML converter API for agents: POST {markdown: \"...\"} (up to 50000 characters) and receive clean sanitized HTML plus heading outline and word count. Supports headings, paragraphs, bold/italic/strikethrough, inline and fenced code, links, images, autolinks, nested and task lists, blockquotes, horizontal rules and GFM tables. XSS-safe by construction: raw HTML in the input is escaped, never passed through, and link/image URLs are allowlisted to http(s), mailto and relative paths - javascript:/data: URLs are dropped to plain text. Computed in-Worker, no upstream. Keywords: markdown to html, md to html, markdown converter, render markdown, markdown parser, sanitized html.",
+    params: [{ name: "markdown", required: true, type: "string", description: "Markdown text to convert, 1-50000 characters (POST JSON body preferred)" }],
+    outputExample: { html: "<h1>Title</h1>\n<p>Hello <strong>world</strong></p>", sanitized: true, headings: [{ level: 1, text: "Title" }] },
+    produce: (p) => markdownToHtmlProduct(p) },
+  { path: "/v1/cron-expression", operationId: "cronExpression", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Cron expression API: plain-English explanation, parsed fields and next run times (names, ranges, steps, aliases, timezones)",
+    description: "Cron expression parser / crontab API for agents: pass ?expression=0 9 * * 1-5 and receive a plain-English explanation, the parsed value sets for every field and the next run times as ISO timestamps. Standard 5-field cron with optional leading seconds field, month/weekday names (JAN, MON), ranges, steps, lists, ? and @hourly/@daily/@weekly/@monthly/@yearly aliases; standard day-of-month/day-of-week OR semantics; optional ?tz= IANA timezone, ?from= start timestamp and ?count= 1-20. Computed in-Worker, deterministic, no upstream. Keywords: cron expression, crontab parser, cron schedule, next run, cron explain, schedule parser.",
+    params: [{ name: "expression", required: true, type: "string", description: "Cron expression, e.g. \"0 9 * * 1-5\" or @daily (URL-encode spaces and *)" }, { name: "count", required: false, type: "number", description: "Next runs to return, 1-20 (default 5)" }, { name: "tz", required: false, type: "string", description: "IANA timezone for the schedule (default UTC, e.g. Europe/Berlin)" }, { name: "from", required: false, type: "string", description: "ISO 8601 start timestamp; runs are strictly after it (default now)" }],
+    outputExample: { explanation: "Runs at 09:00, on Monday, Tuesday, Wednesday, Thursday, Friday (UTC).", nextRuns: ["2026-12-21T09:00:00.000Z"] },
+    produce: (p) => cronExpressionProduct(p) },
   { path: "/v1/screenshot", operationId: "screenshotCapture", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "Website screenshot API: capture any public web page as a PNG (base64) with width and crop options (thum.io)",
     description: "Website screenshot / thumbnail API for agents: pass a public URL and receive a real browser screenshot as base64 PNG (1200px viewport, resizable width 100-1200, crop height 100-2400), rendered by thum.io and cached 24h. Use for visual verification, link previews, archiving and QA. Keywords: screenshot api, website thumbnail, capture webpage, page preview image, browser screenshot, url to image.",
@@ -3722,7 +4235,7 @@ async function inputParams(request, url) {
 // --- MCP / A2A / llms.txt discovery (added 2026-12-13) ---
 // Dual-era MCP over Streamable HTTP at POST /mcp: legacy 2025-11-25
 // initialize handshake plus 2026-07-28 server/discover, stateless (no
-// session id). tools/list exposes all 70 paid services/bundles for free.
+// session id). tools/list exposes all 74 paid services/bundles for free.
 // tools/call follows the x402 MCP transport: without payment it returns a
 // tool result with isError:true whose structuredContent (mirrored byte-equal
 // in content[0].text) is the x402 v2 PaymentRequired challenge for the
@@ -3738,7 +4251,7 @@ async function inputParams(request, url) {
 const INDEX402_VERIFY_HASH = "fefecc6b5a5341440f9c5d3f85e2bd23058b71074718ccf8078baa6cd4224e8d";
 const MCP_PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MCP_SERVER_INFO = { name: "lens-extract-x402", title: "LensExtract x402 APIs", version: "1.0.0" };
-const MCP_INSTRUCTIONS = "LensExtract: 70 pay-per-call (63 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
+const MCP_INSTRUCTIONS = "LensExtract: 74 pay-per-call (67 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
 const b64utf8 = (s) => btoa(unescape(encodeURIComponent(s)));
 
 function handServices(env) {
@@ -3853,7 +4366,7 @@ async function processMcpMessage(msg, request, env, url) {
       return { status: 200, body: rpcResult(id, {}) };
     case "tools/call": {
       const svc = allServices(env).find((s) => s.operationId === params.name);
-      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 70 available tools.`) };
+      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 74 available tools.`) };
       const args = params.arguments && typeof params.arguments === "object" ? params.arguments : {};
       const metaPayment = params._meta && typeof params._meta === "object" ? params._meta["x402/payment"] : undefined;
       const headerPayment = request.headers.get("payment-signature") || request.headers.get("x-payment");
@@ -3921,7 +4434,7 @@ function mcpServerCard(origin) {
   return { $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
     name: "io.github.alkeke45-cpu/lens-extract-x402",
     title: "LensExtract x402 APIs",
-    description: "70 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
+    description: "74 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
     version: "1.0.0",
     websiteUrl: origin,
     repository: { url: "https://github.com/alkeke45-cpu/lens-extract-x402", source: "github" },
@@ -3937,7 +4450,7 @@ function agentCard(origin, env) {
   }));
   return {
     name: "LensExtract",
-    description: "70 pay-per-call x402 APIs for AI agents (63 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
+    description: "74 pay-per-call x402 APIs for AI agents (67 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
     supportedInterfaces: [{ url: `${origin}/a2a`, protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
     url: `${origin}/a2a`, protocolVersion: "1.0", version: "1.0.0",
     provider: { organization: "LensExtract", url: origin },
@@ -3977,7 +4490,7 @@ async function handleA2a(request, env, url) {
   const catalog = services.map((s) => ({ id: s.operationId, method: s.method, path: s.path, price: s.priceDisplay, currency: "USDC", network: "eip155:8453", paidEndpoint: svcPaidUrl(url.origin, s), summary: s.summary }));
   const reply = svc
     ? `${svc.operationId}: ${svc.summary}. Price ${svc.priceDisplay} USDC on Base (eip155:8453) per call via x402, no API key. Pay ${svc.method} ${svcPaidUrl(url.origin, svc)} (call unpaid first to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header), or use MCP tools/call at ${url.origin}/mcp and retry with params._meta["x402/payment"]. Product data is returned only after payment settles.`
-    : `LensExtract offers 70 pay-per-call x402 APIs (63 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
+    : `LensExtract offers 74 pay-per-call x402 APIs (67 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
   const taskId = crypto.randomUUID();
   const contextId = message.contextId || crypto.randomUUID();
   const agentMessage = v1
@@ -3988,14 +4501,14 @@ async function handleA2a(request, env, url) {
     id: taskId, contextId, kind: "task",
     status: { state: v1 ? "TASK_STATE_COMPLETED" : "completed", message: agentMessage, timestamp: new Date().toISOString() },
     artifacts: [{ artifactId: crypto.randomUUID(), name: "lens-extract-catalog",
-      description: "70 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
+      description: "74 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
       parts: [v1 ? { data: artifactData, mediaType: "application/json" } : { kind: "data", data: artifactData }] }],
     history: [message, agentMessage],
   }));
 }
 function llmsTxt(origin, env) {
   const lines = [
-    "# LensExtract — 70 pay-per-call x402 APIs for AI agents (63 services + 7 bundles)",
+    "# LensExtract — 74 pay-per-call x402 APIs for AI agents (67 services + 7 bundles)",
     "",
     "> Web extraction, crypto/DeFi market data, weather, geo, AI and utility APIs, plus 7 bundle endpoints that combine several services into one paid call below the sum of their standalone prices. Payment is per call in USDC on Base (eip155:8453) via the x402 protocol. No API key, no account, no subscription. Prices $0.001-$0.10 per call.",
     "",
@@ -4021,7 +4534,7 @@ function llmsTxt(origin, env) {
     "- DeFi yield/TVL questions: /v1/defi-yield-radar, /v1/defi-tvl, /v1/crypto-alpha-feed. Wallet/token checks: /v1/base-wallet-scan, /v1/token-info, /v1/token-contract-guard.",
     "- Is this token safe / worth trading: GET /v1/token-verdict?address=0x... ($0.005) for one scored verdict, or GET /v1/bundle/token-due-diligence?address=0x... ($0.015) for verdict + DEX data + contract guard + trending in one call.",
     "- Find a paid API for a job you cannot do: GET /v1/x402-discover?q=... ($0.002) searches the public x402 catalogs and recommends the best-priced endpoint.",
-    "- Generate text or an image: GET /v1/llm-chat?prompt=... ($0.002), GET /v1/image-generate?prompt=... ($0.01). Translate text: GET /v1/translate?text=...&target_lang=es ($0.005). Read text from an image: GET /v1/ocr?url=... ($0.01). Transcribe audio: GET /v1/transcribe?url=... ($0.02). Speak text: GET /v1/text-to-speech?text=...&lang=en ($0.01, MP3 base64). Embed text for RAG/semantic search: GET /v1/embeddings?text=... ($0.002, BGE-M3 1024-dim; POST {texts:[...]} batches up to 32). Convert a document to markdown: GET /v1/document-to-markdown?url=... ($0.005, PDF/DOCX/XLSX/HTML/CSV, max 5MB; or POST {base64, filename}). Score text tone: GET /v1/sentiment?text=... ($0.002). Extract named entities: GET /v1/entities?text=... ($0.002). Extract keywords: GET /v1/keywords?text=... ($0.002). Estimate candidate passphrase strength: POST /v1/password-strength ($0.001) scores a made-up test phrase; real account passwords are out of scope, made-up candidate phrases only; the phrase is never echoed, logged or stored. Convert units: GET /v1/unit-convert?value=100&from=km&to=mi ($0.001). Screenshot a page: GET /v1/screenshot?url=... ($0.002).",
+    "- Generate text or an image: GET /v1/llm-chat?prompt=... ($0.002), GET /v1/image-generate?prompt=... ($0.01). Translate text: GET /v1/translate?text=...&target_lang=es ($0.005). Read text from an image: GET /v1/ocr?url=... ($0.01). Transcribe audio: GET /v1/transcribe?url=... ($0.02). Speak text: GET /v1/text-to-speech?text=...&lang=en ($0.01, MP3 base64). Embed text for RAG/semantic search: GET /v1/embeddings?text=... ($0.002, BGE-M3 1024-dim; POST {texts:[...]} batches up to 32). Convert a document to markdown: GET /v1/document-to-markdown?url=... ($0.005, PDF/DOCX/XLSX/HTML/CSV, max 5MB; or POST {base64, filename}). Score text tone: GET /v1/sentiment?text=... ($0.002). Extract named entities: GET /v1/entities?text=... ($0.002). Extract keywords: GET /v1/keywords?text=... ($0.002). Estimate candidate passphrase strength: POST /v1/password-strength ($0.001) scores a made-up test phrase; real account passwords are out of scope, made-up candidate phrases only; the phrase is never echoed, logged or stored. Convert units: GET /v1/unit-convert?value=100&from=km&to=mi ($0.001). Diff two texts: POST /v1/text-diff {before, after} ($0.001). Validate JSON: POST /v1/json-validate {json} ($0.001, error position + optional schema check). Render markdown: POST /v1/markdown-to-html {markdown} ($0.001, sanitized). Parse cron: GET /v1/cron-expression?expression=0%209%20*%20*%201-5 ($0.001, explanation + next runs). Screenshot a page: GET /v1/screenshot?url=... ($0.002).",
     "- Utility micro-calls ($0.001 each): /v1/uuid, /v1/random, /v1/ip, /v1/ping, /v1/status, /v1/sun-times, /v1/public-holidays, /v1/dictionary - or all the core utilities in GET /v1/bundle/utility-pack ($0.004).",
     "",
     "## Errors (you are only charged for delivered data)",
@@ -4040,7 +4553,7 @@ function llmsTxt(origin, env) {
     "## MCP (Model Context Protocol)",
     "",
     `- Endpoint: POST ${origin}/mcp (stateless Streamable HTTP; initialize 2025-11-25 and server/discover 2026-07-28 both supported)`,
-    "- `tools/list` is free and lists all 70 tools with input schemas and exact prices.",
+    "- `tools/list` is free and lists all 74 tools with input schemas and exact prices.",
     "- Unpaid `tools/call` returns an isError result whose structuredContent is the x402 PaymentRequired challenge (price + paid endpoint, no product data). Retry with the signed payment at `params._meta[\"x402/payment\"]` to execute; the receipt returns at `result._meta[\"x402/payment-response\"]`.",
     "",
     "## A2A (Agent2Agent)",
@@ -4054,7 +4567,7 @@ function llmsTxt(origin, env) {
     `- x402 discovery: ${origin}/.well-known/x402`,
     `- Health: ${origin}/health`,
     "",
-    "## Services and bundles (70)",
+    "## Services and bundles (74)",
     "",
   ];
   for (const svc of allServices(env)) {

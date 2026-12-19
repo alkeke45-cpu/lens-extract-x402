@@ -468,11 +468,11 @@ const AGRENTING_DATA_SERVICES = {
   "crypto-alpha-feed": { label: "Crypto Alpha Feed", needs: null, produce: () => alphaFeedProduct() },
   "base-gas-and-sequencer": { label: "Base Gas & Sequencer", needs: null, produce: () => baseGasProduct() },
   "defi-yield-radar": { label: "DeFi Yield Radar", needs: null, produce: () => yieldRadarProduct() },
-  "token-contract-guard": { label: "Token Contract Guard", needs: "address", produce: (p) => tokenGuardProduct(p.address) },
+  "token-contract-guard": { label: "Token Contract Guard", needs: "address", produce: (p) => tokenGuardProduct(p.address, { allowDefault: true }) },
   "crypto-momentum-signals": { label: "Crypto Momentum Signals", needs: null, produce: () => momentumProduct() },
   "stablecoin-peg-monitor": { label: "Stablecoin Peg Monitor", needs: null, produce: () => pegProduct() },
   "fear-greed": { label: "Fear & Greed", needs: null, produce: () => fearGreedProduct() },
-  "base-wallet-scan": { label: "Base Wallet Scan", needs: "address", produce: (p) => walletScanProduct(p.address) },
+  "base-wallet-scan": { label: "Base Wallet Scan", needs: "address", produce: (p) => walletScanProduct(p.address, { allowDefault: true }) },
   "ens-lookup": { label: "ENS Lookup", needs: "ens", produce: (p) => ensProduct(p) },
   "weather": { label: "Weather Forecast", needs: "latlon", produce: (p) => weatherProduct(p) },
   "crypto-prices": { label: "Crypto Spot Prices", needs: null, produce: (p) => cryptoPricesProduct(p) },
@@ -902,12 +902,12 @@ const WALLET_PRICE_ATOMIC = "10000"; // $0.01
 const ENS_PRICE_ATOMIC = "5000"; // $0.005
 const GAS_DESC = "Live Base (eip155:8453) fee snapshot: L2 gas price, latest-block base fee and utilization, L1 blob base fee and a fee-history estimate, fetched live from public Base RPC endpoints at request time.";
 const YIELD_DESC = "Top USDC yields on Base and Arbitrum from the DeFiLlama yields dataset (fetched live at request time): project, pool, TVL and APY for the 20 highest-APY USDC pools with at least $100k TVL.";
-const GUARD_DESC = "Heuristic Base ERC-20 contract screen for ?address=: bytecode presence and size, EIP-1967 proxy detection, standard view decoding (name, symbol, decimals, totalSupply, owner). Heuristics only - not a honeypot simulation and not a safety guarantee.";
+const GUARD_DESC = "Heuristic Base ERC-20 contract screen for ?address= (if omitted, defaults to Base USDC 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 and the payload is marked defaultUsed:true): bytecode presence and size, EIP-1967 proxy detection, standard view decoding (name, symbol, decimals, totalSupply, owner). Heuristics only - not a honeypot simulation and not a safety guarantee.";
 const MOMENTUM_DESC = "Descriptive momentum statistics for BTC, ETH and SOL from Kraken daily candles (fetched live at request time): last price, 7-day change, RSI(14) and 30-day annualized realized volatility. Statistics only, not financial advice.";
 const PEG_DESC = "Stablecoin peg monitor: live prices and deviation from $1 in basis points for major USD stablecoins (USDT, USDC, DAI, FDUSD, USDe, PYUSD, TUSD, FRAX) from the DeFiLlama stablecoin price feed, fetched live at request time.";
 const FNG_DESC = "Crypto Fear & Greed index from alternative.me: current value and classification plus 30 days of history, fetched live at request time.";
-const WALLET_DESC = "Base wallet scan for ?address=: native ETH balance, transaction count, contract flag, and balances of USDC, WETH, DAI, cbBTC, AERO and USDbC, read live from public Base RPC endpoints.";
-const ENS_DESC = "ENS resolution via the free ensideas API: forward-resolve a .eth name (?name=) to its address, avatar and display name, or reverse-resolve an address (?address=) to its primary ENS name.";
+const WALLET_DESC = "Base wallet scan for ?address= (if omitted, defaults to this service's fleet wallet and the payload is marked defaultUsed:true): native ETH balance, transaction count, contract flag, and balances of USDC, WETH, DAI, cbBTC, AERO and USDbC, read live from public Base RPC endpoints.";
+const ENS_DESC = "ENS resolution via the free ensideas API (if no name/address is given, defaults to vitalik.eth and the payload is marked defaultUsed:true): forward-resolve a .eth name (?name=) to its address, avatar and display name, or reverse-resolve an address (?address=) to its primary ENS name.";
 const BASE_RPCS = ["https://mainnet.base.org", "https://base-rpc.publicnode.com", "https://base.llamarpc.com", "https://base.drpc.org"];
 async function rpcCall(method, params) {
   let lastErr = null;
@@ -996,7 +996,9 @@ async function yieldRadarProduct() {
     disclaimer: "APY figures are DeFiLlama's trailing values at fetch time and change continuously; high APY usually reflects reward emissions or elevated risk. Data only, not financial advice.",
   };
 }
-async function tokenGuardProduct(address) {
+async function tokenGuardProduct(address, opts = {}) {
+  const defaultUsed = !address && !!opts.allowDefault;
+  if (defaultUsed) address = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"; // Base USDC, documented default
   if (!address || !/^0x[0-9a-fA-F]{40}$/.test(address)) throw badRequest("missing or invalid ?address= (expected a 0x-prefixed 20-byte Base address)");
   const addr = address.toLowerCase();
   const call = (data) => rpcCall("eth_call", [{ to: addr, data }, "latest"]).then((x) => x.result).catch(() => null);
@@ -1015,7 +1017,7 @@ async function tokenGuardProduct(address) {
   checks.push({ check: "erc20_views_decodable", status: name && symbol && dec != null ? "pass" : "warn", detail: name && symbol && dec != null ? "name(), symbol() and decimals() all answered and decoded." : "One or more of name()/symbol()/decimals() did not answer or did not decode - non-standard or restricted token interface." });
   checks.push({ check: "owner_view", status: owner ? "info" : "info", detail: owner && hexToBig(owner) !== 0n ? `owner() answers ${"0x" + owner.slice(-40)}: a privileged owner exists - check what it can do in the verified source.` : "owner() did not answer or returned the zero address." });
   return {
-    product: "Token Contract Guard - Heuristic Screen", chain: "Base", chainId: 8453, address: addr, fetchedAt: nowIso(),
+    product: "Token Contract Guard - Heuristic Screen", chain: "Base", chainId: 8453, address: addr, ...(defaultUsed ? { defaultUsed: true, defaultInput: "address=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 (Base USDC); pass ?address= to screen another contract" } : {}), fetchedAt: nowIso(),
     source: "Public Base JSON-RPC endpoints (eth_getCode, eth_getStorageAt, eth_call) queried at request time",
     token: { name: decodeAbiString(name), symbol: decodeAbiString(symbol), decimals: dec, totalSupplyRaw: totalSupply ? hexToBig(totalSupply).toString() : null },
     isProxy: !!implAddr, implementation: implAddr, bytecodeBytes: hasCode ? (code.length - 2) / 2 : 0,
@@ -1088,7 +1090,9 @@ const WALLET_TOKENS = [
   { symbol: "AERO", address: "0x940181a94A35A4569E4529A3CDfB74e38FD98631", decimals: 18 },
   { symbol: "USDbC", address: "0xd9aAEc86B65D86f6A7B5B1b0c42FFA531710b6CA", decimals: 6 },
 ];
-async function walletScanProduct(address) {
+async function walletScanProduct(address, opts = {}) {
+  const defaultUsed = !address && !!opts.allowDefault;
+  if (defaultUsed) address = WORK_WALLET; // this service's fleet wallet, documented default
   if (!address || !/^0x[0-9a-fA-F]{40}$/.test(address)) throw badRequest("missing or invalid ?address= (expected a 0x-prefixed 20-byte Base address)");
   const addr = address.toLowerCase();
   const balData = "0x70a08231" + addr.slice(2).padStart(64, "0");
@@ -1100,7 +1104,7 @@ async function walletScanProduct(address) {
   ]);
   const ethWei = hexToBig(bal.result);
   return {
-    product: "Base Wallet Scan", chain: "Base", chainId: 8453, address: addr, fetchedAt: nowIso(),
+    product: "Base Wallet Scan", chain: "Base", chainId: 8453, address: addr, ...(defaultUsed ? { defaultUsed: true, defaultInput: `address=${WORK_WALLET} (this service's fleet wallet); pass ?address= to scan another wallet` } : {}), fetchedAt: nowIso(),
     source: "Public Base JSON-RPC endpoints (eth_getBalance, eth_getTransactionCount, eth_getCode, ERC-20 balanceOf) queried at request time",
     rpcUsed: bal.rpc,
     ethBalanceWei: ethWei.toString(), ethBalance: formatUnits(ethWei, 18),
@@ -1111,14 +1115,17 @@ async function walletScanProduct(address) {
   };
 }
 async function ensProduct(params) {
-  const q = params.name || params.address || params.q;
+  let q = params.name || params.address || params.q;
+  const defaultUsed = !q && !!params.allowDefault;
+  if (defaultUsed) q = "vitalik.eth"; // documented default
   if (q && !/^0x[0-9a-fA-F]{40}$/.test(q) && !/^[a-z0-9-]+(\.[a-z0-9-]+)*\.eth$/i.test(q)) throw badRequest("invalid ENS input (expected a .eth name or a 0x address)");
   if (!q) throw badRequest("missing parameter: pass ?name=vitalik.eth or ?address=0x...");
+  const dflt = defaultUsed ? { defaultUsed: true, defaultInput: "name=vitalik.eth; pass ?name= or ?address= to resolve another identity" } : {};
   const r = await fetch(`https://api.ensideas.com/ens/resolve/${encodeURIComponent(q)}`, { headers: { "user-agent": "LensExtract-EnsLookup/1.0 (+x402 service)" } });
   const j = await r.json().catch(() => null);
   if (!r.ok || !j) throw new Error(`ensideas API HTTP ${r.status}`);
-  if (j.error || (!j.address && !j.name)) return { product: "ENS Lookup", query: q, resolved: false, fetchedAt: nowIso(), source: "ensideas API (https://api.ensideas.com)", detail: j.message || "No ENS record resolved for this input." };
-  return { product: "ENS Lookup", query: q, resolved: true, address: j.address || null, name: j.name || null, displayName: j.displayName || null, avatar: j.avatar || null, fetchedAt: nowIso(), source: "ensideas API (https://api.ensideas.com) - free public ENS resolution service" };
+  if (j.error || (!j.address && !j.name)) return { product: "ENS Lookup", query: q, ...dflt, resolved: false, fetchedAt: nowIso(), source: "ensideas API (https://api.ensideas.com)", detail: j.message || "No ENS record resolved for this input." };
+  return { product: "ENS Lookup", query: q, ...dflt, resolved: true, address: j.address || null, name: j.name || null, displayName: j.displayName || null, avatar: j.avatar || null, fetchedAt: nowIso(), source: "ensideas API (https://api.ensideas.com) - free public ENS resolution service" };
 }
 
 // --- Demand pack: 12 new services (added 2026-12-11) ---
@@ -1337,14 +1344,16 @@ async function btcFeesProduct() {
 // 6. Token price/liquidity by contract (DexScreener) — $0.01, cache 60s.
 const DEX_CHAINS = { base: "base", ethereum: "ethereum", eth: "ethereum", arbitrum: "arbitrum", polygon: "polygon", optimism: "optimism", bsc: "bsc", solana: "solana", avalanche: "avalanche", linea: "linea", scroll: "scroll", zksync: "zksync", blast: "blast", mantle: "mantle", sui: "sui", ton: "ton" };
 async function tokenInfoProduct(p = {}) {
-  const address = String(p.address || "").trim();
+  let address = String(p.address || "").trim();
+  const defaultUsed = !address && !!p.allowDefault && String(p.chain || "base").toLowerCase().trim() === "base";
+  if (defaultUsed) address = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"; // Base USDC, documented default
   const chainRaw = String(p.chain || "base").toLowerCase().trim();
   if (!DEX_CHAINS[chainRaw]) throw badRequest(`unsupported ?chain=${chainRaw} (expected one of: ${Object.keys(DEX_CHAINS).join(", ")})`);
   const chain = DEX_CHAINS[chainRaw];
   const evm = /^0x[0-9a-fA-F]{40}$/.test(address);
   const sol = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address);
   if (chain === "solana" ? !sol : !evm) throw badRequest(chain === "solana" ? "missing or invalid ?address= (expected a Solana mint address)" : "missing or invalid ?address= (expected a 0x-prefixed 20-byte contract address)");
-  return cachedProduct(`token:${chain}:${address.toLowerCase()}`, 60000, async () => {
+  const out = await cachedProduct(`token:${chain}:${address.toLowerCase()}`, 60000, async () => {
     let j;
     // DexScreener rate-limits shared Cloudflare egress in bursts (observed
     // HTTP 429 live 2026-12-13); retry with backoff before giving up.
@@ -1371,6 +1380,7 @@ async function tokenInfoProduct(p = {}) {
       found: true, chain, address, pairCount: pairs.length, topPair: shape(pairs[0]), pairs: pairs.slice(0, 5).map(shape),
       note: "Top pair is the deepest-liquidity pool on the requested chain. DEX data only - verify contract safety separately before trading." };
   });
+  return defaultUsed ? { ...out, defaultUsed: true, defaultInput: "address=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 (Base USDC); pass ?address= for another contract" } : out;
 }
 
 // 7. Domain intel: DNS records (Cloudflare DoH) + RDAP whois — $0.005, cache 15 min.
@@ -3554,12 +3564,13 @@ async function cronExpressionProduct(p = {}) {
 
 // 36. Website screenshot (thum.io free tier) — $0.002, cache 24h.
 async function screenshotProduct(p = {}) {
-  const u = validateProbeUrl(p.url);
+  const defaultUsed = !p.url && !!p.allowDefault;
+  const u = validateProbeUrl(defaultUsed ? "https://example.com" : p.url); // documented default
   const width = p.width === undefined ? 600 : Number(p.width);
   if (!Number.isInteger(width) || width < 100 || width > 1200) throw badRequest("invalid ?width= (expected integer pixels 100-1200, default 600)");
   const crop = p.crop === undefined ? 1200 : Number(p.crop);
   if (!Number.isInteger(crop) || crop < 100 || crop > 2400) throw badRequest("invalid ?crop= (expected integer pixels 100-2400, default 1200)");
-  return cachedProduct(`screenshot:${width}:${crop}:${u.href}`, 86400000, async () => {
+  const out = await cachedProduct(`screenshot:${width}:${crop}:${u.href}`, 86400000, async () => {
     const shotUrl = `https://image.thum.io/get/noanimate/width/${width}/crop/${crop}/maxAge/24/${u.href}`;
     const r = await fetch(shotUrl, { signal: AbortSignal.timeout(25000), headers: { "user-agent": "LensExtract/1.0 (+x402 screenshot)" } });
     if (!r.ok) throw new Error(`thum.io HTTP ${r.status}`);
@@ -3573,6 +3584,7 @@ async function screenshotProduct(p = {}) {
       encoding: "base64", imageBase64: arrayBufferToBase64(buf), bytes: buf.byteLength,
       note: "imageBase64 is the complete image; decode it or prefix with data:image/png;base64, for inline HTML use. Viewport is 1200px wide before resize/crop." };
   });
+  return defaultUsed ? { ...out, defaultUsed: true, defaultInput: "url=https://example.com; pass ?url= to capture another page" } : out;
 }
 
 // 37. Polymarket odds — $0.005, cache 60s.
@@ -3875,10 +3887,10 @@ const NEW_SERVICE_CATALOG = [
     produce: () => btcFeesProduct() },
   { path: "/v1/token-info", operationId: "tokenInfo", priceAtomic: "10000", priceUsd: "0.010000", tag: "Finance",
     summary: "Token price & liquidity by contract address: DEX pairs, price, liquidity, FDV, volume and price change (DexScreener, Base/Ethereum/Solana+)",
-    description: "Token lookup API by contract address: live DEX price (USD and native), liquidity, fully diluted valuation, market cap, 5m/1h/6h/24h volume and price change, transaction counts and pair info for ERC-20/SPL tokens on Base, Ethereum, Arbitrum, Polygon, Optimism, BSC, Solana and more, via DexScreener. Keywords: token price, dex screener, liquidity, memecoin, contract address lookup, fdv, trading pairs.",
+    description: "Token lookup API by contract address (if ?address= is omitted, defaults to Base USDC and the payload is marked defaultUsed:true): live DEX price (USD and native), liquidity, fully diluted valuation, market cap, 5m/1h/6h/24h volume and price change, transaction counts and pair info for ERC-20/SPL tokens on Base, Ethereum, Arbitrum, Polygon, Optimism, BSC, Solana and more, via DexScreener. Keywords: token price, dex screener, liquidity, memecoin, contract address lookup, fdv, trading pairs.",
     params: [{ name: "address", required: true, type: "string", description: "Token contract/mint address" }, { name: "chain", required: false, type: "string", description: "Chain: base (default), ethereum, arbitrum, polygon, optimism, bsc, solana, avalanche, linea, scroll, zksync, blast, mantle, sui, ton" }],
     outputExample: { found: true, topPair: { dex: "uniswap", priceUsd: 1.0, liquidityUsd: 5000000 } },
-    produce: (p) => tokenInfoProduct(p) },
+    produce: (p) => tokenInfoProduct({ ...p, allowDefault: true }) },
   { path: "/v1/domain-intel", operationId: "domainIntel", priceAtomic: "5000", priceUsd: "0.005000", tag: "Data",
     summary: "Domain intel / WHOIS + DNS lookup: A/AAAA/MX/TXT/NS/CNAME/SOA records, registrar, registration and expiry dates (DoH + RDAP)",
     description: "Domain intelligence API: full DNS record lookup (A, AAAA, MX, TXT, NS, CNAME, SOA with TTLs) via Cloudflare DNS-over-HTTPS plus RDAP registration data - registrar, status, created/expires dates, nameservers and DNSSEC - for any domain. Keywords: whois, domain lookup, dns records, rdap, registrar, domain expiry, nameservers, osint.",
@@ -4169,10 +4181,10 @@ const NEW_SERVICE_CATALOG = [
     produce: (p) => cronExpressionProduct(p) },
   { path: "/v1/screenshot", operationId: "screenshotCapture", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "Website screenshot API: capture any public web page as a PNG (base64) with width and crop options (thum.io)",
-    description: "Website screenshot / thumbnail API for agents: pass a public URL and receive a real browser screenshot as base64 PNG (1200px viewport, resizable width 100-1200, crop height 100-2400), rendered by thum.io and cached 24h. Use for visual verification, link previews, archiving and QA. Keywords: screenshot api, website thumbnail, capture webpage, page preview image, browser screenshot, url to image.",
+    description: "Website screenshot / thumbnail API for agents: pass a public URL (if ?url= is omitted, defaults to https://example.com and the payload is marked defaultUsed:true) and receive a real browser screenshot as base64 PNG (1200px viewport, resizable width 100-1200, crop height 100-2400), rendered by thum.io and cached 24h. Use for visual verification, link previews, archiving and QA. Keywords: screenshot api, website thumbnail, capture webpage, page preview image, browser screenshot, url to image.",
     params: [{ name: "url", required: true, type: "string", description: "Public http(s) page URL to capture" }, { name: "width", required: false, type: "number", description: "Image width in pixels 100-1200 (default 600)" }, { name: "crop", required: false, type: "number", description: "Crop height in pixels 100-2400 (default 1200)" }],
     outputExample: { url: "https://example.com", width: 600, format: "png", encoding: "base64", bytes: 29025 },
-    produce: (p) => screenshotProduct(p) },
+    produce: (p) => screenshotProduct({ ...p, allowDefault: true }) },
   { path: "/v1/polymarket-odds", operationId: "polymarketOdds", priceAtomic: "5000", priceUsd: "0.005000", tag: "Finance",
     summary: "Polymarket odds API: live prediction-market questions with outcome prices, implied probabilities, decimal odds, 24h volume and liquidity",
     description: "Prediction market odds API: active Polymarket markets ranked by 24h volume (or liquidity / end date), each with outcome prices, implied probability percentages, decimal odds, volume and liquidity, plus optional keyword search. Live from the public Polymarket gamma API. Keywords: polymarket, prediction market odds, implied probability, betting odds data, election odds, event probability.",
@@ -4278,7 +4290,7 @@ function handServices(env) {
       summary: "Top 20 USDC yields on Base & Arbitrum by APY (DeFiLlama, live)", description: YIELD_DESC, params: [], produce: () => yieldRadarProduct() },
     { path: "/v1/token-contract-guard", operationId: "tokenContractGuard", method: "GET", priceAtomic: GUARD_PRICE_ATOMIC, priceDisplay: "$0.01", payTo: WORK_WALLET, tag: "Security",
       summary: "Heuristic Base ERC-20 screen: bytecode, EIP-1967 proxy, standard views", description: GUARD_DESC,
-      params: [{ name: "address", required: true, type: "string", description: "Base token contract address (0x...)" }], produce: (p) => tokenGuardProduct(p.address) },
+      params: [{ name: "address", required: true, type: "string", description: "Base token contract address (0x...)" }], produce: (p) => tokenGuardProduct(p.address, { allowDefault: true }) },
     { path: "/v1/crypto-momentum-signals", operationId: "cryptoMomentumSignals", method: "GET", priceAtomic: MOMENTUM_PRICE_ATOMIC, priceDisplay: "$0.01", payTo: WORK_WALLET, tag: "Finance",
       summary: "BTC/ETH/SOL momentum stats: price, 7d change, RSI(14), 30d realized volatility (Kraken, live)", description: MOMENTUM_DESC, params: [], produce: () => momentumProduct() },
     { path: "/v1/stablecoin-peg-monitor", operationId: "stablecoinPegMonitor", method: "GET", priceAtomic: PEG_PRICE_ATOMIC, priceDisplay: "$0.005", payTo: WORK_WALLET, tag: "Finance",
@@ -4287,11 +4299,11 @@ function handServices(env) {
       summary: "Crypto Fear & Greed index: current value/classification + 30d history (live)", description: FNG_DESC, params: [], produce: () => fearGreedProduct() },
     { path: "/v1/base-wallet-scan", operationId: "baseWalletScan", method: "GET", priceAtomic: WALLET_PRICE_ATOMIC, priceDisplay: "$0.01", payTo: WORK_WALLET, tag: "Data",
       summary: "Base address scan: ETH balance, tx count, contract flag, major token balances (live RPC)", description: WALLET_DESC,
-      params: [{ name: "address", required: true, type: "string", description: "Base address to scan (0x...)" }], produce: (p) => walletScanProduct(p.address) },
+      params: [{ name: "address", required: true, type: "string", description: "Base address to scan (0x...)" }], produce: (p) => walletScanProduct(p.address, { allowDefault: true }) },
     { path: "/v1/ens-lookup", operationId: "ensLookup", method: "GET", priceAtomic: ENS_PRICE_ATOMIC, priceDisplay: "$0.005", payTo: WORK_WALLET, tag: "Data",
       summary: "ENS forward/reverse resolution (?name=vitalik.eth or ?address=0x...)", description: ENS_DESC,
       params: [{ name: "name", required: false, type: "string", description: "ENS name to forward-resolve" }, { name: "address", required: false, type: "string", description: "Address to reverse-resolve" }],
-      produce: (p) => ensProduct(p) },
+      produce: (p) => ensProduct({ ...p, allowDefault: true }) },
   ];
 }
 function allServices(env) {
@@ -4664,14 +4676,16 @@ async function handleFetch(request, env, ctx) {
     }
     if (url.pathname === "/v1/extract" && (request.method === "POST" || request.method === "GET")) {
       let input = {};
-      if (request.method === "POST") { try { input = await request.json(); } catch { return json({ error: "body must be JSON" }, 400); } }
+      if (request.method === "POST") { try { input = await request.json(); } catch { input = {}; } if (!input || typeof input !== "object") input = {}; }
       else input = { url: url.searchParams.get("url"), maxChars: Number(url.searchParams.get("maxChars") || 20000) };
       const resource = `${url.origin}/v1/extract`;
       const need = (error) => {
         const body = requiredBodyV2(env, resource, error);
         return json(body, 402, { "payment-required": btoa(JSON.stringify(body)) });
       };
-      if (!input.url || !/^https?:\/\//i.test(input.url)) {
+      const defaultUsed = !input.url;
+      if (defaultUsed) input.url = "https://example.com"; // documented default when url is absent
+      if (!/^https?:\/\//i.test(input.url)) {
         if (request.headers.get("payment-signature") || request.headers.get("x-payment")) return json({ error: "body must include a valid http(s) url", retryable: false, fetchedAt: new Date().toISOString() }, 400);
         return need("PAYMENT-SIGNATURE header is required; body must include a valid http(s) url");
       }
@@ -4699,7 +4713,13 @@ async function handleFetch(request, env, ctx) {
       }
       if (!verdict.ok) return need(verdict.reason);
       const maxChars = Math.min(Number(input.maxChars) || 20000, 50000);
-      const r = await fetch(input.url, { headers: { "user-agent": "LensExtract/1.0 (+x402 service)" }, redirect: "follow" });
+      let r = await fetch(input.url, { headers: { "user-agent": "LensExtract/1.0 (+x402 service)" }, redirect: "follow" }).catch(() => null);
+      if (!r || !r.ok) {
+        // One retry with a browser-like UA: some origins 403/429 the service UA.
+        const r2 = await fetch(input.url, { headers: { "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "accept-language": "en-US,en;q=0.9" }, redirect: "follow" }).catch(() => null);
+        if (r2 && r2.ok) r = r2; else if (r2 && !r) r = r2;
+      }
+      if (!r) return json({ error: "upstream fetch failed (network error after one retry)" }, 502);
       if (!r.ok) return json({ error: `upstream returned HTTP ${r.status}` }, 502);
       const raw = await r.text();
       const { title, markdown } = htmlToMarkdown(raw);
@@ -4707,7 +4727,7 @@ async function handleFetch(request, env, ctx) {
       const receiptHeaders = verdict.version === 2
         ? { "payment-response": btoa(JSON.stringify({ success: true, transaction: verdict.transaction, network: caip2(env), payer: verdict.payer })) }
         : { "x-payment-response": btoa(JSON.stringify({ success: true, network: env.NETWORK || "base", payer: verdict.payer })) };
-      return json({ url: input.url, finalUrl: r.url, title, markdown: clipped, text: clipped, wordCount: clipped.split(/\s+/).filter(Boolean).length, truncated: markdown.length > maxChars, fetchedAt: new Date().toISOString(), source: "Direct fetch of the target page at request time" }, 200, receiptHeaders);
+      return json({ url: input.url, ...(defaultUsed ? { defaultUsed: true, defaultInput: "url=https://example.com; pass a url in the JSON body to extract another page" } : {}), finalUrl: r.url, title, markdown: clipped, text: clipped, wordCount: clipped.split(/\s+/).filter(Boolean).length, truncated: markdown.length > maxChars, fetchedAt: new Date().toISOString(), source: "Direct fetch of the target page at request time" }, 200, receiptHeaders);
     }
     if (url.pathname === "/v1/morpho-vault-audit" && (request.method === "GET" || request.method === "POST")) {
       return handlePaidJson(request, env, url, { description: MORPHO_AUDIT_DESC, priceAtomic: MORPHO_AUDIT_PRICE, payTo: WORK_WALLET, inputProps: {}, outputProps: { product: { type: "string" }, snapshotDate: { type: "string" }, count: { type: "number" }, vaults: { type: "array" } }, outputExample: { product: "Morpho Vaults V2 - Verified Census & Timelock Audit", snapshotDate: "2026-12-18", count: 64, vaults: [] } }, async () => morphoAuditProduct());
@@ -4723,7 +4743,7 @@ async function handleFetch(request, env, ctx) {
     }
     if (url.pathname === "/v1/token-contract-guard" && (request.method === "GET" || request.method === "POST")) {
       const p = await inputParams(request, url);
-      return handlePaidJson(request, env, url, { description: GUARD_DESC, priceAtomic: GUARD_PRICE_ATOMIC, payTo: WORK_WALLET, inputProps: { address: { type: "string", description: "Base ERC-20 contract address to screen (query ?address= or JSON body)" } }, inputRequired: ["address"], outputProps: { address: { type: "string" }, isProxy: { type: "boolean" }, checks: { type: "array" }, disclaimer: { type: "string" } }, outputExample: { address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", isProxy: false, checks: [] } }, async () => tokenGuardProduct(p.address));
+      return handlePaidJson(request, env, url, { description: GUARD_DESC, priceAtomic: GUARD_PRICE_ATOMIC, payTo: WORK_WALLET, inputProps: { address: { type: "string", description: "Base ERC-20 contract address to screen (query ?address= or JSON body)" } }, inputRequired: ["address"], outputProps: { address: { type: "string" }, isProxy: { type: "boolean" }, checks: { type: "array" }, disclaimer: { type: "string" } }, outputExample: { address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", isProxy: false, checks: [] } }, async () => tokenGuardProduct(p.address, { allowDefault: true }));
     }
     if (url.pathname === "/v1/crypto-momentum-signals" && (request.method === "GET" || request.method === "POST")) {
       return handlePaidJson(request, env, url, { description: MOMENTUM_DESC, priceAtomic: MOMENTUM_PRICE_ATOMIC, payTo: WORK_WALLET, inputProps: {}, outputProps: { assets: { type: "array" } }, outputExample: { assets: [{ symbol: "BTC", lastPriceUsd: 100000, rsi14: 55.2 }] } }, momentumProduct);
@@ -4736,11 +4756,11 @@ async function handleFetch(request, env, ctx) {
     }
     if (url.pathname === "/v1/base-wallet-scan" && (request.method === "GET" || request.method === "POST")) {
       const p = await inputParams(request, url);
-      return handlePaidJson(request, env, url, { description: WALLET_DESC, priceAtomic: WALLET_PRICE_ATOMIC, payTo: WORK_WALLET, inputProps: { address: { type: "string", description: "Base address to scan (query ?address= or JSON body)" } }, inputRequired: ["address"], outputProps: { address: { type: "string" }, ethBalance: { type: "string" }, transactionCount: { type: "number" }, tokens: { type: "array" } }, outputExample: { ethBalance: "0", transactionCount: 0, tokens: [] } }, async () => walletScanProduct(p.address));
+      return handlePaidJson(request, env, url, { description: WALLET_DESC, priceAtomic: WALLET_PRICE_ATOMIC, payTo: WORK_WALLET, inputProps: { address: { type: "string", description: "Base address to scan (query ?address= or JSON body)" } }, inputRequired: ["address"], outputProps: { address: { type: "string" }, ethBalance: { type: "string" }, transactionCount: { type: "number" }, tokens: { type: "array" } }, outputExample: { ethBalance: "0", transactionCount: 0, tokens: [] } }, async () => walletScanProduct(p.address, { allowDefault: true }));
     }
     if (url.pathname === "/v1/ens-lookup" && (request.method === "GET" || request.method === "POST")) {
       const p = await inputParams(request, url);
-      return handlePaidJson(request, env, url, { description: ENS_DESC, priceAtomic: ENS_PRICE_ATOMIC, payTo: WORK_WALLET, inputProps: { name: { type: "string", description: "ENS name to forward-resolve (query ?name= or JSON body)" }, address: { type: "string", description: "Address to reverse-resolve (query ?address= or JSON body)" } }, outputProps: { resolved: { type: "boolean" }, address: { type: "string" }, name: { type: "string" } }, outputExample: { resolved: true, name: "vitalik.eth", address: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045" } }, async () => ensProduct(p));
+      return handlePaidJson(request, env, url, { description: ENS_DESC, priceAtomic: ENS_PRICE_ATOMIC, payTo: WORK_WALLET, inputProps: { name: { type: "string", description: "ENS name to forward-resolve (query ?name= or JSON body)" }, address: { type: "string", description: "Address to reverse-resolve (query ?address= or JSON body)" } }, outputProps: { resolved: { type: "boolean" }, address: { type: "string" }, name: { type: "string" } }, outputExample: { resolved: true, name: "vitalik.eth", address: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045" } }, async () => ensProduct({ ...p, allowDefault: true }));
     }
     const catalogSvc = NEW_SERVICE_CATALOG.find((svc) => svc.path === url.pathname);
     if (catalogSvc && (request.method === "GET" || request.method === "POST")) {

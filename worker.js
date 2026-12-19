@@ -70,7 +70,7 @@ function bazaarExtension() {
 function openApiDoc(origin) {
   const doc = {
     openapi: "3.1.0",
-    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
+    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, text hashing (SHA/MD5/HMAC), CSV/JSON and YAML/JSON conversion, IBAN validation, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
     servers: [{ url: origin }],
     paths: { "/v1/extract": { post: {
       operationId: "extract", summary: "Extract - Clean markdown/text extraction from a web page URL", tags: ["Data"],
@@ -528,6 +528,10 @@ const AGRENTING_DATA_SERVICES = {
   "json-validate": { label: "JSON Validator", needs: "json", produce: (p) => jsonValidateProduct(p) },
   "markdown-to-html": { label: "Markdown to HTML", needs: "markdown", produce: (p) => markdownToHtmlProduct(p) },
   "cron-expression": { label: "Cron Expression Parser", needs: "expression", produce: (p) => cronExpressionProduct(p) },
+  "hash-text": { label: "Hash Text", needs: "text", produce: (p) => hashTextProduct(p) },
+  "csv-json": { label: "CSV <-> JSON Converter", needs: "csv", produce: (p) => csvJsonProduct(p) },
+  "yaml-json": { label: "YAML <-> JSON Converter", needs: "yaml", produce: (p) => yamlJsonProduct(p) },
+  "iban-validate": { label: "IBAN Validator", needs: "iban", produce: (p) => ibanValidateProduct(p) },
   "screenshot": { label: "Website Screenshot", needs: "url", produce: (p) => screenshotProduct(p) },
   "polymarket-odds": { label: "Polymarket Odds", needs: null, produce: (p) => polymarketProduct(p) },
   "phone-validate": { label: "Phone Validation", needs: "phone", produce: (p) => phoneValidateProduct(p) },
@@ -3563,6 +3567,518 @@ async function cronExpressionProduct(p = {}) {
 }
 
 // 36. Website screenshot (thum.io free tier) — $0.002, cache 24h.
+
+// Data-utility pack 2026-12-19 (measured Bazaar demand 2026-12-19:
+// hash text 441 calls/30d, 36 payers, median $0.002, top 400/7 @ $0.001;
+// csv<->json 155/34 median $0.002; yaml<->json 138/20 median $0.0025;
+// iban validate 104/32 median $0.0025). All four are pure in-Worker code,
+// $0.001 each, no upstream source.
+const hexOfBytes = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const b64OfBytes = (buf) => { let s = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
+// Pure-JS MD5 (WebCrypto has no MD5: crypto.subtle.digest("MD5") throws
+// NotSupportedError - verified locally 2026-12-19). RFC 1321.
+function md5Bytes(input) {
+  const S = [7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+  const K = []; for (let i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296);
+  const origLen = input.length;
+  const padded = new Uint8Array((((origLen + 8) >> 6) + 1) << 6);
+  padded.set(input); padded[origLen] = 0x80;
+  const dv = new DataView(padded.buffer);
+  dv.setUint32(padded.length - 8, (origLen << 3) >>> 0, true);
+  dv.setUint32(padded.length - 4, Math.floor(origLen / 536870912), true);
+  let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+  const rotl = (x, c) => (x << c) | (x >>> (32 - c));
+  for (let off = 0; off < padded.length; off += 64) {
+    const M = []; for (let i = 0; i < 16; i++) M[i] = dv.getUint32(off + i * 4, true);
+    let A = a0, B = b0, C = c0, D = d0;
+    for (let i = 0; i < 64; i++) {
+      let F, g;
+      if (i < 16) { F = (B & C) | (~B & D); g = i; }
+      else if (i < 32) { F = (D & B) | (~D & C); g = (5 * i + 1) % 16; }
+      else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) % 16; }
+      else { F = C ^ (B | ~D); g = (7 * i) % 16; }
+      const tmp = D; D = C; C = B;
+      B = (B + rotl((A + F + K[i] + M[g]) | 0, S[i])) | 0;
+      A = tmp;
+    }
+    a0 = (a0 + A) | 0; b0 = (b0 + B) | 0; c0 = (c0 + C) | 0; d0 = (d0 + D) | 0;
+  }
+  const out = new Uint8Array(16), odv = new DataView(out.buffer);
+  [a0, b0, c0, d0].forEach((v, i) => odv.setUint32(i * 4, v >>> 0, true));
+  return out;
+}
+async function hashTextProduct(p = {}) {
+  const text = p.text ?? p.input ?? p.data ?? p.message;
+  if (typeof text !== "string")
+    throw badRequest("missing or invalid input (expected {text} string, e.g. POST {\"text\":\"hello\",\"algorithms\":[\"sha256\",\"md5\"]}; empty string is allowed)");
+  if (text.length > 100000) throw badRequest("invalid input (text must be at most 100000 characters)");
+  const ALGOS = { sha1: "SHA-1", sha256: "SHA-256", sha384: "SHA-384", sha512: "SHA-512", md5: null };
+  let algos = p.algorithms ?? p.algorithm ?? p.algos ?? ["sha256"];
+  if (typeof algos === "string") algos = algos.split(/[,\s]+/).filter(Boolean);
+  if (!Array.isArray(algos) || algos.length === 0 || algos.length > 5)
+    throw badRequest("invalid algorithms (expected an array or comma list drawn from sha1, sha256, sha384, sha512, md5)");
+  algos = [...new Set(algos.map((a) => String(a).toLowerCase().replace(/[-_]/g, "")))];
+  for (const a of algos) if (!(a in ALGOS)) throw badRequest(`invalid algorithm "${a}" (supported: sha1, sha256, sha384, sha512, md5)`);
+  const encoding = String(p.encoding ?? p.outputEncoding ?? "hex").toLowerCase();
+  if (encoding !== "hex" && encoding !== "base64") throw badRequest("invalid encoding (expected \"hex\" or \"base64\")");
+  const hmacKey = p.hmacKey ?? (p.hmac && typeof p.hmac === "object" ? p.hmac.key : undefined);
+  let hmacAlgos = null;
+  if (hmacKey != null) {
+    if (typeof hmacKey !== "string" || hmacKey.length === 0 || hmacKey.length > 1000)
+      throw badRequest("invalid hmacKey (expected a non-empty string of at most 1000 characters, supplied by you for this call only; it is never echoed, logged or stored)");
+    const ha = p.hmacAlgorithm ?? (p.hmac && typeof p.hmac === "object" ? p.hmac.algorithm : undefined);
+    hmacAlgos = ha == null ? algos : (Array.isArray(ha) ? ha : String(ha).split(/[,\s]+/).filter(Boolean)).map((a) => String(a).toLowerCase().replace(/[-_]/g, ""));
+    for (const a of hmacAlgos) if (!(a in ALGOS)) throw badRequest(`invalid hmacAlgorithm "${a}" (supported: sha1, sha256, sha384, sha512, md5)`);
+  }
+  const bytes = new TextEncoder().encode(text);
+  const enc = (buf) => (encoding === "hex" ? hexOfBytes(buf) : b64OfBytes(buf));
+  const hashes = {};
+  for (const a of algos) hashes[a] = enc(a === "md5" ? md5Bytes(bytes) : await crypto.subtle.digest(ALGOS[a], bytes));
+  let hmac = null;
+  if (hmacKey != null) {
+    hmac = {};
+    const keyBytes = new TextEncoder().encode(hmacKey);
+    for (const a of hmacAlgos) {
+      if (a === "md5") {
+        let k = keyBytes.length > 64 ? md5Bytes(keyBytes) : keyBytes;
+        const ipad = new Uint8Array(64), opad = new Uint8Array(64);
+        for (let i = 0; i < 64; i++) { const b = i < k.length ? k[i] : 0; ipad[i] = b ^ 0x36; opad[i] = b ^ 0x5c; }
+        const inner = new Uint8Array(64 + bytes.length); inner.set(ipad); inner.set(bytes, 64);
+        const outer = new Uint8Array(80); outer.set(opad); outer.set(md5Bytes(inner), 64);
+        hmac[a] = enc(md5Bytes(outer));
+      } else {
+        const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: ALGOS[a] }, false, ["sign"]);
+        hmac[a] = enc(await crypto.subtle.sign("HMAC", key, bytes));
+      }
+    }
+  }
+  return { product: "Hash Text - SHA-1/SHA-256/SHA-384/SHA-512/MD5 Digests + Optional HMAC", fetchedAt: nowIso(),
+    source: "Computed in-Worker (WebCrypto for SHA family and HMAC; pure-JS RFC 1321 MD5 because WebCrypto has no MD5); input and any HMAC key are used for this call only, never echoed, logged or stored",
+    byteLength: bytes.length, charLength: text.length, encoding, algorithms: algos, hashes,
+    ...(hmac ? { hmac } : {}),
+    note: "MD5 and SHA-1 are collision-broken: fine for checksums/dedup/legacy matching, not for security signatures. Default algorithm is sha256; pass algorithms:[\"sha256\",\"sha512\",\"md5\"] for several at once, hmacKey for HMAC of the same algorithms." };
+}
+
+function csvDelimiterOf(p) {
+  let d = p.delimiter ?? p.separator ?? ",";
+  if (d === "\\t" || d === "tab") d = "\t";
+  if (typeof d !== "string" || d.length !== 1 || d === '"' || d === "\n" || d === "\r")
+    throw badRequest("invalid delimiter (expected a single character such as \",\", \";\", \"|\" or \"\\t\")");
+  return d;
+}
+const csvBool = (v, dflt) => (v == null ? dflt : v === true || v === "true" || v === "1" || v === 1);
+function parseCsv(text, delimiter) {
+  const rows = []; let row = [], field = "", inQuotes = false, quoted = false, quoteLine = 1, line = 1, i = 0;
+  const endField = () => { row.push(field); field = ""; quoted = false; };
+  const endRow = () => { endField(); rows.push(row); row = []; };
+  while (i < text.length) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') { if (text[i + 1] === '"') { field += '"'; i += 2; continue; } inQuotes = false; i++; continue; }
+      if (ch === "\n") line++;
+      field += ch; i++; continue;
+    }
+    if (ch === '"' && field === "" && !quoted) { inQuotes = true; quoted = true; quoteLine = line; i++; continue; }
+    if (ch === delimiter) { endField(); i++; continue; }
+    if (ch === "\r" || ch === "\n") { if (ch === "\r" && text[i + 1] === "\n") i++; i++; line++; endRow(); continue; }
+    field += ch; i++;
+  }
+  if (inQuotes) throw badRequest(`invalid csv (unterminated quoted field starting at line ${quoteLine})`);
+  if (field !== "" || row.length > 0 || quoted) endRow();
+  while (rows.length && rows[rows.length - 1].length === 1 && rows[rows.length - 1][0] === "") rows.pop();
+  return rows;
+}
+function csvInfer(v) {
+  if (v === "") return null;
+  if (/^(true|false)$/i.test(v)) return v.toLowerCase() === "true";
+  if (/^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(v)) { const n = Number(v); if (isFinite(n)) return n; }
+  return v;
+}
+async function csvJsonProduct(p = {}) {
+  const delimiter = csvDelimiterOf(p);
+  const header = csvBool(p.header ?? p.hasHeader, true);
+  const dirRaw = String(p.direction ?? p.mode ?? p.to ?? "").toLowerCase().replace(/[_\s]/g, "-");
+  const hasCsv = typeof p.csv === "string";
+  const jsonIn = p.json ?? p.rows ?? p.data ?? p.records;
+  let direction = null;
+  if (["csv-to-json", "csv2json", "to-json", "json"].includes(dirRaw)) direction = "csv-to-json";
+  else if (["json-to-csv", "json2csv", "to-csv", "csv"].includes(dirRaw)) direction = "json-to-csv";
+  else if (dirRaw) throw badRequest("invalid direction (expected \"csv-to-json\" or \"json-to-csv\")");
+  else direction = hasCsv ? "csv-to-json" : "json-to-csv";
+  if (direction === "csv-to-json") {
+    if (!hasCsv) throw badRequest("missing or invalid input (expected {csv} string, e.g. POST {\"csv\":\"name,age\\nAda,36\"}; or direction:\"json-to-csv\" with {json:[...]})");
+    if (p.csv.length > 100000) throw badRequest("invalid csv (at most 100000 characters)");
+    const rows = parseCsv(p.csv.replace(/^\uFEFF/, ""), delimiter);
+    if (rows.length === 0) throw badRequest("invalid csv (no rows found)");
+    if (rows.length > 5001) throw badRequest("invalid csv (at most 5000 data rows)");
+    const width = rows[0].length;
+    if (width > 100) throw badRequest("invalid csv (at most 100 columns)");
+    for (let r = 1; r < rows.length; r++)
+      if (rows[r].length !== width)
+        throw badRequest(`invalid csv (row ${r + 1} has ${rows[r].length} fields, expected ${width} like the first row)`);
+    const infer = csvBool(p.inferTypes, false);
+    const trim = csvBool(p.trim, false);
+    const cell = (v) => { const s = trim ? v.trim() : v; return infer ? csvInfer(s) : s; };
+    if (!header) {
+      const data = rows.map((r) => r.map(cell));
+      return { product: "CSV <-> JSON Converter", fetchedAt: nowIso(), source: "Computed in-Worker (RFC 4180 parsing: quoted fields, embedded delimiters/newlines, doubled quotes)",
+        direction, delimiter, header: false, rowCount: data.length, columnCount: width, rows: data,
+        note: "Values stay strings unless inferTypes:true. Pass header:true (default) for objects keyed by the first row." };
+    }
+    const seen = {}; const columns = rows[0].map((h, idx) => {
+      let name = (trim ? h.trim() : h) || `column${idx + 1}`;
+      if (seen[name]) { seen[name]++; name = `${name}_${seen[name]}`; } else seen[name] = 1;
+      return name;
+    });
+    const records = rows.slice(1).map((r) => { const o = {}; columns.forEach((c, idx) => { o[c] = cell(r[idx]); }); return o; });
+    return { product: "CSV <-> JSON Converter", fetchedAt: nowIso(), source: "Computed in-Worker (RFC 4180 parsing: quoted fields, embedded delimiters/newlines, doubled quotes)",
+      direction, delimiter, header: true, columns, rowCount: records.length, columnCount: width, rows: records,
+      note: "Values stay strings unless inferTypes:true (numbers/booleans/null). Duplicate headers are suffixed _2, _3." };
+  }
+  let data = jsonIn;
+  if (typeof data === "string") {
+    if (data.length > 100000) throw badRequest("invalid json (at most 100000 characters)");
+    try { data = JSON.parse(data); } catch (e) { throw badRequest(`invalid json string (${e.message}; expected a JSON array of objects or arrays)`); }
+  }
+  if (!Array.isArray(data))
+    throw badRequest("missing or invalid input (expected {json:[{...},...]} array of objects, or array of arrays, e.g. POST {\"json\":[{\"name\":\"Ada\",\"age\":36}]}; or {csv:\"...\"} for the other direction)");
+  if (data.length > 5000) throw badRequest("invalid json (at most 5000 rows)");
+  let columns = null;
+  if (Array.isArray(p.columns) && p.columns.length) columns = p.columns.map(String);
+  const isObjRow = (r) => r && typeof r === "object" && !Array.isArray(r);
+  if (!columns && data.length && data.every(isObjRow)) {
+    columns = [];
+    for (const r of data) for (const k of Object.keys(r)) if (!columns.includes(k)) columns.push(k);
+  }
+  if (columns && columns.length > 100) throw badRequest("invalid json (at most 100 columns)");
+  const cellText = (v) => (v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
+  const quote = (s) => (s.includes(delimiter) || s.includes('"') || s.includes("\n") || s.includes("\r") ? '"' + s.replace(/"/g, '""') + '"' : s);
+  const lines = [];
+  if (header && columns) lines.push(columns.map(quote).join(delimiter));
+  for (const r of data) {
+    if (Array.isArray(r)) lines.push(r.map((v) => quote(cellText(v))).join(delimiter));
+    else if (isObjRow(r)) { if (!columns) throw badRequest("invalid json (object rows need columns or a uniform shape)"); lines.push(columns.map((c) => quote(cellText(r[c]))).join(delimiter)); }
+    else throw badRequest("invalid json (each row must be an object or an array)");
+  }
+  return { product: "CSV <-> JSON Converter", fetchedAt: nowIso(), source: "Computed in-Worker (RFC 4180 quoting: fields containing the delimiter, quotes or newlines are quoted, quotes doubled)",
+    direction, delimiter, header: !!(header && columns), columns: columns || [], rowCount: data.length, csv: lines.join("\r\n"),
+    note: "Nested objects/arrays are JSON-encoded into their cell; null becomes an empty field. Pass columns:[...] to fix column order/subset, header:false to omit the header row." };
+}
+
+// YAML subset: block mappings/sequences (nested by indentation, sequences of
+// mappings), flow collections [..]/{..}, single/double-quoted and plain typed
+// scalars, literal/folded block scalars (| > with +/- chomping), comments,
+// one document. Anchors/aliases/tags/merge keys are REJECTED with a line
+// number (never silently mis-parsed). Dates stay strings; .inf/.nan are
+// rejected because JSON cannot represent them.
+function yamlStripComment(s) {
+  let sq = false, dq = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (dq) { if (ch === "\\") i++; else if (ch === '"') dq = false; continue; }
+    if (sq) { if (ch === "'") { if (s[i + 1] === "'") i++; else sq = false; } continue; }
+    if (ch === '"') dq = true;
+    else if (ch === "'") sq = true;
+    else if (ch === "#" && (i === 0 || s[i - 1] === " " || s[i - 1] === "\t")) return s.slice(0, i).replace(/\s+$/, "");
+  }
+  return s.replace(/\s+$/, "");
+}
+function yamlPlainScalar(s, line) {
+  if (s === "" || /^(null|Null|NULL|~)$/.test(s)) return null;
+  if (/^(true|True|TRUE)$/.test(s)) return true;
+  if (/^(false|False|FALSE)$/.test(s)) return false;
+  if (/^[+-]?(\.inf|\.Inf|\.INF)$/.test(s) || /^(\.nan|\.NaN|\.NAN)$/.test(s))
+    throw badRequest(`invalid yaml at line ${line} (non-finite value "${s}" cannot be represented in JSON)`);
+  if (/^[+-]?0x[0-9a-fA-F_]+$/.test(s)) return parseInt(s.replace(/_/g, ""), 16) * (s.startsWith("-") ? -1 : 1);
+  if (/^[+-]?0o[0-7_]+$/.test(s)) return parseInt(s.replace(/_/g, "").replace(/^[+-]?0o/, ""), 8) * (s.startsWith("-") ? -1 : 1);
+  if (/^[+-]?(\d[\d_]*)?$/.test(s) && /\d/.test(s)) return Number(s.replace(/_/g, ""));
+  if (/^[+-]?(\d[\d_]*)?(\.\d*)?([eE][+-]?\d+)?$/.test(s) && /\d/.test(s) && /[.eE]/.test(s)) return Number(s.replace(/_/g, ""));
+  return s;
+}
+function yamlFlow(s, line) {
+  let i = 0;
+  const err = (m) => { throw badRequest(`invalid yaml at line ${line} (${m})`); };
+  const ws = () => { while (s[i] === " ") i++; };
+  function value() {
+    ws();
+    const ch = s[i];
+    if (ch === "[") { i++; const arr = []; ws(); if (s[i] === "]") { i++; return arr; }
+      for (;;) { arr.push(value()); ws(); if (s[i] === ",") { i++; continue; } if (s[i] === "]") { i++; return arr; } err("expected , or ] in flow sequence"); } }
+    if (ch === "{") { i++; const obj = {}; ws(); if (s[i] === "}") { i++; return obj; }
+      for (;;) { const k = value(); if (typeof k !== "string" && typeof k !== "number") err("flow mapping key must be a scalar"); ws();
+        if (s[i] !== ":") err("expected : in flow mapping"); i++; obj[String(k)] = value(); ws();
+        if (s[i] === ",") { i++; continue; } if (s[i] === "}") { i++; return obj; } err("expected , or } in flow mapping"); } }
+    if (ch === '"' || ch === "'") return quoted();
+    if (ch === "&" || ch === "*" || ch === "!") err("anchors, aliases and tags are not supported in this YAML subset");
+    const start = i;
+    while (i < s.length && !",]}".includes(s[i]) && !(s[i] === ":" && (s[i + 1] === " " || s[i + 1] === "," || s[i + 1] === "}" || s[i + 1] === "]" || i + 1 >= s.length))) i++;
+    const raw = s.slice(start, i).trim();
+    if (raw === "") err("empty value in flow collection");
+    return yamlPlainScalar(raw, line);
+  }
+  function quoted() {
+    const q = s[i]; let out = ""; i++;
+    while (i < s.length) {
+      const ch = s[i];
+      if (q === "'") { if (ch === "'") { if (s[i + 1] === "'") { out += "'"; i += 2; continue; } i++; return out; } out += ch; i++; continue; }
+      if (ch === "\\") { const n = s[i + 1]; const map = { n: "\n", t: "\t", r: "\r", "0": "\0", "\\": "\\", '"': '"', "/": "/", b: "\b", f: "\f" };
+        if (n === "u") { out += String.fromCharCode(parseInt(s.slice(i + 2, i + 6), 16)); i += 6; continue; }
+        if (!(n in map)) err(`unknown escape \\${n} in double-quoted string`);
+        out += map[n]; i += 2; continue; }
+      if (ch === '"') { i++; return out; }
+      out += ch; i++;
+    }
+    err("unterminated quoted string");
+  }
+  const v = value(); ws();
+  if (i < s.length) err(`unexpected trailing characters "${s.slice(i, i + 20)}"`);
+  return v;
+}
+function yamlInlineValue(s, line) {
+  if (/^[&*!]/.test(s) || /\s[&*][\w-]+(\s|$)/.test(s))
+    throw badRequest(`invalid yaml at line ${line} (anchors, aliases and tags are not supported in this YAML subset)`);
+  if (s.startsWith("[") || s.startsWith("{") || s.startsWith('"') || s.startsWith("'")) return yamlFlow(s, line);
+  if (/:(\s|$)/.test(s)) throw badRequest(`invalid yaml at line ${line} (mapping value ": " inside a plain scalar; quote the string)`);
+  return yamlPlainScalar(s, line);
+}
+function parseYamlSubset(text) {
+  const rawLines = text.replace(/^\uFEFF/, "").split(/\r\n?|\n/);
+  if (rawLines.length > 5000) throw badRequest("invalid yaml (at most 5000 lines)");
+  const lines = [];
+  let docStarted = false;
+  rawLines.forEach((raw, idx) => {
+    const num = idx + 1;
+    if (/^\t/.test(raw) || /^ +\t/.test(raw)) throw badRequest(`invalid yaml at line ${num} (tab indentation is not allowed; use spaces)`);
+    const content0 = raw.replace(/^ +/, "");
+    const indent = raw.length - content0.length;
+    const content = yamlStripComment(content0);
+    if (content === "") { lines.push({ indent, content: "", num, raw, blank: true }); return; }
+    if (content.startsWith("%")) throw badRequest(`invalid yaml at line ${num} (directives are not supported in this YAML subset)`);
+    if (content === "---" || content.startsWith("--- ")) {
+      if (docStarted || lines.some((l) => !l.blank)) throw badRequest(`invalid yaml at line ${num} (multiple documents are not supported; send one document)`);
+      docStarted = true;
+      const rest = content.slice(3).trim();
+      if (rest) lines.push({ indent: 0, content: rest, num, raw });
+      return;
+    }
+    if (content === "...") return;
+    lines.push({ indent, content, num, raw });
+  });
+  let pos = 0;
+  const peek = () => { while (pos < lines.length && lines[pos].blank) pos++; return pos < lines.length ? lines[pos] : null; };
+  const keyRe = /^("(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^:\s][^:]*?):(\s+(.*))?$/;
+  function parseBlockScalar(parentIndent, indicator, line) {
+    const folded = indicator.startsWith(">");
+    const chomp = indicator.includes("-") ? "strip" : indicator.includes("+") ? "keep" : "clip";
+    const collected = []; let blockIndent = null;
+    while (pos < lines.length) {
+      const l = lines[pos];
+      if (l.blank) { collected.push(""); pos++; continue; }
+      if (blockIndent === null) {
+        if (l.indent <= parentIndent) break;
+        blockIndent = l.indent;
+      }
+      if (l.indent < blockIndent) break;
+      collected.push(l.raw.slice(blockIndent));
+      pos++;
+    }
+    while (collected.length && collected[collected.length - 1] === "") collected.pop();
+    let body;
+    if (!folded) body = collected.join("\n");
+    else {
+      body = ""; let prevBlank = true;
+      for (const ln of collected) {
+        if (ln === "") { body += "\n"; prevBlank = true; continue; }
+        if (!prevBlank) body += ln.startsWith(" ") ? "\n" : " ";
+        body += ln; prevBlank = false;
+      }
+    }
+    if (chomp === "clip" && body !== "") body += "\n";
+    if (chomp === "keep" && body !== "") body += "\n";
+    return body;
+  }
+  function parseBlock(indent, depth) {
+    if (depth > 50) throw badRequest("invalid yaml (nesting deeper than 50 levels)");
+    const first = peek();
+    if (!first) return null;
+    if (first.indent < indent) return null;
+    if (first.content === "-" || first.content.startsWith("- ")) return parseSequence(first.indent, depth);
+    if (keyRe.test(first.content)) return parseMapping(first.indent, depth);
+    pos++;
+    const v = yamlInlineValue(first.content, first.num);
+    const next = peek();
+    if (next && next.indent >= indent)
+      throw badRequest(`invalid yaml at line ${next.num} (unexpected content after a scalar document value)`);
+    return v;
+  }
+  function parseMapping(indent, depth) {
+    const obj = {};
+    for (;;) {
+      const l = peek();
+      if (!l || l.indent !== indent || l.content === "-" || l.content.startsWith("- ")) break;
+      const m = l.content.match(keyRe);
+      if (!m) throw badRequest(`invalid yaml at line ${l.num} (expected "key: value" at indentation ${indent})`);
+      let key = m[1].trim();
+      if (key.startsWith('"') || key.startsWith("'")) key = yamlFlow(key, l.num);
+      else if (key === "<<") throw badRequest(`invalid yaml at line ${l.num} (merge keys are not supported in this YAML subset)`);
+      if (Object.prototype.hasOwnProperty.call(obj, key))
+        throw badRequest(`invalid yaml at line ${l.num} (duplicate key "${key}")`);
+      const rest = (m[3] ?? "").trim();
+      pos++;
+      if (rest === "") {
+        const next = peek();
+        if (!next || next.indent < indent) obj[key] = null;
+        else if (next.indent > indent) obj[key] = parseBlock(next.indent, depth + 1);
+        else if (next.content === "-" || next.content.startsWith("- ")) obj[key] = parseSequence(indent, depth + 1);
+        else obj[key] = null;
+      } else if (/^[|>][+-]?\d*$/.test(rest) || /^[|>]\d*[+-]$/.test(rest)) {
+        obj[key] = parseBlockScalar(indent, rest, l.num);
+      } else obj[key] = yamlInlineValue(rest, l.num);
+    }
+    return obj;
+  }
+  function parseSequence(indent, depth) {
+    const arr = [];
+    for (;;) {
+      const l = peek();
+      if (!l || l.indent !== indent || !(l.content === "-" || l.content.startsWith("- "))) break;
+      const rest = l.content === "-" ? "" : l.content.slice(2).trim();
+      if (rest === "") {
+        pos++;
+        const next = peek();
+        arr.push(next && next.indent > indent ? parseBlock(next.indent, depth + 1) : null);
+      } else if (/^[|>][+-]?\d*$/.test(rest) || /^[|>]\d*[+-]$/.test(rest)) {
+        pos++;
+        arr.push(parseBlockScalar(indent, rest, l.num));
+      } else {
+        lines[pos] = { indent: indent + 2, content: rest, num: l.num, raw: l.raw };
+        arr.push(parseBlock(indent + 2, depth + 1));
+      }
+    }
+    return arr;
+  }
+  const first = peek();
+  if (!first) throw badRequest("invalid yaml (empty document)");
+  const value = parseBlock(first.indent, 0);
+  const rest = peek();
+  if (rest) throw badRequest(`invalid yaml at line ${rest.num} (unexpected content; check indentation)`);
+  return value;
+}
+function yamlScalarOut(v) {
+  if (v === null || v === undefined) return "null";
+  if (typeof v === "boolean" || typeof v === "number") return String(v);
+  const s = String(v);
+  const needsQuote = s === "" || s !== s.trim() || /[\n\r\t]/.test(s) ||
+    /^[-?:,[\]{}#&*!|>'"%@`]/.test(s) || /:(\s|$)/.test(s) || /\s#/.test(s) ||
+    /^(null|Null|NULL|~|true|True|TRUE|false|False|FALSE)$/.test(s) ||
+    /^[+-]?(\d[\d_]*)?(\.\d*)?([eE][+-]?\d+)?$/.test(s) && /\d/.test(s) ||
+    /^[+-]?0x[0-9a-fA-F]+$/.test(s);
+  return needsQuote ? JSON.stringify(s) : s;
+}
+function yamlEmit(v, indent) {
+  const pad = " ".repeat(indent);
+  if (Array.isArray(v)) {
+    if (v.length === 0) return "[]";
+    return v.map((item) => {
+      if (item && typeof item === "object") {
+        const inner = yamlEmit(item, indent + 2).split("\n");
+        inner[0] = pad + "- " + inner[0].slice(indent + 2);
+        return inner.join("\n");
+      }
+      return pad + "- " + yamlScalarOut(item);
+    }).join("\n");
+  }
+  if (v && typeof v === "object") {
+    const keys = Object.keys(v);
+    if (keys.length === 0) return "{}";
+    return keys.map((k) => {
+      const key = yamlScalarOut(k);
+      const val = v[k];
+      if (val && typeof val === "object" && !(Array.isArray(val) && val.length === 0) && !(typeof val === "object" && !Array.isArray(val) && Object.keys(val).length === 0))
+        return `${pad}${key}:\n${yamlEmit(val, indent + 2)}`;
+      if (val && typeof val === "object") return `${pad}${key}: ${Array.isArray(val) ? "[]" : "{}"}`;
+      return `${pad}${key}: ${yamlScalarOut(val)}`;
+    }).join("\n");
+  }
+  return pad + yamlScalarOut(v);
+}
+async function yamlJsonProduct(p = {}) {
+  const dirRaw = String(p.direction ?? p.mode ?? p.to ?? "").toLowerCase().replace(/[_\s]/g, "-");
+  const hasYaml = typeof p.yaml === "string";
+  const jsonIn = p.json ?? p.data ?? p.value;
+  let direction = null;
+  if (["yaml-to-json", "yaml2json", "to-json", "json"].includes(dirRaw)) direction = "yaml-to-json";
+  else if (["json-to-yaml", "json2yaml", "to-yaml", "yaml"].includes(dirRaw)) direction = "json-to-yaml";
+  else if (dirRaw) throw badRequest("invalid direction (expected \"yaml-to-json\" or \"json-to-yaml\")");
+  else direction = hasYaml ? "yaml-to-json" : "json-to-yaml";
+  const subsetNote = "Supported YAML subset: block mappings/sequences nested by indentation, sequences of mappings, flow [..]/{..}, quoted/plain typed scalars, literal/folded block scalars, comments, one document. Anchors/aliases/tags/merge keys/multi-document are rejected with a line number; dates stay strings.";
+  if (direction === "yaml-to-json") {
+    if (!hasYaml) throw badRequest("missing or invalid input (expected {yaml} string, e.g. POST {\"yaml\":\"name: Ada\\nage: 36\"}; or direction:\"json-to-yaml\" with {json:{...}})");
+    if (p.yaml.length > 100000) throw badRequest("invalid yaml (at most 100000 characters)");
+    const value = parseYamlSubset(p.yaml);
+    return { product: "YAML <-> JSON Converter", fetchedAt: nowIso(), source: "Computed in-Worker (documented YAML subset parser, errors carry line numbers)",
+      direction, json: value, rootType: Array.isArray(value) ? "array" : value === null ? "null" : typeof value, note: subsetNote };
+  }
+  let data = jsonIn;
+  if (typeof data === "string") {
+    if (data.length > 100000) throw badRequest("invalid json (at most 100000 characters)");
+    try { data = JSON.parse(data); } catch (e) { throw badRequest(`invalid json string (${e.message}; expected any JSON value)`); }
+  }
+  if (data === undefined)
+    throw badRequest("missing or invalid input (expected {json} any JSON value, e.g. POST {\"json\":{\"name\":\"Ada\",\"tags\":[\"a\",\"b\"]}}; or {yaml:\"...\"} for the other direction)");
+  const yaml = yamlEmit(data, 0) + "\n";
+  if (yaml.length > 200000) throw badRequest("invalid json (converted yaml would exceed 200000 characters)");
+  return { product: "YAML <-> JSON Converter", fetchedAt: nowIso(), source: "Computed in-Worker (YAML emitter, strings quoted whenever plain form would change type or meaning)",
+    direction, yaml, rootType: Array.isArray(data) ? "array" : data === null ? "null" : typeof data, note: subsetNote };
+}
+
+const IBAN_LENGTHS = { AL:28, AD:24, AT:20, AZ:28, BH:22, BE:16, BA:20, BR:29, BG:22, CR:22, HR:21, CY:28, CZ:24, DK:18, DO:28, EE:20, FO:18, FI:18, FR:27, GE:22, DE:22, GI:23, GR:27, GL:18, GT:28, HU:28, IS:26, IE:22, IL:23, IT:27, JO:30, KZ:20, XK:20, KW:30, LV:21, LB:28, LI:21, LT:20, LU:20, MT:31, MR:27, MU:30, MC:27, MD:24, ME:22, NL:18, MK:19, NO:15, PK:24, PS:29, PL:28, PT:25, QA:29, RO:24, SM:27, SA:24, RS:22, SK:24, SI:19, ES:24, SE:24, CH:21, TL:23, TN:24, TR:26, AE:23, GB:22, VA:22, VG:24, AO:25, BJ:28, BF:27, CM:27, CV:25, CF:27, TD:27, KM:27, CG:27, DJ:27, EG:29, GQ:27, GA:27, GW:25, HN:28, IQ:23, LY:25, MG:27, ML:28, MZ:25, NI:28, NE:28, RU:33, ST:25, SN:28, SC:31, SL:32, SO:23, SD:18, TG:28, UA:29, BY:28 };
+const IBAN_BBAN_PATTERNS = { DE:/^\d{18}$/, GB:/^[A-Z]{4}\d{6}\d{8}$/, FR:/^\d{10}[A-Z0-9]{11}\d{2}$/, CH:/^\d{5}[A-Z0-9]{12}$/, NL:/^[A-Z]{4}\d{10}$/, ES:/^\d{20}$/, IT:/^[A-Z]\d{10}[A-Z0-9]{12}$/, BE:/^\d{12}$/, AT:/^\d{16}$/, PL:/^\d{24}$/, IE:/^[A-Z]{4}\d{6}\d{8}$/, SE:/^\d{20}$/, NO:/^\d{11}$/, DK:/^\d{14}$/, FI:/^\d{14}$/, PT:/^\d{21}$/, GR:/^\d{7}[A-Z0-9]{16}$/, AE:/^\d{19}$/, SA:/^\d{2}[A-Z0-9]{18}$/, QA:/^[A-Z]{4}[A-Z0-9]{21}$/, TR:/^\d{22}$/, CZ:/^\d{20}$/, HU:/^\d{24}$/, RO:/^[A-Z]{4}[A-Z0-9]{16}$/, HR:/^\d{17}$/, SK:/^\d{20}$/, SI:/^\d{15}$/, LU:/^\d{3}[A-Z0-9]{13}$/, MT:/^[A-Z]{4}\d{5}[A-Z0-9]{18}$/, CY:/^\d{8}[A-Z0-9]{16}$/, EE:/^\d{16}$/, LV:/^[A-Z]{4}[A-Z0-9]{13}$/, LT:/^\d{16}$/, BG:/^[A-Z]{4}\d{6}[A-Z0-9]{8}$/, IS:/^\d{22}$/, LI:/^\d{5}[A-Z0-9]{12}$/, MC:/^\d{10}[A-Z0-9]{11}\d{2}$/, SM:/^[A-Z]\d{10}[A-Z0-9]{12}$/, AD:/^\d{8}[A-Z0-9]{12}$/, AL:/^\d{8}[A-Z0-9]{16}$/, BA:/^\d{16}$/, ME:/^\d{18}$/, MK:/^\d{3}[A-Z0-9]{10}\d{2}$/, RS:/^\d{18}$/, XK:/^\d{16}$/, GE:/^[A-Z]{2}\d{16}$/, MD:/^[A-Z0-9]{20}$/, UA:/^\d{6}[A-Z0-9]{19}$/, BY:/^[A-Z0-9]{4}\d{4}[A-Z0-9]{16}$/, IL:/^\d{19}$/, JO:/^[A-Z]{4}\d{4}[A-Z0-9]{18}$/, KW:/^[A-Z]{4}[A-Z0-9]{22}$/, LB:/^\d{4}[A-Z0-9]{20}$/, PK:/^[A-Z]{4}[A-Z0-9]{16}$/, PS:/^[A-Z]{4}[A-Z0-9]{21}$/, BH:/^[A-Z]{4}[A-Z0-9]{14}$/, MU:/^[A-Z]{4}\d{19}[A-Z]{3}$/, SC:/^[A-Z]{4}\d{20}[A-Z]{3}$/, DO:/^[A-Z0-9]{4}\d{20}$/, CR:/^\d{18}$/, GT:/^[A-Z0-9]{24}$/, BR:/^\d{23}[A-Z][A-Z0-9]$/, AZ:/^[A-Z]{4}[A-Z0-9]{20}$/, KZ:/^\d{3}[A-Z0-9]{13}$/, VA:/^\d{18}$/, VG:/^[A-Z]{4}\d{16}$/, FO:/^\d{14}$/, GL:/^\d{14}$/, GI:/^[A-Z]{4}[A-Z0-9]{15}$/, MR:/^\d{23}$/, TN:/^\d{20}$/, TL:/^\d{19}$/ };
+const IBAN_COUNTRY_NAMES = { DE:"Germany", GB:"United Kingdom", FR:"France", CH:"Switzerland", NL:"Netherlands", ES:"Spain", IT:"Italy", BE:"Belgium", AT:"Austria", PL:"Poland", IE:"Ireland", SE:"Sweden", NO:"Norway", DK:"Denmark", FI:"Finland", PT:"Portugal", GR:"Greece", AE:"United Arab Emirates", SA:"Saudi Arabia", QA:"Qatar", KW:"Kuwait", BH:"Bahrain", OM:"Oman", TR:"Turkey", CZ:"Czechia", HU:"Hungary", RO:"Romania", HR:"Croatia", SK:"Slovakia", SI:"Slovenia", LU:"Luxembourg", MT:"Malta", CY:"Cyprus", EE:"Estonia", LV:"Latvia", LT:"Lithuania", BG:"Bulgaria", IS:"Iceland", LI:"Liechtenstein", MC:"Monaco", AD:"Andorra", AL:"Albania", BA:"Bosnia and Herzegovina", ME:"Montenegro", MK:"North Macedonia", RS:"Serbia", XK:"Kosovo", GE:"Georgia", MD:"Moldova", UA:"Ukraine", BY:"Belarus", IL:"Israel", JO:"Jordan", LB:"Lebanon", PK:"Pakistan", PS:"Palestine", EG:"Egypt", TN:"Tunisia", MR:"Mauritania" };
+function ibanMod97(s) {
+  let rem = 0;
+  for (const ch of s) {
+    const v = ch >= "0" && ch <= "9" ? ch : String(ch.charCodeAt(0) - 55);
+    for (const d of v) rem = (rem * 10 + (d.charCodeAt(0) - 48)) % 97;
+  }
+  return rem;
+}
+async function ibanValidateProduct(p = {}) {
+  const raw = p.iban ?? p.value ?? p.code ?? p.account;
+  if (typeof raw !== "string" || raw.trim() === "")
+    throw badRequest("missing or invalid input (expected {iban} string, e.g. ?iban=DE89%203704%200044%200532%200130%2000 or POST {\"iban\":\"GB29NWBK60161331926819\"})");
+  if (raw.length > 64) throw badRequest("invalid iban (at most 64 characters including spaces)");
+  const iban = raw.replace(/[\s-]/g, "").toUpperCase();
+  const issues = [];
+  const country = /^[A-Z]{2}/.test(iban) ? iban.slice(0, 2) : null;
+  if (!country) issues.push("must start with a 2-letter ISO country code");
+  if (!/^[A-Z0-9]+$/.test(iban)) issues.push("contains characters other than letters and digits");
+  const checkDigits = /^\d{2}$/.test(iban.slice(2, 4)) ? iban.slice(2, 4) : null;
+  if (!checkDigits) issues.push("positions 3-4 must be the 2 numeric check digits");
+  const expectedLength = country && IBAN_LENGTHS[country] ? IBAN_LENGTHS[country] : null;
+  if (country && !expectedLength) issues.push(`country code "${country}" is not in the IBAN registry table used here`);
+  if (expectedLength && iban.length !== expectedLength)
+    issues.push(`length ${iban.length} does not match the ${country} IBAN length ${expectedLength}`);
+  if (iban.length < 15 || iban.length > 34) issues.push("IBAN length must be 15-34 characters");
+  const bban = iban.length > 4 ? iban.slice(4) : "";
+  const pattern = country ? IBAN_BBAN_PATTERNS[country] : null;
+  if (pattern && expectedLength && iban.length === expectedLength && !pattern.test(bban))
+    issues.push(`BBAN structure does not match the ${country} national format`);
+  let mod97 = null, expectedCheckDigits = null;
+  if (country && checkDigits && /^[A-Z0-9]+$/.test(iban) && iban.length >= 5) {
+    mod97 = ibanMod97(bban + country + checkDigits);
+    if (mod97 !== 1) issues.push("mod-97 check failed (check digits do not match the account number)");
+    expectedCheckDigits = String(98 - ibanMod97(bban + country + "00")).padStart(2, "0");
+  }
+  const formatted = iban.replace(/(.{4})/g, "$1 ").trim();
+  return { product: "IBAN Validator - Mod-97, Country Length and BBAN Structure", fetchedAt: nowIso(),
+    source: "Computed in-Worker (ISO 13616 mod-97, per-country registry lengths and BBAN structure patterns)",
+    valid: issues.length === 0, iban, formatted, country,
+    countryName: country ? (IBAN_COUNTRY_NAMES[country] || null) : null,
+    length: iban.length, expectedLength, checkDigits, expectedCheckDigits, bban, mod97, issues,
+    note: "Format validation only: a valid result means the IBAN is well-formed with correct check digits; it does not prove the account exists, is open, or belongs to anyone. Spaces and hyphens in the input are ignored." };
+}
+
 async function screenshotProduct(p = {}) {
   const defaultUsed = !p.url && !!p.allowDefault;
   const u = validateProbeUrl(defaultUsed ? "https://example.com" : p.url); // documented default
@@ -4069,7 +4585,7 @@ const NEW_SERVICE_CATALOG = [
     summary: "Status API: LensExtract service status and catalog size, or an HTTP status summary (final URL, headers, timing) for any public URL (utility micro-call)",
     description: "Status check API: with no parameters returns this service's status, version and catalog size; with ?url= it follows redirects and returns that URL's HTTP status, final URL, content type/length, server, cache headers and response time. Keywords: status api, http status checker, website status, url status, health status, uptime.",
     params: [{ name: "url", required: false, type: "string", description: "Public http(s) URL to summarize; omit for LensExtract service status" }],
-    outputExample: { ok: true, service: "lens-extract", catalogSize: 74 },
+    outputExample: { ok: true, service: "lens-extract", catalogSize: 78 },
     produce: (p) => statusProduct(p) },
   { path: "/v1/x402-discover", operationId: "x402Discover", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "x402 service discovery API: search the public HIVE402 + 402index catalogs by capability and get ranked paid endpoints with prices, price statistics and a recommendation",
@@ -4179,6 +4695,30 @@ const NEW_SERVICE_CATALOG = [
     params: [{ name: "expression", required: true, type: "string", description: "Cron expression, e.g. \"0 9 * * 1-5\" or @daily (URL-encode spaces and *)" }, { name: "count", required: false, type: "number", description: "Next runs to return, 1-20 (default 5)" }, { name: "tz", required: false, type: "string", description: "IANA timezone for the schedule (default UTC, e.g. Europe/Berlin)" }, { name: "from", required: false, type: "string", description: "ISO 8601 start timestamp; runs are strictly after it (default now)" }],
     outputExample: { explanation: "Runs at 09:00, on Monday, Tuesday, Wednesday, Thursday, Friday (UTC).", nextRuns: ["2026-12-21T09:00:00.000Z"] },
     produce: (p) => cronExpressionProduct(p) },
+  { path: "/v1/hash-text", operationId: "hashText", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Hash text API: SHA-256/SHA-1/SHA-384/SHA-512/MD5 digests of any text in one call, optional HMAC with your key (hex or base64)",
+    description: "Hash / checksum API for agents: POST {text} (up to 100000 characters) and receive digests for the algorithms you ask for - sha256 (default), sha1, sha384, sha512 and md5, several in one call - as hex or base64, plus byte length. Optional hmacKey returns HMAC of the same algorithms with a key you supply for this call only (never echoed, logged or stored). Use for dedup keys, content fingerprints, cache keys, webhook signature checks and legacy MD5 matching. MD5/SHA-1 are collision-broken and offered for checksums/legacy matching, not security signatures. Computed in-Worker, deterministic, no upstream. Keywords: hash text, sha256 hash, md5 hash, sha1, sha512, checksum, hmac, hash generator, fingerprint.",
+    params: [{ name: "text", required: true, type: "string", description: "Text to hash, up to 100000 characters (empty string allowed; POST JSON body preferred)" }, { name: "algorithms", required: false, type: "array", description: "Algorithms to compute: any of sha1, sha256, sha384, sha512, md5 (default [sha256])" }, { name: "encoding", required: false, type: "string", description: "Digest encoding: hex (default) or base64" }, { name: "hmacKey", required: false, type: "string", description: "Optional HMAC key supplied by you for this call only (never echoed/logged/stored); returns HMAC for the same algorithms" }],
+    outputExample: { byteLength: 3, encoding: "hex", hashes: { sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", md5: "900150983cd24fb0d6963f7d28e17f72" } },
+    produce: (p) => hashTextProduct(p) },
+  { path: "/v1/csv-json", operationId: "csvJson", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "CSV to JSON and JSON to CSV converter API: RFC 4180 quoting, custom delimiter, header handling, optional type inference",
+    description: "CSV <-> JSON converter API for agents, both directions in one endpoint: POST {csv: \"name,age\\nAda,36\"} and receive records keyed by the header row (or arrays with header:false), or POST {json: [{...}, ...]} and receive RFC 4180 CSV text. Correct quoting both ways - delimiters, quotes and newlines inside quoted fields, doubled-quote escapes, CRLF - plus custom delimiter (comma, semicolon, pipe, tab), duplicate-header suffixing, optional inferTypes (numbers/booleans/null) and columns subset/order for JSON to CSV. Up to 100000 characters, 5000 rows, 100 columns; ragged rows and unterminated quotes are HTTP 400 naming the row/line, never charged. Computed in-Worker, no upstream. Keywords: csv to json, json to csv, csv converter, csv parser, convert csv, spreadsheet to json.",
+    params: [{ name: "csv", required: false, type: "string", description: "CSV text to convert to JSON, up to 100000 characters (POST JSON body preferred)" }, { name: "json", required: false, type: "array", description: "JSON array of objects (or arrays) to convert to CSV, up to 5000 rows; a JSON string is also accepted" }, { name: "direction", required: false, type: "string", description: "csv-to-json or json-to-csv (default: inferred from which input you send)" }, { name: "delimiter", required: false, type: "string", description: "Single-character delimiter (default comma; \";\", \"|\" or \"\\t\" for tab)" }, { name: "header", required: false, type: "boolean", description: "First row is a header (default true)" }, { name: "inferTypes", required: false, type: "boolean", description: "CSV to JSON: convert numeric/boolean/empty cells to number/boolean/null (default false, strings kept)" }],
+    outputExample: { direction: "csv-to-json", columns: ["name", "age"], rowCount: 1, rows: [{ name: "Ada", age: "36" }] },
+    produce: (p) => csvJsonProduct(p) },
+  { path: "/v1/yaml-json", operationId: "yamlJson", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "YAML to JSON and JSON to YAML converter API: nested maps/sequences, flow collections, block scalars, line-numbered errors",
+    description: "YAML <-> JSON converter API for agents, both directions in one endpoint: POST {yaml: \"name: Ada\\nage: 36\"} and receive the JSON value, or POST {json: {...}} and receive YAML text with strings quoted whenever plain form would change type or meaning. Documented YAML subset: block mappings and sequences nested by indentation (including sequences of mappings), flow collections [..] and {..}, single/double-quoted and plain typed scalars (numbers, booleans, null; dates stay strings), literal/folded block scalars, comments, one document. Anchors, aliases, tags, merge keys and multi-document input are rejected with the exact line number instead of being silently mis-parsed; duplicate keys and tab indentation likewise. Up to 100000 characters. Computed in-Worker, no upstream. Keywords: yaml to json, json to yaml, yaml converter, yaml parser, convert yaml, config converter.",
+    params: [{ name: "yaml", required: false, type: "string", description: "YAML text to convert to JSON, up to 100000 characters (POST JSON body preferred)" }, { name: "json", required: false, type: "object", description: "Any JSON value to convert to YAML (object, array or scalar; a JSON string is also accepted)" }, { name: "direction", required: false, type: "string", description: "yaml-to-json or json-to-yaml (default: inferred from which input you send)" }],
+    outputExample: { direction: "yaml-to-json", json: { name: "Ada", age: 36 }, rootType: "object" },
+    produce: (p) => yamlJsonProduct(p) },
+  { path: "/v1/iban-validate", operationId: "ibanValidate", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "IBAN validation API: ISO 13616 mod-97 check digits, per-country length and BBAN structure, formatted output",
+    description: "IBAN validator API for payment, signup and invoicing agents: pass ?iban=DE89 3704 0044 0532 0130 00 (spaces/hyphens ignored, any case) and receive valid true/false with every issue listed - mod-97 check-digit verification, per-country registry length, national BBAN structure pattern - plus country and country name, check digits and the expected check digits, BBAN, and the canonical space-grouped format. Format validation only: a valid result means the IBAN is well-formed with correct check digits; it does not prove the account exists or belongs to anyone. Computed in-Worker, deterministic, no upstream. Keywords: iban validate, iban checker, iban validation, mod 97, bank account validation, sepa iban, check iban.",
+    params: [{ name: "iban", required: true, type: "string", description: "IBAN to validate, spaces optional (e.g. DE89 3704 0044 0532 0130 00 or GB29NWBK60161331926819)" }],
+    outputExample: { valid: true, iban: "DE89370400440532013000", formatted: "DE89 3704 0044 0532 0130 00", country: "DE", countryName: "Germany", issues: [] },
+    produce: (p) => ibanValidateProduct(p) },
   { path: "/v1/screenshot", operationId: "screenshotCapture", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "Website screenshot API: capture any public web page as a PNG (base64) with width and crop options (thum.io)",
     description: "Website screenshot / thumbnail API for agents: pass a public URL (if ?url= is omitted, defaults to https://example.com and the payload is marked defaultUsed:true) and receive a real browser screenshot as base64 PNG (1200px viewport, resizable width 100-1200, crop height 100-2400), rendered by thum.io and cached 24h. Use for visual verification, link previews, archiving and QA. Keywords: screenshot api, website thumbnail, capture webpage, page preview image, browser screenshot, url to image.",
@@ -4247,7 +4787,7 @@ async function inputParams(request, url) {
 // --- MCP / A2A / llms.txt discovery (added 2026-12-13) ---
 // Dual-era MCP over Streamable HTTP at POST /mcp: legacy 2025-11-25
 // initialize handshake plus 2026-07-28 server/discover, stateless (no
-// session id). tools/list exposes all 74 paid services/bundles for free.
+// session id). tools/list exposes all 78 paid services/bundles for free.
 // tools/call follows the x402 MCP transport: without payment it returns a
 // tool result with isError:true whose structuredContent (mirrored byte-equal
 // in content[0].text) is the x402 v2 PaymentRequired challenge for the
@@ -4263,7 +4803,7 @@ async function inputParams(request, url) {
 const INDEX402_VERIFY_HASH = "fefecc6b5a5341440f9c5d3f85e2bd23058b71074718ccf8078baa6cd4224e8d";
 const MCP_PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MCP_SERVER_INFO = { name: "lens-extract-x402", title: "LensExtract x402 APIs", version: "1.0.0" };
-const MCP_INSTRUCTIONS = "LensExtract: 74 pay-per-call (67 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
+const MCP_INSTRUCTIONS = "LensExtract: 78 pay-per-call (71 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
 const b64utf8 = (s) => btoa(unescape(encodeURIComponent(s)));
 
 function handServices(env) {
@@ -4378,7 +4918,7 @@ async function processMcpMessage(msg, request, env, url) {
       return { status: 200, body: rpcResult(id, {}) };
     case "tools/call": {
       const svc = allServices(env).find((s) => s.operationId === params.name);
-      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 74 available tools.`) };
+      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 78 available tools.`) };
       const args = params.arguments && typeof params.arguments === "object" ? params.arguments : {};
       const metaPayment = params._meta && typeof params._meta === "object" ? params._meta["x402/payment"] : undefined;
       const headerPayment = request.headers.get("payment-signature") || request.headers.get("x-payment");
@@ -4446,7 +4986,7 @@ function mcpServerCard(origin) {
   return { $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
     name: "io.github.alkeke45-cpu/lens-extract-x402",
     title: "LensExtract x402 APIs",
-    description: "74 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
+    description: "78 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
     version: "1.0.0",
     websiteUrl: origin,
     repository: { url: "https://github.com/alkeke45-cpu/lens-extract-x402", source: "github" },
@@ -4462,7 +5002,7 @@ function agentCard(origin, env) {
   }));
   return {
     name: "LensExtract",
-    description: "74 pay-per-call x402 APIs for AI agents (67 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
+    description: "78 pay-per-call x402 APIs for AI agents (71 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
     supportedInterfaces: [{ url: `${origin}/a2a`, protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
     url: `${origin}/a2a`, protocolVersion: "1.0", version: "1.0.0",
     provider: { organization: "LensExtract", url: origin },
@@ -4502,7 +5042,7 @@ async function handleA2a(request, env, url) {
   const catalog = services.map((s) => ({ id: s.operationId, method: s.method, path: s.path, price: s.priceDisplay, currency: "USDC", network: "eip155:8453", paidEndpoint: svcPaidUrl(url.origin, s), summary: s.summary }));
   const reply = svc
     ? `${svc.operationId}: ${svc.summary}. Price ${svc.priceDisplay} USDC on Base (eip155:8453) per call via x402, no API key. Pay ${svc.method} ${svcPaidUrl(url.origin, svc)} (call unpaid first to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header), or use MCP tools/call at ${url.origin}/mcp and retry with params._meta["x402/payment"]. Product data is returned only after payment settles.`
-    : `LensExtract offers 74 pay-per-call x402 APIs (67 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
+    : `LensExtract offers 78 pay-per-call x402 APIs (71 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
   const taskId = crypto.randomUUID();
   const contextId = message.contextId || crypto.randomUUID();
   const agentMessage = v1
@@ -4513,14 +5053,14 @@ async function handleA2a(request, env, url) {
     id: taskId, contextId, kind: "task",
     status: { state: v1 ? "TASK_STATE_COMPLETED" : "completed", message: agentMessage, timestamp: new Date().toISOString() },
     artifacts: [{ artifactId: crypto.randomUUID(), name: "lens-extract-catalog",
-      description: "74 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
+      description: "78 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
       parts: [v1 ? { data: artifactData, mediaType: "application/json" } : { kind: "data", data: artifactData }] }],
     history: [message, agentMessage],
   }));
 }
 function llmsTxt(origin, env) {
   const lines = [
-    "# LensExtract — 74 pay-per-call x402 APIs for AI agents (67 services + 7 bundles)",
+    "# LensExtract — 78 pay-per-call x402 APIs for AI agents (71 services + 7 bundles)",
     "",
     "> Web extraction, crypto/DeFi market data, weather, geo, AI and utility APIs, plus 7 bundle endpoints that combine several services into one paid call below the sum of their standalone prices. Payment is per call in USDC on Base (eip155:8453) via the x402 protocol. No API key, no account, no subscription. Prices $0.001-$0.10 per call.",
     "",
@@ -4546,7 +5086,7 @@ function llmsTxt(origin, env) {
     "- DeFi yield/TVL questions: /v1/defi-yield-radar, /v1/defi-tvl, /v1/crypto-alpha-feed. Wallet/token checks: /v1/base-wallet-scan, /v1/token-info, /v1/token-contract-guard.",
     "- Is this token safe / worth trading: GET /v1/token-verdict?address=0x... ($0.005) for one scored verdict, or GET /v1/bundle/token-due-diligence?address=0x... ($0.015) for verdict + DEX data + contract guard + trending in one call.",
     "- Find a paid API for a job you cannot do: GET /v1/x402-discover?q=... ($0.002) searches the public x402 catalogs and recommends the best-priced endpoint.",
-    "- Generate text or an image: GET /v1/llm-chat?prompt=... ($0.002), GET /v1/image-generate?prompt=... ($0.01). Translate text: GET /v1/translate?text=...&target_lang=es ($0.005). Read text from an image: GET /v1/ocr?url=... ($0.01). Transcribe audio: GET /v1/transcribe?url=... ($0.02). Speak text: GET /v1/text-to-speech?text=...&lang=en ($0.01, MP3 base64). Embed text for RAG/semantic search: GET /v1/embeddings?text=... ($0.002, BGE-M3 1024-dim; POST {texts:[...]} batches up to 32). Convert a document to markdown: GET /v1/document-to-markdown?url=... ($0.005, PDF/DOCX/XLSX/HTML/CSV, max 5MB; or POST {base64, filename}). Score text tone: GET /v1/sentiment?text=... ($0.002). Extract named entities: GET /v1/entities?text=... ($0.002). Extract keywords: GET /v1/keywords?text=... ($0.002). Estimate candidate passphrase strength: POST /v1/password-strength ($0.001) scores a made-up test phrase; real account passwords are out of scope, made-up candidate phrases only; the phrase is never echoed, logged or stored. Convert units: GET /v1/unit-convert?value=100&from=km&to=mi ($0.001). Diff two texts: POST /v1/text-diff {before, after} ($0.001). Validate JSON: POST /v1/json-validate {json} ($0.001, error position + optional schema check). Render markdown: POST /v1/markdown-to-html {markdown} ($0.001, sanitized). Parse cron: GET /v1/cron-expression?expression=0%209%20*%20*%201-5 ($0.001, explanation + next runs). Screenshot a page: GET /v1/screenshot?url=... ($0.002).",
+    "- Generate text or an image: GET /v1/llm-chat?prompt=... ($0.002), GET /v1/image-generate?prompt=... ($0.01). Translate text: GET /v1/translate?text=...&target_lang=es ($0.005). Read text from an image: GET /v1/ocr?url=... ($0.01). Transcribe audio: GET /v1/transcribe?url=... ($0.02). Speak text: GET /v1/text-to-speech?text=...&lang=en ($0.01, MP3 base64). Embed text for RAG/semantic search: GET /v1/embeddings?text=... ($0.002, BGE-M3 1024-dim; POST {texts:[...]} batches up to 32). Convert a document to markdown: GET /v1/document-to-markdown?url=... ($0.005, PDF/DOCX/XLSX/HTML/CSV, max 5MB; or POST {base64, filename}). Score text tone: GET /v1/sentiment?text=... ($0.002). Extract named entities: GET /v1/entities?text=... ($0.002). Extract keywords: GET /v1/keywords?text=... ($0.002). Estimate candidate passphrase strength: POST /v1/password-strength ($0.001) scores a made-up test phrase; real account passwords are out of scope, made-up candidate phrases only; the phrase is never echoed, logged or stored. Convert units: GET /v1/unit-convert?value=100&from=km&to=mi ($0.001). Diff two texts: POST /v1/text-diff {before, after} ($0.001). Validate JSON: POST /v1/json-validate {json} ($0.001, error position + optional schema check). Render markdown: POST /v1/markdown-to-html {markdown} ($0.001, sanitized). Parse cron: GET /v1/cron-expression?expression=0%209%20*%20*%201-5 ($0.001, explanation + next runs). Hash text: POST /v1/hash-text {text, algorithms} ($0.001, sha256/sha1/sha512/md5 + optional HMAC). Convert CSV/JSON: POST /v1/csv-json {csv} or {json} ($0.001, both directions). Convert YAML/JSON: POST /v1/yaml-json {yaml} or {json} ($0.001, both directions). Validate an IBAN: GET /v1/iban-validate?iban=DE89... ($0.001, mod-97 + country length/structure). Screenshot a page: GET /v1/screenshot?url=... ($0.002).",
     "- Utility micro-calls ($0.001 each): /v1/uuid, /v1/random, /v1/ip, /v1/ping, /v1/status, /v1/sun-times, /v1/public-holidays, /v1/dictionary - or all the core utilities in GET /v1/bundle/utility-pack ($0.004).",
     "",
     "## Errors (you are only charged for delivered data)",
@@ -4565,7 +5105,7 @@ function llmsTxt(origin, env) {
     "## MCP (Model Context Protocol)",
     "",
     `- Endpoint: POST ${origin}/mcp (stateless Streamable HTTP; initialize 2025-11-25 and server/discover 2026-07-28 both supported)`,
-    "- `tools/list` is free and lists all 74 tools with input schemas and exact prices.",
+    "- `tools/list` is free and lists all 78 tools with input schemas and exact prices.",
     "- Unpaid `tools/call` returns an isError result whose structuredContent is the x402 PaymentRequired challenge (price + paid endpoint, no product data). Retry with the signed payment at `params._meta[\"x402/payment\"]` to execute; the receipt returns at `result._meta[\"x402/payment-response\"]`.",
     "",
     "## A2A (Agent2Agent)",
@@ -4579,7 +5119,7 @@ function llmsTxt(origin, env) {
     `- x402 discovery: ${origin}/.well-known/x402`,
     `- Health: ${origin}/health`,
     "",
-    "## Services and bundles (74)",
+    "## Services and bundles (78)",
     "",
   ];
   for (const svc of allServices(env)) {

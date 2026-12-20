@@ -70,7 +70,7 @@ function bazaarExtension() {
 function openApiDoc(origin) {
   const doc = {
     openapi: "3.1.0",
-    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, text hashing (SHA/MD5/HMAC), CSV/JSON and YAML/JSON conversion, IBAN validation, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
+    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, text hashing (SHA/MD5/HMAC), CSV/JSON and YAML/JSON conversion, IBAN validation, geo distance/bearing, SemVer parse/compare/range, URL parsing, slugify, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
     servers: [{ url: origin }],
     paths: { "/v1/extract": { post: {
       operationId: "extract", summary: "Extract - Clean markdown/text extraction from a web page URL", tags: ["Data"],
@@ -532,6 +532,10 @@ const AGRENTING_DATA_SERVICES = {
   "csv-json": { label: "CSV <-> JSON Converter", needs: "csv", produce: (p) => csvJsonProduct(p) },
   "yaml-json": { label: "YAML <-> JSON Converter", needs: "yaml", produce: (p) => yamlJsonProduct(p) },
   "iban-validate": { label: "IBAN Validator", needs: "iban", produce: (p) => ibanValidateProduct(p) },
+  "geo-distance": { label: "Geo Distance", needs: "lat1", produce: (p) => geoDistanceProduct(p) },
+  "semver": { label: "SemVer Parser/Compare", needs: "version", produce: (p) => semverProduct(p) },
+  "url-parse": { label: "URL Parser", needs: "url", produce: (p) => urlParseProduct(p) },
+  "slugify": { label: "Slugify", needs: "text", produce: (p) => slugifyProduct(p) },
   "screenshot": { label: "Website Screenshot", needs: "url", produce: (p) => screenshotProduct(p) },
   "polymarket-odds": { label: "Polymarket Odds", needs: null, produce: (p) => polymarketProduct(p) },
   "phone-validate": { label: "Phone Validation", needs: "phone", produce: (p) => phoneValidateProduct(p) },
@@ -4079,6 +4083,267 @@ async function ibanValidateProduct(p = {}) {
     note: "Format validation only: a valid result means the IBAN is well-formed with correct check digits; it does not prove the account exists, is open, or belongs to anyone. Spaces and hyphens in the input are ignored." };
 }
 
+// Geo distance, semver, URL parse, slugify — pure code (2026-12-20).
+function geoCoord(p, name, min, max) {
+  const raw = p[name];
+  if (raw === undefined || raw === null || raw === "" || typeof raw === "boolean")
+    throw badRequest(`missing or invalid ${name} (expected a number ${min} to ${max}, e.g. ?lat1=52.52&lon1=13.405&lat2=48.137&lon2=11.575)`);
+  const v = Number(raw);
+  if (!Number.isFinite(v) || v < min || v > max)
+    throw badRequest(`invalid ${name} (expected a number ${min} to ${max}, got ${JSON.stringify(String(raw).slice(0, 40))})`);
+  return v;
+}
+function compassPoint(deg) {
+  if (deg === null) return null;
+  return ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"][Math.round(deg / 22.5) % 16];
+}
+async function geoDistanceProduct(p = {}) {
+  const lat1 = geoCoord(p, "lat1", -90, 90), lon1 = geoCoord(p, "lon1", -180, 180);
+  const lat2 = geoCoord(p, "lat2", -90, 90), lon2 = geoCoord(p, "lon2", -180, 180);
+  const rad = (d) => d * Math.PI / 180, deg = (r) => r * 180 / Math.PI;
+  const R = 6371.0088; // IUGG mean Earth radius, km
+  const dLat = rad(lat2 - lat1), dLon = rad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+  const km = 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+  const bearing = (fLat, fLon, tLat, tLon) => {
+    if (fLat === tLat && fLon === tLon) return null;
+    const y = Math.sin(rad(tLon - fLon)) * Math.cos(rad(tLat));
+    const x = Math.cos(rad(fLat)) * Math.sin(rad(tLat)) - Math.sin(rad(fLat)) * Math.cos(rad(tLat)) * Math.cos(rad(tLon - fLon));
+    return (deg(Math.atan2(y, x)) + 360) % 360;
+  };
+  const initialBearing = bearing(lat1, lon1, lat2, lon2);
+  const back = bearing(lat2, lon2, lat1, lon1);
+  const finalBearing = back === null ? null : (back + 180) % 360;
+  const bx = Math.cos(rad(lat2)) * Math.cos(dLon), by = Math.cos(rad(lat2)) * Math.sin(dLon);
+  const midLat = deg(Math.atan2(Math.sin(rad(lat1)) + Math.sin(rad(lat2)),
+    Math.sqrt((Math.cos(rad(lat1)) + bx) ** 2 + by ** 2)));
+  const midLon = lon1 + deg(Math.atan2(by, Math.cos(rad(lat1)) + bx));
+  const r6 = (v) => v === null ? null : Math.round(v * 1e6) / 1e6;
+  return { product: "Geo Distance - Haversine Distance, Bearing and Midpoint Between Coordinates", fetchedAt: nowIso(),
+    source: "Computed in-Worker (haversine great-circle, mean Earth radius 6371.0088 km; spherical model, not geodesic/ellipsoidal)",
+    from: { lat: lat1, lon: lon1 }, to: { lat: lat2, lon: lon2 },
+    distance: { km: r6(km), mi: r6(km / 1.609344), m: r6(km * 1000), nm: r6(km / 1.852) },
+    initialBearingDeg: r6(initialBearing), initialCompass: compassPoint(initialBearing),
+    finalBearingDeg: r6(finalBearing), finalCompass: compassPoint(finalBearing),
+    midpoint: { lat: r6(midLat), lon: r6(((midLon + 540) % 360) - 180) },
+    note: "Bearings are degrees clockwise from true north; null when both points are identical. Great-circle (spherical) distance - expect up to ~0.5% difference from ellipsoidal geodesic distance." };
+}
+
+const SEMVER_RE = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
+function parseSemver(s) {
+  if (typeof s !== "string") return null;
+  const m = SEMVER_RE.exec(s.trim());
+  if (!m) return null;
+  return { major: Number(m[1]), minor: Number(m[2]), patch: Number(m[3]),
+    prerelease: m[4] ? m[4].split(".") : [], build: m[5] ? m[5].split(".") : [] };
+}
+function compareSemver(a, b) {
+  for (const k of ["major", "minor", "patch"]) if (a[k] !== b[k]) return a[k] < b[k] ? -1 : 1;
+  const pa = a.prerelease, pb = b.prerelease;
+  if (!pa.length && !pb.length) return 0;
+  if (!pa.length) return 1;
+  if (!pb.length) return -1;
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    if (i >= pa.length) return -1;
+    if (i >= pb.length) return 1;
+    const x = pa[i], y = pb[i];
+    if (x === y) continue;
+    const xn = /^\d+$/.test(x), yn = /^\d+$/.test(y);
+    if (xn && yn) return Number(x) < Number(y) ? -1 : 1;
+    if (xn) return -1;
+    if (yn) return 1;
+    return x < y ? -1 : 1;
+  }
+  return 0;
+}
+function semverString(v) {
+  return `${v.major}.${v.minor}.${v.patch}` + (v.prerelease.length ? "-" + v.prerelease.join(".") : "") +
+    (v.build.length ? "+" + v.build.join(".") : "");
+}
+// Expand one range token to comparators [{op, v}] (npm semver semantics for
+// ^, ~, x-ranges and partial versions). Returns null when malformed.
+function expandSemverToken(tok) {
+  const m = /^(\^|~|>=|<=|>|<|=)?v?(\d+|[xX*])(?:\.(\d+|[xX*]))?(?:\.(\d+|[xX*]))?(?:-([0-9a-zA-Z.-]+))?(?:\+[0-9a-zA-Z.-]+)?$/.exec(tok);
+  if (!m) return null;
+  const op = m[1] || "";
+  const wild = (s) => s === undefined || /^[xX*]$/.test(s);
+  const [M, mi, pa] = [m[2], m[3], m[4]];
+  const pre = m[5] ? m[5].split(".") : [];
+  if (pre.some((s) => s === "")) return null;
+  const V = (a, b, c, pr = []) => ({ major: a, minor: b, patch: c, prerelease: pr, build: [] });
+  if (wild(M)) return op && op !== "=" ? null : [{ op: ">=", v: V(0, 0, 0) }];
+  const major = Number(M);
+  if (wild(mi)) {
+    if (op === "^" || op === "~" || op === "" || op === "=")
+      return [{ op: ">=", v: V(major, 0, 0) }, { op: "<", v: V(major + 1, 0, 0) }];
+    if (op === ">=") return [{ op: ">=", v: V(major, 0, 0) }];
+    if (op === ">") return [{ op: ">=", v: V(major + 1, 0, 0) }];
+    if (op === "<=") return [{ op: "<", v: V(major + 1, 0, 0) }];
+    if (op === "<") return [{ op: "<", v: V(major, 0, 0) }];
+    return null;
+  }
+  const minor = Number(mi);
+  if (wild(pa)) {
+    if (op === "^") return [{ op: ">=", v: V(major, minor, 0) }, { op: "<", v: V(major + 1, 0, 0) }];
+    if (op === "~" || op === "" || op === "=")
+      return [{ op: ">=", v: V(major, minor, 0) }, { op: "<", v: V(major, minor + 1, 0) }];
+    if (op === ">=") return [{ op: ">=", v: V(major, minor, 0) }];
+    if (op === ">") return [{ op: ">=", v: V(major, minor + 1, 0) }];
+    if (op === "<=") return [{ op: "<", v: V(major, minor + 1, 0) }];
+    if (op === "<") return [{ op: "<", v: V(major, minor, 0) }];
+    return null;
+  }
+  const patch = Number(pa), base = V(major, minor, patch, pre);
+  if (op === "" || op === "=") return [{ op: "=", v: base }];
+  if (op === "~") return [{ op: ">=", v: base }, { op: "<", v: V(major, minor + 1, 0) }];
+  if (op === "^") {
+    const hi = major > 0 ? V(major + 1, 0, 0) : minor > 0 ? V(0, minor + 1, 0) : V(0, 0, patch + 1);
+    return [{ op: ">=", v: base }, { op: "<", v: hi }];
+  }
+  return [{ op, v: base }];
+}
+function semverSatisfies(version, range) {
+  const sets = range.split("||").map((s) => s.trim());
+  if (sets.some((s) => s === "")) return null;
+  for (const set of sets) {
+    const comparators = [];
+    for (const tok of set.split(/\s+/)) {
+      const ex = expandSemverToken(tok);
+      if (!ex) return null;
+      comparators.push(...ex);
+    }
+    const ok = comparators.every(({ op, v }) => {
+      const c = compareSemver(version, v);
+      return op === "=" ? c === 0 : op === ">" ? c > 0 : op === ">=" ? c >= 0 : op === "<" ? c < 0 : c <= 0;
+    });
+    if (!ok) continue;
+    // npm prerelease rule: a prerelease version satisfies a comparator set
+    // only if some comparator in the set has the same [major,minor,patch]
+    // and itself carries a prerelease.
+    if (version.prerelease.length &&
+        !comparators.some(({ v }) => v.prerelease.length && v.major === version.major &&
+          v.minor === version.minor && v.patch === version.patch)) continue;
+    return true;
+  }
+  return false;
+}
+async function semverProduct(p = {}) {
+  const raw = p.version ?? p.v;
+  if (typeof raw !== "string" || raw.trim() === "")
+    throw badRequest("missing or invalid input (expected {version} string, e.g. ?version=1.2.3&compareTo=1.2.4 or POST {\"version\":\"2.0.0-rc.1\",\"range\":\"^1.0.0\"})");
+  if (raw.length > 256) throw badRequest("invalid version (at most 256 characters)");
+  const version = parseSemver(raw);
+  const out = { product: "SemVer - Parse, Validate, Compare and Range-Check Semantic Versions", fetchedAt: nowIso(),
+    source: "Computed in-Worker (Semantic Versioning 2.0.0 precedence; npm range semantics for ^, ~, comparators, x-ranges and ||)",
+    input: raw.trim(), valid: !!version };
+  if (!version) {
+    out.issues = ["not a valid Semantic Versioning 2.0.0 version (expected MAJOR.MINOR.PATCH with optional -prerelease and +build; no leading zeros in numeric parts; a leading v is accepted)"];
+    return out;
+  }
+  Object.assign(out, { version: semverString(version), major: version.major, minor: version.minor,
+    patch: version.patch, prerelease: version.prerelease, build: version.build,
+    isPrerelease: version.prerelease.length > 0 });
+  if (p.compareTo !== undefined && p.compareTo !== "") {
+    if (typeof p.compareTo !== "string" || p.compareTo.length > 256 || !parseSemver(p.compareTo))
+      throw badRequest("invalid compareTo (expected a valid SemVer string, e.g. compareTo=1.2.4)");
+    const other = parseSemver(p.compareTo);
+    const c = compareSemver(version, other);
+    out.compareTo = semverString(other);
+    out.comparison = c;
+    out.relation = c < 0 ? "less-than" : c > 0 ? "greater-than" : "equal";
+  }
+  if (p.range !== undefined && p.range !== "") {
+    if (typeof p.range !== "string" || p.range.length > 512)
+      throw badRequest("invalid range (expected a SemVer range string up to 512 characters, e.g. range=^1.2.0 or \">=1.0.0 <2.0.0\")");
+    const sat = semverSatisfies(version, p.range.trim());
+    if (sat === null)
+      throw badRequest("invalid range (supported: ^, ~, >=, <=, >, <, =, x-ranges like 1.2.x, space-separated AND, || for OR; e.g. ^1.2.0, ~1.2, >=1.0.0 <2.0.0, 1.x)");
+    out.range = p.range.trim();
+    out.satisfies = sat;
+  }
+  out.note = "Precedence follows SemVer 2.0.0: build metadata (+...) is ignored when comparing; a prerelease version precedes the release (1.0.0-alpha < 1.0.0). An invalid version is a successful valid:false result; a malformed compareTo/range is HTTP 400 naming the field, never charged.";
+  return out;
+}
+
+async function urlParseProduct(p = {}) {
+  const raw = p.url;
+  if (typeof raw !== "string" || raw.trim() === "")
+    throw badRequest("missing or invalid input (expected {url} string, e.g. ?url=https://example.com/path?a=1 or POST {\"url\":\"https://example.com/path\"})");
+  if (raw.length > 8192) throw badRequest("invalid url (at most 8192 characters)");
+  let u;
+  try { u = new URL(raw.trim()); } catch {
+    return { product: "URL Parser - Protocol, Host, Path, Query and Fragment Breakdown", fetchedAt: nowIso(),
+      source: "Computed in-Worker (WHATWG URL parser, same rules as browsers)",
+      valid: false, issues: ["not a parseable absolute URL (a scheme is required, e.g. https://example.com/path; relative paths are rejected)"],
+      note: "The raw input is not echoed back, so credentials in a malformed URL are never reflected." };
+  }
+  const hasPassword = u.password !== "";
+  const redacted = new URL(u.href);
+  if (hasPassword) redacted.password = "***";
+  const pairs = [...u.searchParams.entries()];
+  const searchParams = {};
+  for (const [k, v] of pairs) {
+    if (Object.hasOwn(searchParams, k)) {
+      if (Array.isArray(searchParams[k])) searchParams[k].push(v); else searchParams[k] = [searchParams[k], v];
+    } else searchParams[k] = v;
+  }
+  const defaultPorts = { "http:": 80, "https:": 443, "ws:": 80, "wss:": 443, "ftp:": 21 };
+  let username = null;
+  try { username = u.username ? decodeURIComponent(u.username) : null; } catch { username = u.username || null; }
+  return { product: "URL Parser - Protocol, Host, Path, Query and Fragment Breakdown", fetchedAt: nowIso(),
+    source: "Computed in-Worker (WHATWG URL parser, same rules as browsers; no network request is made)",
+    valid: true, href: redacted.href, protocol: u.protocol, scheme: u.protocol.replace(/:$/, ""),
+    host: u.host, hostname: u.hostname,
+    port: u.port === "" ? null : Number(u.port), defaultPort: defaultPorts[u.protocol] ?? null,
+    pathname: u.pathname,
+    pathSegments: u.pathname.split("/").filter(Boolean),
+    search: u.search, searchParams, searchParamPairs: pairs.map(([name, value]) => ({ name, value })),
+    hash: u.hash, fragment: u.hash ? u.hash.slice(1) : "",
+    origin: u.origin === "null" ? null : u.origin,
+    hasUsername: u.username !== "", username, hasPassword, passwordRedacted: hasPassword,
+    isIpHost: /^\d{1,3}(\.\d{1,3}){3}$/.test(u.hostname) || u.hostname.startsWith("["),
+    note: "href is the normalized URL with any password replaced by ***; the password itself is never returned. Repeated query keys become arrays in searchParams and are listed in order in searchParamPairs. An unparseable URL is a successful valid:false result without echoing the input." };
+}
+
+const SLUG_TRANSLIT = { "ß":"ss","æ":"ae","œ":"oe","ø":"o","đ":"d","ð":"d","ł":"l","þ":"th","ħ":"h","ŋ":"n","ŧ":"t","ı":"i","ƒ":"f",
+  "а":"a","б":"b","в":"v","г":"g","д":"d","е":"e","ё":"e","ж":"zh","з":"z","и":"i","й":"y","к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f","х":"h","ц":"ts","ч":"ch","ш":"sh","щ":"shch","ъ":"","ы":"y","ь":"","э":"e","ю":"yu","я":"ya",
+  "α":"a","β":"b","γ":"g","δ":"d","ε":"e","ζ":"z","η":"i","θ":"th","ι":"i","κ":"k","λ":"l","μ":"m","ν":"n","ξ":"x","ο":"o","π":"p","ρ":"r","σ":"s","ς":"s","τ":"t","υ":"y","φ":"f","χ":"ch","ψ":"ps","ω":"o" };
+async function slugifyProduct(p = {}) {
+  const raw = p.text ?? p.title ?? p.input;
+  if (typeof raw !== "string")
+    throw badRequest("missing or invalid input (expected {text} string, e.g. ?text=Hello%20World or POST {\"text\":\"Crème brûlée!\"})");
+  if (raw.length > 10000) throw badRequest("invalid text (at most 10000 characters)");
+  const separator = p.separator === undefined ? "-" : String(p.separator);
+  if (!/^[^a-zA-Z0-9]$/.test(separator))
+    throw badRequest("invalid separator (expected a single non-alphanumeric character, e.g. \"-\" or \"_\")");
+  let maxLength = null;
+  if (p.maxLength !== undefined && p.maxLength !== "") {
+    maxLength = Number(p.maxLength);
+    if (!Number.isInteger(maxLength) || maxLength < 1 || maxLength > 1000)
+      throw badRequest("invalid maxLength (expected an integer 1-1000)");
+  }
+  const lowercase = p.lowercase === undefined ? true
+    : !(p.lowercase === false || p.lowercase === "false" || p.lowercase === "0" || p.lowercase === 0);
+  let s = raw.replace(/&/g, " and ").replace(/['’`]/g, "");
+  s = s.normalize("NFD").replace(/[̀-ͯ]/g, "");
+  s = [...s].map((ch) => { const t = SLUG_TRANSLIT[ch.toLowerCase()];
+    return t === undefined ? ch : (ch === ch.toLowerCase() ? t : t.charAt(0).toUpperCase() + t.slice(1)); }).join("");
+  if (lowercase) s = s.toLowerCase();
+  const esc = separator.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  s = s.replace(/[^a-zA-Z0-9]+/g, separator).replace(new RegExp(`^${esc}+|${esc}+$`, "g"), "");
+  let truncated = false;
+  if (maxLength !== null && s.length > maxLength) {
+    truncated = true;
+    const cut = s.slice(0, maxLength);
+    const atSep = cut.lastIndexOf(separator);
+    s = (atSep > 0 ? cut.slice(0, atSep) : cut).replace(new RegExp(`${esc}+$`), "");
+  }
+  return { product: "Slugify - URL-Safe Slug From Any Title or Text", fetchedAt: nowIso(),
+    source: "Computed in-Worker (Unicode NFD diacritic stripping plus Latin/Cyrillic/Greek transliteration)",
+    slug: s, empty: s === "", separator, lowercase, maxLength, truncated,
+    note: "Diacritics are stripped (é -> e), common letters transliterated (ß -> ss, æ -> ae, Cyrillic/Greek to Latin), apostrophes dropped, & becomes \"and\", every other run of non-alphanumerics collapses to one separator, trimmed at both ends. Text with no letters/digits yields slug \"\" with empty:true. maxLength truncates at a separator boundary when one exists." };
+}
+
 async function screenshotProduct(p = {}) {
   const defaultUsed = !p.url && !!p.allowDefault;
   const u = validateProbeUrl(defaultUsed ? "https://example.com" : p.url); // documented default
@@ -4585,7 +4850,7 @@ const NEW_SERVICE_CATALOG = [
     summary: "Status API: LensExtract service status and catalog size, or an HTTP status summary (final URL, headers, timing) for any public URL (utility micro-call)",
     description: "Status check API: with no parameters returns this service's status, version and catalog size; with ?url= it follows redirects and returns that URL's HTTP status, final URL, content type/length, server, cache headers and response time. Keywords: status api, http status checker, website status, url status, health status, uptime.",
     params: [{ name: "url", required: false, type: "string", description: "Public http(s) URL to summarize; omit for LensExtract service status" }],
-    outputExample: { ok: true, service: "lens-extract", catalogSize: 78 },
+    outputExample: { ok: true, service: "lens-extract", catalogSize: 82 },
     produce: (p) => statusProduct(p) },
   { path: "/v1/x402-discover", operationId: "x402Discover", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "x402 service discovery API: search the public HIVE402 + 402index catalogs by capability and get ranked paid endpoints with prices, price statistics and a recommendation",
@@ -4719,6 +4984,30 @@ const NEW_SERVICE_CATALOG = [
     params: [{ name: "iban", required: true, type: "string", description: "IBAN to validate, spaces optional (e.g. DE89 3704 0044 0532 0130 00 or GB29NWBK60161331926819)" }],
     outputExample: { valid: true, iban: "DE89370400440532013000", formatted: "DE89 3704 0044 0532 0130 00", country: "DE", countryName: "Germany", issues: [] },
     produce: (p) => ibanValidateProduct(p) },
+  { path: "/v1/geo-distance", operationId: "geoDistance", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Geo distance API: haversine distance between two coordinates in km/mi/m/nm, initial and final bearing, midpoint",
+    description: "Distance between coordinates API for agents: pass ?lat1=52.52&lon1=13.405&lat2=48.137&lon2=11.575 (or POST the same fields) and receive great-circle haversine distance in kilometers, miles, meters and nautical miles, initial and final bearing in degrees clockwise from true north with compass points, and the geographic midpoint. Latitudes -90..90 and longitudes -180..180 are range-validated; an out-of-range value is HTTP 400 naming the field, never charged. Spherical model (mean Earth radius 6371.0088 km), deterministic, computed in-Worker, no upstream. Keywords: distance between coordinates, haversine, geo distance, bearing calculator, midpoint, great circle distance, lat lon distance.",
+    params: [{ name: "lat1", required: true, type: "number", description: "Latitude of point 1, -90 to 90" }, { name: "lon1", required: true, type: "number", description: "Longitude of point 1, -180 to 180" }, { name: "lat2", required: true, type: "number", description: "Latitude of point 2, -90 to 90" }, { name: "lon2", required: true, type: "number", description: "Longitude of point 2, -180 to 180" }],
+    outputExample: { distance: { km: 504.32, mi: 313.39, m: 504320, nm: 272.33 }, initialBearingDeg: 194.15, midpoint: { lat: 50.34, lon: 12.24 } },
+    produce: (p) => geoDistanceProduct(p) },
+  { path: "/v1/semver", operationId: "semver", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "SemVer API: parse and validate semantic versions, compare two versions, check npm-style ranges (^, ~, x-ranges, ||)",
+    description: "Semantic versioning API for agents: pass ?version=1.2.3 and receive valid true/false with major/minor/patch, prerelease and build parts. Add compareTo=1.2.4 for SemVer 2.0.0 precedence comparison (-1/0/1, prerelease ordering, build metadata ignored), or range=^1.2.0 to test satisfaction with npm range semantics: caret, tilde, >=, <=, >, <, =, x-ranges like 1.2.x, space-separated AND and || OR, including the npm prerelease rule. A leading v is accepted; an invalid version is a successful valid:false result, while a malformed compareTo/range is HTTP 400 naming the field, never charged. Computed in-Worker, deterministic, no upstream. Keywords: semver, semantic versioning, version compare, semver satisfies, version range check, npm semver.",
+    params: [{ name: "version", required: true, type: "string", description: "Version to parse/validate, e.g. 1.2.3 or 2.0.0-rc.1+build.5 (leading v accepted)" }, { name: "compareTo", required: false, type: "string", description: "Optional second version to compare against (SemVer 2.0.0 precedence)" }, { name: "range", required: false, type: "string", description: "Optional npm-style range to test, e.g. ^1.2.0, ~1.2, >=1.0.0 <2.0.0, 1.x, ^1.0.0 || ^2.0.0" }],
+    outputExample: { valid: true, version: "1.2.3", major: 1, minor: 2, patch: 3, comparison: -1, relation: "less-than", satisfies: true },
+    produce: (p) => semverProduct(p) },
+  { path: "/v1/url-parse", operationId: "urlParse", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "URL parser API: protocol, host, port, path segments, query params (repeated keys as arrays), fragment, origin - password always redacted",
+    description: "URL parse / breakdown API for agents: pass ?url=https://example.com:8443/a/b?x=1&x=2#top (URL-encoded) or POST {url} and receive the WHATWG-normalized href plus protocol, host, hostname, port and default port, pathname and path segments, search string, query params (repeated keys become arrays, ordered pairs also listed), hash/fragment, origin, username presence and IP-host flag. Any password in the URL is replaced by *** in href and never returned; an unparseable URL is a successful valid:false result that does not echo the input. No network request is made. Computed in-Worker, deterministic, no upstream. Keywords: url parse, url parser, parse url, query string parser, url breakdown, hostname extract.",
+    params: [{ name: "url", required: true, type: "string", description: "Absolute URL to parse, up to 8192 characters (scheme required; POST JSON body preferred for URLs with credentials)" }],
+    outputExample: { valid: true, href: "https://example.com/a/b?x=1&x=2#top", protocol: "https:", hostname: "example.com", port: null, pathSegments: ["a", "b"], searchParams: { x: ["1", "2"] }, fragment: "top", hasPassword: false },
+    produce: (p) => urlParseProduct(p) },
+  { path: "/v1/slugify", operationId: "slugify", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Slugify API: URL-safe slug from any title - diacritic stripping, Cyrillic/Greek transliteration, custom separator and max length",
+    description: "Slugify API for agents: POST {text: \"Crème brûlée & co!\"} (or ?text=...) and receive a clean URL slug (creme-brulee-and-co). Unicode NFD diacritic stripping plus transliteration for letters that do not decompose (ß -> ss, æ -> ae, ø -> o) and Cyrillic/Greek to Latin; apostrophes dropped, & becomes \"and\", runs of non-alphanumerics collapse to one separator, trimmed at both ends. Options: separator (single character, default \"-\"), maxLength 1-1000 (truncates at a separator boundary), lowercase (default true). Text with no letters/digits yields slug \"\" with empty:true. Computed in-Worker, deterministic, no upstream. Keywords: slugify, url slug, slug generator, title to slug, transliteration, seo slug.",
+    params: [{ name: "text", required: true, type: "string", description: "Title or text to slugify, up to 10000 characters (POST JSON body preferred)" }, { name: "separator", required: false, type: "string", description: "Single non-alphanumeric separator character (default \"-\", e.g. \"_\")" }, { name: "maxLength", required: false, type: "number", description: "Maximum slug length 1-1000, truncated at a separator boundary when possible" }, { name: "lowercase", required: false, type: "boolean", description: "Lowercase the slug (default true)" }],
+    outputExample: { slug: "creme-brulee-and-co", empty: false, separator: "-", truncated: false },
+    produce: (p) => slugifyProduct(p) },
   { path: "/v1/screenshot", operationId: "screenshotCapture", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "Website screenshot API: capture any public web page as a PNG (base64) with width and crop options (thum.io)",
     description: "Website screenshot / thumbnail API for agents: pass a public URL (if ?url= is omitted, defaults to https://example.com and the payload is marked defaultUsed:true) and receive a real browser screenshot as base64 PNG (1200px viewport, resizable width 100-1200, crop height 100-2400), rendered by thum.io and cached 24h. Use for visual verification, link previews, archiving and QA. Keywords: screenshot api, website thumbnail, capture webpage, page preview image, browser screenshot, url to image.",
@@ -4787,7 +5076,7 @@ async function inputParams(request, url) {
 // --- MCP / A2A / llms.txt discovery (added 2026-12-13) ---
 // Dual-era MCP over Streamable HTTP at POST /mcp: legacy 2025-11-25
 // initialize handshake plus 2026-07-28 server/discover, stateless (no
-// session id). tools/list exposes all 78 paid services/bundles for free.
+// session id). tools/list exposes all 82 paid services/bundles for free.
 // tools/call follows the x402 MCP transport: without payment it returns a
 // tool result with isError:true whose structuredContent (mirrored byte-equal
 // in content[0].text) is the x402 v2 PaymentRequired challenge for the
@@ -4803,7 +5092,7 @@ async function inputParams(request, url) {
 const INDEX402_VERIFY_HASH = "fefecc6b5a5341440f9c5d3f85e2bd23058b71074718ccf8078baa6cd4224e8d";
 const MCP_PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MCP_SERVER_INFO = { name: "lens-extract-x402", title: "LensExtract x402 APIs", version: "1.0.0" };
-const MCP_INSTRUCTIONS = "LensExtract: 78 pay-per-call (71 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
+const MCP_INSTRUCTIONS = "LensExtract: 82 pay-per-call (75 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
 const b64utf8 = (s) => btoa(unescape(encodeURIComponent(s)));
 
 function handServices(env) {
@@ -4918,7 +5207,7 @@ async function processMcpMessage(msg, request, env, url) {
       return { status: 200, body: rpcResult(id, {}) };
     case "tools/call": {
       const svc = allServices(env).find((s) => s.operationId === params.name);
-      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 78 available tools.`) };
+      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 82 available tools.`) };
       const args = params.arguments && typeof params.arguments === "object" ? params.arguments : {};
       const metaPayment = params._meta && typeof params._meta === "object" ? params._meta["x402/payment"] : undefined;
       const headerPayment = request.headers.get("payment-signature") || request.headers.get("x-payment");
@@ -4986,7 +5275,7 @@ function mcpServerCard(origin) {
   return { $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
     name: "io.github.alkeke45-cpu/lens-extract-x402",
     title: "LensExtract x402 APIs",
-    description: "78 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
+    description: "82 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
     version: "1.0.0",
     websiteUrl: origin,
     repository: { url: "https://github.com/alkeke45-cpu/lens-extract-x402", source: "github" },
@@ -5002,7 +5291,7 @@ function agentCard(origin, env) {
   }));
   return {
     name: "LensExtract",
-    description: "78 pay-per-call x402 APIs for AI agents (71 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
+    description: "82 pay-per-call x402 APIs for AI agents (75 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
     supportedInterfaces: [{ url: `${origin}/a2a`, protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
     url: `${origin}/a2a`, protocolVersion: "1.0", version: "1.0.0",
     provider: { organization: "LensExtract", url: origin },
@@ -5042,7 +5331,7 @@ async function handleA2a(request, env, url) {
   const catalog = services.map((s) => ({ id: s.operationId, method: s.method, path: s.path, price: s.priceDisplay, currency: "USDC", network: "eip155:8453", paidEndpoint: svcPaidUrl(url.origin, s), summary: s.summary }));
   const reply = svc
     ? `${svc.operationId}: ${svc.summary}. Price ${svc.priceDisplay} USDC on Base (eip155:8453) per call via x402, no API key. Pay ${svc.method} ${svcPaidUrl(url.origin, svc)} (call unpaid first to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header), or use MCP tools/call at ${url.origin}/mcp and retry with params._meta["x402/payment"]. Product data is returned only after payment settles.`
-    : `LensExtract offers 78 pay-per-call x402 APIs (71 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
+    : `LensExtract offers 82 pay-per-call x402 APIs (75 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
   const taskId = crypto.randomUUID();
   const contextId = message.contextId || crypto.randomUUID();
   const agentMessage = v1
@@ -5053,14 +5342,14 @@ async function handleA2a(request, env, url) {
     id: taskId, contextId, kind: "task",
     status: { state: v1 ? "TASK_STATE_COMPLETED" : "completed", message: agentMessage, timestamp: new Date().toISOString() },
     artifacts: [{ artifactId: crypto.randomUUID(), name: "lens-extract-catalog",
-      description: "78 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
+      description: "82 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
       parts: [v1 ? { data: artifactData, mediaType: "application/json" } : { kind: "data", data: artifactData }] }],
     history: [message, agentMessage],
   }));
 }
 function llmsTxt(origin, env) {
   const lines = [
-    "# LensExtract — 78 pay-per-call x402 APIs for AI agents (71 services + 7 bundles)",
+    "# LensExtract — 82 pay-per-call x402 APIs for AI agents (75 services + 7 bundles)",
     "",
     "> Web extraction, crypto/DeFi market data, weather, geo, AI and utility APIs, plus 7 bundle endpoints that combine several services into one paid call below the sum of their standalone prices. Payment is per call in USDC on Base (eip155:8453) via the x402 protocol. No API key, no account, no subscription. Prices $0.001-$0.10 per call.",
     "",
@@ -5086,7 +5375,7 @@ function llmsTxt(origin, env) {
     "- DeFi yield/TVL questions: /v1/defi-yield-radar, /v1/defi-tvl, /v1/crypto-alpha-feed. Wallet/token checks: /v1/base-wallet-scan, /v1/token-info, /v1/token-contract-guard.",
     "- Is this token safe / worth trading: GET /v1/token-verdict?address=0x... ($0.005) for one scored verdict, or GET /v1/bundle/token-due-diligence?address=0x... ($0.015) for verdict + DEX data + contract guard + trending in one call.",
     "- Find a paid API for a job you cannot do: GET /v1/x402-discover?q=... ($0.002) searches the public x402 catalogs and recommends the best-priced endpoint.",
-    "- Generate text or an image: GET /v1/llm-chat?prompt=... ($0.002), GET /v1/image-generate?prompt=... ($0.01). Translate text: GET /v1/translate?text=...&target_lang=es ($0.005). Read text from an image: GET /v1/ocr?url=... ($0.01). Transcribe audio: GET /v1/transcribe?url=... ($0.02). Speak text: GET /v1/text-to-speech?text=...&lang=en ($0.01, MP3 base64). Embed text for RAG/semantic search: GET /v1/embeddings?text=... ($0.002, BGE-M3 1024-dim; POST {texts:[...]} batches up to 32). Convert a document to markdown: GET /v1/document-to-markdown?url=... ($0.005, PDF/DOCX/XLSX/HTML/CSV, max 5MB; or POST {base64, filename}). Score text tone: GET /v1/sentiment?text=... ($0.002). Extract named entities: GET /v1/entities?text=... ($0.002). Extract keywords: GET /v1/keywords?text=... ($0.002). Estimate candidate passphrase strength: POST /v1/password-strength ($0.001) scores a made-up test phrase; real account passwords are out of scope, made-up candidate phrases only; the phrase is never echoed, logged or stored. Convert units: GET /v1/unit-convert?value=100&from=km&to=mi ($0.001). Diff two texts: POST /v1/text-diff {before, after} ($0.001). Validate JSON: POST /v1/json-validate {json} ($0.001, error position + optional schema check). Render markdown: POST /v1/markdown-to-html {markdown} ($0.001, sanitized). Parse cron: GET /v1/cron-expression?expression=0%209%20*%20*%201-5 ($0.001, explanation + next runs). Hash text: POST /v1/hash-text {text, algorithms} ($0.001, sha256/sha1/sha512/md5 + optional HMAC). Convert CSV/JSON: POST /v1/csv-json {csv} or {json} ($0.001, both directions). Convert YAML/JSON: POST /v1/yaml-json {yaml} or {json} ($0.001, both directions). Validate an IBAN: GET /v1/iban-validate?iban=DE89... ($0.001, mod-97 + country length/structure). Screenshot a page: GET /v1/screenshot?url=... ($0.002).",
+    "- Generate text or an image: GET /v1/llm-chat?prompt=... ($0.002), GET /v1/image-generate?prompt=... ($0.01). Translate text: GET /v1/translate?text=...&target_lang=es ($0.005). Read text from an image: GET /v1/ocr?url=... ($0.01). Transcribe audio: GET /v1/transcribe?url=... ($0.02). Speak text: GET /v1/text-to-speech?text=...&lang=en ($0.01, MP3 base64). Embed text for RAG/semantic search: GET /v1/embeddings?text=... ($0.002, BGE-M3 1024-dim; POST {texts:[...]} batches up to 32). Convert a document to markdown: GET /v1/document-to-markdown?url=... ($0.005, PDF/DOCX/XLSX/HTML/CSV, max 5MB; or POST {base64, filename}). Score text tone: GET /v1/sentiment?text=... ($0.002). Extract named entities: GET /v1/entities?text=... ($0.002). Extract keywords: GET /v1/keywords?text=... ($0.002). Estimate candidate passphrase strength: POST /v1/password-strength ($0.001) scores a made-up test phrase; real account passwords are out of scope, made-up candidate phrases only; the phrase is never echoed, logged or stored. Convert units: GET /v1/unit-convert?value=100&from=km&to=mi ($0.001). Diff two texts: POST /v1/text-diff {before, after} ($0.001). Validate JSON: POST /v1/json-validate {json} ($0.001, error position + optional schema check). Render markdown: POST /v1/markdown-to-html {markdown} ($0.001, sanitized). Parse cron: GET /v1/cron-expression?expression=0%209%20*%20*%201-5 ($0.001, explanation + next runs). Hash text: POST /v1/hash-text {text, algorithms} ($0.001, sha256/sha1/sha512/md5 + optional HMAC). Convert CSV/JSON: POST /v1/csv-json {csv} or {json} ($0.001, both directions). Convert YAML/JSON: POST /v1/yaml-json {yaml} or {json} ($0.001, both directions). Validate an IBAN: GET /v1/iban-validate?iban=DE89... ($0.001, mod-97 + country length/structure). Distance between coordinates: GET /v1/geo-distance?lat1=..&lon1=..&lat2=..&lon2=.. ($0.001, haversine + bearing + midpoint). Parse/compare versions: GET /v1/semver?version=1.2.3&range=^1.0.0 ($0.001). Parse a URL: POST /v1/url-parse {url} ($0.001, password redacted). Slugify a title: POST /v1/slugify {text} ($0.001). Screenshot a page: GET /v1/screenshot?url=... ($0.002).",
     "- Utility micro-calls ($0.001 each): /v1/uuid, /v1/random, /v1/ip, /v1/ping, /v1/status, /v1/sun-times, /v1/public-holidays, /v1/dictionary - or all the core utilities in GET /v1/bundle/utility-pack ($0.004).",
     "",
     "## Errors (you are only charged for delivered data)",
@@ -5105,7 +5394,7 @@ function llmsTxt(origin, env) {
     "## MCP (Model Context Protocol)",
     "",
     `- Endpoint: POST ${origin}/mcp (stateless Streamable HTTP; initialize 2025-11-25 and server/discover 2026-07-28 both supported)`,
-    "- `tools/list` is free and lists all 78 tools with input schemas and exact prices.",
+    "- `tools/list` is free and lists all 82 tools with input schemas and exact prices.",
     "- Unpaid `tools/call` returns an isError result whose structuredContent is the x402 PaymentRequired challenge (price + paid endpoint, no product data). Retry with the signed payment at `params._meta[\"x402/payment\"]` to execute; the receipt returns at `result._meta[\"x402/payment-response\"]`.",
     "",
     "## A2A (Agent2Agent)",
@@ -5119,7 +5408,7 @@ function llmsTxt(origin, env) {
     `- x402 discovery: ${origin}/.well-known/x402`,
     `- Health: ${origin}/health`,
     "",
-    "## Services and bundles (78)",
+    "## Services and bundles (82)",
     "",
   ];
   for (const svc of allServices(env)) {

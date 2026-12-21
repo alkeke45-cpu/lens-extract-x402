@@ -70,7 +70,7 @@ function bazaarExtension() {
 function openApiDoc(origin) {
   const doc = {
     openapi: "3.1.0",
-    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, text hashing (SHA/MD5/HMAC), CSV/JSON and YAML/JSON conversion, IBAN validation, geo distance/bearing, SemVer parse/compare/range, URL parsing, slugify, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
+    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, text hashing (SHA/MD5/HMAC), CSV/JSON and YAML/JSON conversion, IBAN validation, geo distance/bearing, SemVer parse/compare/range, URL parsing, slugify, VIN decoding, MIME type lookup, barcode/GTIN validation, JSON diff, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
     servers: [{ url: origin }],
     paths: { "/v1/extract": { post: {
       operationId: "extract", summary: "Extract - Clean markdown/text extraction from a web page URL", tags: ["Data"],
@@ -536,6 +536,10 @@ const AGRENTING_DATA_SERVICES = {
   "semver": { label: "SemVer Parser/Compare", needs: "version", produce: (p) => semverProduct(p) },
   "url-parse": { label: "URL Parser", needs: "url", produce: (p) => urlParseProduct(p) },
   "slugify": { label: "Slugify", needs: "text", produce: (p) => slugifyProduct(p) },
+  "vin-decode": { label: "VIN Decoder", needs: "vin", produce: (p) => vinDecodeProduct(p) },
+  "mime-lookup": { label: "MIME Type Lookup", needs: "extension", produce: (p) => mimeLookupProduct(p) },
+  "barcode-validate": { label: "Barcode Validator", needs: "code", produce: (p) => barcodeValidateProduct(p) },
+  "json-diff": { label: "JSON Diff", needs: "before", produce: (p) => jsonDiffProduct(p) },
   "screenshot": { label: "Website Screenshot", needs: "url", produce: (p) => screenshotProduct(p) },
   "polymarket-odds": { label: "Polymarket Odds", needs: null, produce: (p) => polymarketProduct(p) },
   "phone-validate": { label: "Phone Validation", needs: "phone", produce: (p) => phoneValidateProduct(p) },
@@ -870,7 +874,7 @@ async function handlePaidJson(request, env, url, cfg, produce) {
   const resource = `${url.origin}${url.pathname}`;
   const need = (error) => {
     const body = { x402Version: 2, error, resource: { url: resource, description: cfg.description, mimeType: "application/json" }, accepts: [paidReqsV2(cfg.priceAtomic, cfg.payTo)], extensions: { bazaar: bazaarExt(cfg) } };
-    return json(body, 402, { "payment-required": btoa(JSON.stringify(body)) });
+    return json(body, 402, { "payment-required": b64utf8(JSON.stringify(body)) });
   };
   const sigHeader = request.headers.get("payment-signature");
   const xpHeader = request.headers.get("x-payment");
@@ -889,8 +893,8 @@ async function handlePaidJson(request, env, url, cfg, produce) {
   const s = await callFac("/settle").catch((e) => ({ json: null, err: e.message }));
   if (!s.json || s.json.success !== true) return need(`facilitator settle failed: ${JSON.stringify(s.json || s.err).slice(0, 300)}`);
   const receiptHeaders = version === 2
-    ? { "payment-response": btoa(JSON.stringify({ success: true, transaction: s.json.transaction || null, network: "eip155:8453", payer: v.json.payer || null })) }
-    : { "x-payment-response": btoa(JSON.stringify({ success: true, network: "base", payer: v.json.payer || null })) };
+    ? { "payment-response": b64utf8(JSON.stringify({ success: true, transaction: s.json.transaction || null, network: "eip155:8453", payer: v.json.payer || null })) }
+    : { "x-payment-response": b64utf8(JSON.stringify({ success: true, network: "base", payer: v.json.payer || null })) };
   return json(product, 200, receiptHeaders);
 }
 
@@ -4344,6 +4348,325 @@ async function slugifyProduct(p = {}) {
     note: "Diacritics are stripped (é -> e), common letters transliterated (ß -> ss, æ -> ae, Cyrillic/Greek to Latin), apostrophes dropped, & becomes \"and\", every other run of non-alphanumerics collapses to one separator, trimmed at both ends. Text with no letters/digits yields slug \"\" with empty:true. maxLength truncates at a separator boundary when one exists." };
 }
 
+// VIN decode, MIME lookup, barcode validate, JSON diff — pure code (2026-12-21).
+const VIN_WMI = { "1HG": "Honda (USA)", "1FA": "Ford (USA)", "1FB": "Ford (USA)", "1FT": "Ford trucks (USA)", "1G1": "Chevrolet (USA)", "1GC": "Chevrolet trucks (USA)", "1GT": "GMC (USA)", "1C3": "Chrysler (USA)", "1C4": "Jeep (USA)", "1C6": "Ram (USA)", "1D7": "Dodge trucks (USA)", "1J4": "Jeep (USA)", "1N4": "Nissan (USA)", "1N6": "Nissan trucks (USA)", "4T1": "Toyota (USA)", "4T3": "Toyota (USA)", "5TD": "Toyota (USA)", "5YJ": "Tesla (USA)", "7SA": "Tesla (USA)", "5FN": "Honda (USA)", "5J6": "Honda (USA)", "1VW": "Volkswagen (USA)", "3VW": "Volkswagen (Mexico)", "3FA": "Ford (Mexico)", "3N1": "Nissan (Mexico)", "2HG": "Honda (Canada)", "2T1": "Toyota (Canada)", "2C3": "Chrysler (Canada)", "JHM": "Honda (Japan)", "JH4": "Acura (Japan)", "JN1": "Nissan (Japan)", "JN8": "Nissan (Japan)", "JTD": "Toyota (Japan)", "JTE": "Toyota (Japan)", "JTM": "Toyota (Japan)", "JTJ": "Lexus (Japan)", "JM1": "Mazda (Japan)", "JM3": "Mazda (Japan)", "JF1": "Subaru (Japan)", "JF2": "Subaru (Japan)", "JA3": "Mitsubishi (Japan)", "JA4": "Mitsubishi (Japan)", "JS3": "Suzuki (Japan)", "KMH": "Hyundai (South Korea)", "KM8": "Hyundai (South Korea)", "KNA": "Kia (South Korea)", "KND": "Kia (South Korea)", "KNM": "Renault Korea", "WBA": "BMW (Germany)", "WBS": "BMW M (Germany)", "WBX": "BMW (Germany)", "WDB": "Mercedes-Benz (Germany)", "WDC": "Mercedes-Benz (Germany)", "WDD": "Mercedes-Benz (Germany)", "W1K": "Mercedes-Benz (Germany)", "WAU": "Audi (Germany)", "WA1": "Audi (Germany)", "WVW": "Volkswagen (Germany)", "WV1": "Volkswagen (Germany)", "WP0": "Porsche (Germany)", "WF0": "Ford (Germany)", "W0L": "Opel (Germany)", "SAL": "Land Rover (UK)", "SAJ": "Jaguar (UK)", "SCC": "Lotus (UK)", "SCB": "Bentley (UK)", "VF1": "Renault (France)", "VF3": "Peugeot (France)", "VF7": "Citroen (France)", "VSS": "SEAT (Spain)", "VS6": "Ford (Spain)", "ZFA": "Fiat (Italy)", "ZAR": "Alfa Romeo (Italy)", "ZFF": "Ferrari (Italy)", "ZHW": "Lamborghini (Italy)", "ZAM": "Maserati (Italy)", "YV1": "Volvo (Sweden)", "YV4": "Volvo (Sweden)", "YS3": "Saab (Sweden)", "XTA": "Lada (Russia)", "X7L": "Renault (Russia)", "LSV": "Volkswagen (China)", "LFV": "Volkswagen (China)", "LGB": "Dongfeng (China)", "LVV": "Chery (China)", "LGX": "BYD (China)", "9BW": "Volkswagen (Brazil)", "93H": "Honda (Brazil)", "8AG": "Chevrolet (Argentina)", "MAJ": "Ford (India)", "MAL": "Hyundai (India)", "MHR": "Honda (Indonesia)", "MMT": "Mitsubishi (Thailand)", "6H8": "Holden (Australia)", "6T1": "Toyota (Australia)" };
+const VIN_REGION = { "1": "United States", "4": "United States", "5": "United States", "2": "Canada", "3": "Mexico", "6": "Australia", "7": "New Zealand", "8": "South America", "9": "South America", "J": "Japan", "K": "South Korea", "L": "China", "M": "India / Southeast Asia", "S": "United Kingdom / Eastern Europe", "T": "Switzerland / Czechia / Hungary / Portugal", "V": "France / Spain / Austria", "W": "Germany", "X": "Russia / Netherlands", "Y": "Sweden / Finland / Belgium", "Z": "Italy" };
+const VIN_YEAR_CODES = { A: 1980, B: 1981, C: 1982, D: 1983, E: 1984, F: 1985, G: 1986, H: 1987, J: 1988, K: 1989, L: 1990, M: 1991, N: 1992, P: 1993, R: 1994, S: 1995, T: 1996, V: 1997, W: 1998, X: 1999, Y: 2000, "1": 2001, "2": 2002, "3": 2003, "4": 2004, "5": 2005, "6": 2006, "7": 2007, "8": 2008, "9": 2009 };
+async function vinDecodeProduct(p = {}) {
+  const raw = p.vin ?? p.value ?? p.code;
+  if (typeof raw !== "string" || raw.trim() === "")
+    throw badRequest("missing or invalid vin (expected {vin} string of 17 characters, e.g. ?vin=1HGCM82633A004352 or POST {\"vin\":\"1HGCM82633A004352\"})");
+  if (raw.length > 64) throw badRequest("invalid vin (at most 64 characters including spaces/hyphens)");
+  const vin = raw.replace(/[\s-]/g, "").toUpperCase();
+  const issues = [];
+  if (vin.length !== 17) issues.push(`length ${vin.length} is not the standard 17 characters (pre-1981 and some non-ISO VINs differ)`);
+  if (/[IOQ]/.test(vin)) issues.push("contains I, O or Q, which are never used in a VIN (to avoid confusion with 1 and 0)");
+  if (!/^[A-HJ-NPR-Z0-9]+$/.test(vin)) issues.push("contains characters other than the VIN alphabet A-H, J-N, P, R-Z, 0-9");
+  const wmi = vin.slice(0, 3);
+  const manufacturer = VIN_WMI[wmi] || null;
+  const region = VIN_REGION[vin[0]] || null;
+  // ISO 3779 / North American check digit at position 9.
+  const TRANS = { A: 1, B: 2, C: 3, D: 4, E: 5, F: 6, G: 7, H: 8, J: 1, K: 2, L: 3, M: 4, N: 5, P: 7, R: 9, S: 2, T: 3, U: 4, V: 5, W: 6, X: 7, Y: 8, Z: 9 };
+  const WEIGHTS = [8, 7, 6, 5, 4, 3, 2, 10, 0, 9, 8, 7, 6, 5, 4, 3, 2];
+  let expectedCheckDigit = null, checkDigitValid = null;
+  if (vin.length === 17 && /^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) {
+    let sum = 0;
+    for (let i = 0; i < 17; i++) sum += (/\d/.test(vin[i]) ? Number(vin[i]) : TRANS[vin[i]]) * WEIGHTS[i];
+    const rem = sum % 11;
+    expectedCheckDigit = rem === 10 ? "X" : String(rem);
+    checkDigitValid = vin[8] === expectedCheckDigit;
+  }
+  const northAmerica = /^[1-5]/.test(vin);
+  if (checkDigitValid === false && northAmerica)
+    issues.push(`check digit mismatch: position 9 is "${vin[8]}", computed "${expectedCheckDigit}" (mandatory for North American VINs)`);
+  const yearCode = vin.length >= 10 ? vin[9] : null;
+  const yearBase = yearCode ? VIN_YEAR_CODES[yearCode] : undefined;
+  let modelYear = null;
+  if (vin.length === 17) {
+    if (yearBase === undefined) issues.push(`position 10 "${yearCode}" is not a valid model-year code (I, O, Q, U, Z and 0 are not used)`);
+    else {
+      // Position 7 heuristic: alphabetic usually means the 2010-2039 cycle.
+      const likely = /[A-Z]/.test(vin[6]) ? yearBase + 30 : yearBase;
+      modelYear = { code: yearCode, candidates: [yearBase, yearBase + 30], likelyYear: likely,
+        ambiguity: "Year codes repeat every 30 years; likelyYear uses the common position-7 heuristic (letter = 2010-2039 cycle, digit = 1980-2009 cycle) and is not certain." };
+    }
+  }
+  return { product: "VIN Decoder - Structure, Check Digit, WMI Manufacturer and Model Year", fetchedAt: nowIso(),
+    source: "Computed in-Worker (ISO 3779 structure and check digit, embedded WMI table of major manufacturers, model-year codes); no external vehicle database is queried",
+    valid: issues.length === 0, vin, length: vin.length,
+    wmi, manufacturer, region, northAmerica,
+    vds: vin.length === 17 ? vin.slice(3, 8) : null,
+    checkDigit: vin.length === 17 ? vin[8] : null, expectedCheckDigit, checkDigitValid,
+    checkDigitNote: northAmerica ? "Check digit is mandatory for North American VINs and is included in the valid verdict."
+      : "Check digit is a North American requirement; for this region it is reported but a mismatch does not by itself make the VIN invalid.",
+    modelYear,
+    plantCode: vin.length === 17 ? vin[10] : null,
+    serialNumber: vin.length === 17 ? vin.slice(11) : null,
+    vis: vin.length === 17 ? vin.slice(9) : null,
+    issues,
+    note: "Structural decode only: manufacturer is identified from the WMI (first 3 characters) for major makers in the embedded table (null when not listed, which does not mean the VIN is fake); model/trim/engine attributes encoded in positions 4-8 are manufacturer-specific and are returned raw as vds. This does not prove the vehicle exists, its title status, mileage or ownership." };
+}
+
+const MIME_TABLE = {
+  html: ["text/html", "utf-8", true], htm: ["text/html", "utf-8", true], css: ["text/css", "utf-8", true],
+  csv: ["text/csv", "utf-8", true], txt: ["text/plain", "utf-8", true], md: ["text/markdown", "utf-8", true],
+  markdown: ["text/markdown", "utf-8", true], xml: ["application/xml", "utf-8", true], xsl: ["application/xml", "utf-8", true],
+  json: ["application/json", "utf-8", true], jsonld: ["application/ld+json", "utf-8", true],
+  js: ["text/javascript", "utf-8", true], mjs: ["text/javascript", "utf-8", true], cjs: ["text/javascript", "utf-8", true],
+  ts: ["video/mp2t", null, false], tsx: ["text/typescript", "utf-8", true], jsx: ["text/jsx", "utf-8", true],
+  wasm: ["application/wasm", null, true], map: ["application/json", "utf-8", true],
+  png: ["image/png", null, false], jpg: ["image/jpeg", null, false], jpeg: ["image/jpeg", null, false],
+  gif: ["image/gif", null, false], webp: ["image/webp", null, false], avif: ["image/avif", null, false],
+  svg: ["image/svg+xml", "utf-8", true], ico: ["image/x-icon", null, false], bmp: ["image/bmp", null, false],
+  tif: ["image/tiff", null, false], tiff: ["image/tiff", null, false], heic: ["image/heic", null, false],
+  mp3: ["audio/mpeg", null, false], wav: ["audio/wav", null, false], ogg: ["audio/ogg", null, false],
+  flac: ["audio/flac", null, false], m4a: ["audio/mp4", null, false], aac: ["audio/aac", null, false],
+  opus: ["audio/opus", null, false], mid: ["audio/midi", null, false], midi: ["audio/midi", null, false],
+  mp4: ["video/mp4", null, false], webm: ["video/webm", null, false], mov: ["video/quicktime", null, false],
+  avi: ["video/x-msvideo", null, false], mkv: ["video/x-matroska", null, false], m4v: ["video/mp4", null, false],
+  pdf: ["application/pdf", null, true], doc: ["application/msword", null, true],
+  docx: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", null, false],
+  xls: ["application/vnd.ms-excel", null, true],
+  xlsx: ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", null, false],
+  ppt: ["application/vnd.ms-powerpoint", null, true],
+  pptx: ["application/vnd.openxmlformats-officedocument.presentationml.presentation", null, false],
+  odt: ["application/vnd.oasis.opendocument.text", null, false],
+  ods: ["application/vnd.oasis.opendocument.spreadsheet", null, false],
+  zip: ["application/zip", null, false], gz: ["application/gzip", null, false], gzip: ["application/gzip", null, false],
+  tar: ["application/x-tar", null, true], bz2: ["application/x-bzip2", null, false],
+  xz: ["application/x-xz", null, false], "7z": ["application/x-7z-compressed", null, false],
+  rar: ["application/vnd.rar", null, false], zst: ["application/zstd", null, false],
+  exe: ["application/octet-stream", null, true], bin: ["application/octet-stream", null, true],
+  dmg: ["application/octet-stream", null, false], iso: ["application/octet-stream", null, true],
+  deb: ["application/vnd.debian.binary-package", null, false],
+  apk: ["application/vnd.android.package-archive", null, false],
+  woff: ["font/woff", null, false], woff2: ["font/woff2", null, false],
+  ttf: ["font/ttf", null, true], otf: ["font/otf", null, true], eot: ["application/vnd.ms-fontobject", null, true],
+  rtf: ["application/rtf", "utf-8", true], epub: ["application/epub+zip", null, false],
+  ics: ["text/calendar", "utf-8", true], vcf: ["text/vcard", "utf-8", true],
+  yaml: ["application/yaml", "utf-8", true], yml: ["application/yaml", "utf-8", true],
+  toml: ["application/toml", "utf-8", true], ini: ["text/plain", "utf-8", true],
+  sh: ["application/x-sh", "utf-8", true], py: ["text/x-python", "utf-8", true],
+  rb: ["text/x-ruby", "utf-8", true], php: ["application/x-httpd-php", "utf-8", true],
+  java: ["text/x-java-source", "utf-8", true], c: ["text/plain", "utf-8", true],
+  cpp: ["text/plain", "utf-8", true], rs: ["text/rust", "utf-8", true], go: ["text/x-go", "utf-8", true],
+  sql: ["application/sql", "utf-8", true], log: ["text/plain", "utf-8", true],
+  parquet: ["application/vnd.apache.parquet", null, false], avro: ["application/avro", null, true],
+  proto: ["text/plain", "utf-8", true], graphql: ["application/graphql", "utf-8", true],
+  rss: ["application/rss+xml", "utf-8", true], atom: ["application/atom+xml", "utf-8", true],
+  manifest: ["text/cache-manifest", "utf-8", true], webmanifest: ["application/manifest+json", "utf-8", true],
+  swf: ["application/x-shockwave-flash", null, false], m3u8: ["application/vnd.apple.mpegurl", "utf-8", true],
+  dash: ["application/dash+xml", "utf-8", true], torrent: ["application/x-bittorrent", null, true],
+};
+const MIME_COMPOUND = { "tar.gz": "application/gzip", "tar.bz2": "application/x-bzip2", "tar.xz": "application/x-xz", "tar.zst": "application/zstd" };
+const MIME_ALIASES = { "application/javascript": "text/javascript", "application/x-javascript": "text/javascript", "image/jpg": "image/jpeg", "image/x-png": "image/png", "text/json": "application/json", "application/x-json": "application/json", "audio/x-wav": "audio/wav", "audio/wave": "audio/wav", "text/yaml": "application/yaml", "text/x-yaml": "application/yaml", "application/x-yaml": "application/yaml", "image/vnd.microsoft.icon": "image/x-icon", "application/x-gzip": "application/gzip", "text/xml": "application/xml" };
+async function mimeLookupProduct(p = {}) {
+  const extRaw = p.extension ?? p.ext ?? p.filename ?? p.file;
+  const mimeRaw = p.mime ?? p.mimeType ?? p.contentType ?? p.type;
+  if ((extRaw === undefined || extRaw === "") && (mimeRaw === undefined || mimeRaw === ""))
+    throw badRequest("missing input (expected {extension} or {mime}, e.g. ?extension=png, ?filename=report.pdf or ?mime=image/png)");
+  if (extRaw !== undefined && extRaw !== "") {
+    if (typeof extRaw !== "string" || extRaw.length > 255)
+      throw badRequest("invalid extension (expected a string of at most 255 characters, e.g. \"png\" or \"report.pdf\")");
+    const base = extRaw.trim().toLowerCase().split(/[\\/]/).pop();
+    let ext = base.replace(/^\./, "");
+    let compound = null;
+    for (const c of Object.keys(MIME_COMPOUND)) if (base === c || base.endsWith("." + c)) { compound = c; break; }
+    if (compound) ext = compound.split(".").pop();
+    else if (base.includes(".")) ext = base.split(".").pop();
+    if (!/^[a-z0-9][a-z0-9+-]*$/.test(ext))
+      throw badRequest(`invalid extension ${JSON.stringify(extRaw.slice(0, 40))} (expected letters/digits, e.g. "png", ".jpg" or a filename like "report.pdf")`);
+    const row = compound ? [MIME_COMPOUND[compound], null, false] : MIME_TABLE[ext];
+    if (!row) {
+      const suggestions = Object.keys(MIME_TABLE).filter((e) => e.startsWith(ext.slice(0, 2)) || ext.startsWith(e)).slice(0, 5);
+      return { product: "MIME Type Lookup - Extension and Content-Type Both Directions", fetchedAt: nowIso(),
+        source: "Computed in-Worker (embedded table of common IANA media types)",
+        found: false, direction: "extension-to-mime", extension: ext, mime: null, suggestions,
+        note: "Unknown extension in the embedded common-types table; found:false is a successful result, not an error. The extension alone never proves a file's real content type." };
+    }
+    const [mime, charset, compressible] = row;
+    const extensions = Object.keys(MIME_TABLE).filter((e) => MIME_TABLE[e][0] === mime).sort();
+    return { product: "MIME Type Lookup - Extension and Content-Type Both Directions", fetchedAt: nowIso(),
+      source: "Computed in-Worker (embedded table of common IANA media types)",
+      found: true, direction: "extension-to-mime", extension: compound || ext, mime,
+      category: mime.split("/")[0], charset, charsetApplicable: charset !== null, compressible,
+      contentTypeHeader: charset ? `${mime}; charset=${charset}` : mime, extensions,
+      note: "charset is the recommended charset parameter for text types (null for binary types); compressible means gzip/brotli transfer encoding usually helps. Lookup is by name only and does not inspect file bytes." };
+  }
+  if (typeof mimeRaw !== "string" || mimeRaw.length > 255)
+    throw badRequest("invalid mime (expected a string like \"image/png\", at most 255 characters)");
+  const mimeIn = mimeRaw.trim().toLowerCase().split(";")[0].trim();
+  if (!/^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/.test(mimeIn))
+    throw badRequest(`invalid mime ${JSON.stringify(mimeRaw.slice(0, 60))} (expected type/subtype, e.g. "image/png" or "text/html; charset=utf-8")`);
+  const canonical = MIME_ALIASES[mimeIn] || mimeIn;
+  const extensions = Object.keys(MIME_TABLE).filter((e) => MIME_TABLE[e][0] === canonical).sort();
+  if (!extensions.length)
+    return { product: "MIME Type Lookup - Extension and Content-Type Both Directions", fetchedAt: nowIso(),
+      source: "Computed in-Worker (embedded table of common IANA media types)",
+      found: false, direction: "mime-to-extension", mime: mimeIn, canonicalMime: canonical, extensions: [],
+      note: "Well-formed media type that is not in the embedded common-types table; found:false is a successful result, not an error." };
+  const row = MIME_TABLE[extensions[0]];
+  return { product: "MIME Type Lookup - Extension and Content-Type Both Directions", fetchedAt: nowIso(),
+    source: "Computed in-Worker (embedded table of common IANA media types)",
+    found: true, direction: "mime-to-extension", mime: mimeIn, canonicalMime: canonical,
+    aliasResolved: canonical !== mimeIn, extensions, defaultExtension: extensions[0],
+    category: canonical.split("/")[0], charset: row[1], charsetApplicable: row[1] !== null, compressible: row[2],
+    contentTypeHeader: row[1] ? `${canonical}; charset=${row[1]}` : canonical,
+    note: "extensions lists every extension in the embedded table mapping to this type, sorted alphabetically; defaultExtension is the first of them. Common aliases (e.g. application/javascript) resolve to the canonical type." };
+}
+
+const GS1_PREFIXES = [[0, 139, "United States / Canada"], [300, 379, "France"], [380, 380, "Bulgaria"], [383, 383, "Slovenia"], [385, 385, "Croatia"], [387, 387, "Bosnia and Herzegovina"], [389, 389, "Montenegro"], [400, 440, "Germany"], [450, 459, "Japan"], [460, 469, "Russia"], [471, 471, "Taiwan"], [474, 474, "Estonia"], [475, 475, "Latvia"], [476, 476, "Azerbaijan"], [477, 477, "Lithuania"], [478, 478, "Uzbekistan"], [479, 479, "Sri Lanka"], [480, 480, "Philippines"], [481, 481, "Belarus"], [482, 482, "Ukraine"], [484, 484, "Moldova"], [485, 485, "Armenia"], [486, 486, "Georgia"], [487, 487, "Kazakhstan"], [488, 488, "Tajikistan"], [489, 489, "Hong Kong"], [490, 499, "Japan"], [500, 509, "United Kingdom"], [520, 521, "Greece"], [528, 528, "Lebanon"], [529, 529, "Cyprus"], [530, 530, "Albania"], [531, 531, "North Macedonia"], [535, 535, "Malta"], [539, 539, "Ireland"], [540, 549, "Belgium / Luxembourg"], [560, 560, "Portugal"], [569, 569, "Iceland"], [570, 579, "Denmark"], [590, 590, "Poland"], [594, 594, "Romania"], [599, 599, "Hungary"], [600, 601, "South Africa"], [603, 603, "Ghana"], [604, 604, "Senegal"], [608, 608, "Bahrain"], [609, 609, "Mauritius"], [611, 611, "Morocco"], [613, 613, "Algeria"], [615, 615, "Nigeria"], [616, 616, "Kenya"], [618, 618, "Ivory Coast"], [619, 619, "Tunisia"], [621, 621, "Syria"], [622, 622, "Egypt"], [624, 624, "Libya"], [625, 625, "Jordan"], [626, 626, "Iran"], [627, 627, "Kuwait"], [628, 628, "Saudi Arabia"], [629, 629, "United Arab Emirates"], [640, 649, "Finland"], [690, 699, "China"], [700, 709, "Norway"], [729, 729, "Israel"], [730, 739, "Sweden"], [740, 740, "Guatemala"], [741, 741, "El Salvador"], [742, 742, "Honduras"], [743, 743, "Nicaragua"], [744, 744, "Costa Rica"], [745, 745, "Panama"], [746, 746, "Dominican Republic"], [750, 750, "Mexico"], [754, 755, "Canada"], [759, 759, "Venezuela"], [760, 769, "Switzerland"], [770, 771, "Colombia"], [773, 773, "Uruguay"], [775, 775, "Peru"], [777, 777, "Bolivia"], [778, 779, "Argentina"], [780, 780, "Chile"], [784, 784, "Paraguay"], [786, 786, "Ecuador"], [789, 790, "Brazil"], [800, 839, "Italy"], [840, 849, "Spain"], [850, 850, "Cuba"], [858, 858, "Slovakia"], [859, 859, "Czechia"], [860, 860, "Serbia"], [865, 865, "Mongolia"], [867, 867, "North Korea"], [868, 869, "Turkey"], [870, 879, "Netherlands"], [880, 880, "South Korea"], [883, 883, "Myanmar"], [884, 884, "Cambodia"], [885, 885, "Thailand"], [888, 888, "Singapore"], [890, 890, "India"], [893, 893, "Vietnam"], [896, 896, "Pakistan"], [899, 899, "Indonesia"], [900, 919, "Austria"], [930, 939, "Australia"], [940, 949, "New Zealand"], [950, 950, "GS1 Global Office"], [955, 955, "Malaysia"], [958, 958, "Macau"]];
+function gs1CheckDigit(digitsWithoutCheck) {
+  let sum = 0;
+  const rev = digitsWithoutCheck.split("").reverse();
+  for (let i = 0; i < rev.length; i++) sum += Number(rev[i]) * (i % 2 === 0 ? 3 : 1);
+  return String((10 - (sum % 10)) % 10);
+}
+function upcEToUpcA(code8) {
+  const ns = code8[0], d = code8.slice(1, 7), check = code8[7];
+  const last = d[5];
+  let body;
+  if (last === "0" || last === "1" || last === "2") body = ns + d.slice(0, 2) + last + "0000" + d.slice(2, 5);
+  else if (last === "3") body = ns + d.slice(0, 3) + "00000" + d.slice(3, 5);
+  else if (last === "4") body = ns + d.slice(0, 4) + "00000" + d[4];
+  else body = ns + d.slice(0, 5) + "0000" + last;
+  return body + check;
+}
+async function barcodeValidateProduct(p = {}) {
+  let raw = p.code ?? p.barcode ?? p.gtin ?? p.ean ?? p.upc ?? p.isbn ?? p.value;
+  if (typeof raw === "number" && Number.isFinite(raw)) raw = String(Math.trunc(raw));
+  if (typeof raw !== "string" || raw.trim() === "")
+    throw badRequest("missing or invalid code (expected {code} string, e.g. ?code=4006381333931 for EAN-13 or POST {\"code\":\"9780134685991\"})");
+  if (raw.length > 32) throw badRequest("invalid code (at most 32 characters including spaces/hyphens)");
+  const code = raw.replace(/[\s-]/g, "").toUpperCase();
+  const issues = [];
+  let type = null, possibleTypes = [], expectedCheckDigit = null, checkDigit = null, prefixCountry = null, expandedUpcA = null;
+  const allDigits = /^\d+$/.test(code);
+  if (!allDigits && !/^\d{9}[\dX]$/.test(code)) issues.push("contains characters other than digits (only an ISBN-10 may end in X)");
+  else if (code.length === 10 && /^\d{9}[\dX]$/.test(code)) {
+    type = "ISBN-10"; possibleTypes = ["ISBN-10"];
+    let sum = 0;
+    for (let i = 0; i < 9; i++) sum += Number(code[i]) * (10 - i);
+    const rem = (11 - (sum % 11)) % 11;
+    expectedCheckDigit = rem === 10 ? "X" : String(rem);
+    checkDigit = code[9];
+    if (checkDigit !== expectedCheckDigit) issues.push(`ISBN-10 check digit mismatch: last character is "${checkDigit}", computed "${expectedCheckDigit}"`);
+  } else if (allDigits && [8, 12, 13, 14].includes(code.length)) {
+    expectedCheckDigit = gs1CheckDigit(code.slice(0, -1));
+    checkDigit = code[code.length - 1];
+    if (code.length === 8) {
+      type = "EAN-8"; possibleTypes = ["EAN-8", "GTIN-8"];
+      if (code[0] === "0" || code[0] === "1") {
+        expandedUpcA = upcEToUpcA(code);
+        if (gs1CheckDigit(expandedUpcA.slice(0, -1)) === checkDigit) possibleTypes.push("UPC-E");
+      }
+      if (checkDigit !== expectedCheckDigit && possibleTypes.includes("UPC-E")) {
+        type = "UPC-E"; possibleTypes = ["UPC-E"];
+      } else if (checkDigit !== expectedCheckDigit)
+        issues.push(`check digit mismatch: last digit is "${checkDigit}", computed "${expectedCheckDigit}" for EAN-8/GTIN-8`);
+    } else {
+      if (code.length === 12) { type = "UPC-A"; possibleTypes = ["UPC-A", "GTIN-12"]; prefixCountry = "United States / Canada"; }
+      else if (code.length === 13) {
+        const bookland = code.startsWith("978") || code.startsWith("979");
+        type = bookland ? "ISBN-13" : "EAN-13";
+        possibleTypes = bookland ? ["ISBN-13", "EAN-13", "GTIN-13"] : ["EAN-13", "GTIN-13"];
+      } else { type = "GTIN-14"; possibleTypes = ["GTIN-14"]; }
+      if (checkDigit !== expectedCheckDigit)
+        issues.push(`check digit mismatch: last digit is "${checkDigit}", computed "${expectedCheckDigit}" (GS1 mod-10)`);
+      if (code.length >= 13) {
+        const prefixDigits = code.length === 14 ? code.slice(1, 4) : code.slice(0, 3);
+        const prefixNum = Number(prefixDigits);
+        const hit = GS1_PREFIXES.find(([lo, hi]) => prefixNum >= lo && prefixNum <= hi);
+        if (hit) prefixCountry = hit[2];
+      }
+    }
+  } else {
+    issues.push(`length ${code.length} does not match a supported symbology (EAN-8/UPC-E 8, ISBN-10 10, UPC-A 12, EAN-13/ISBN-13 13, GTIN-14 14 digits)`);
+  }
+  const gtin14 = allDigits && [8, 12, 13, 14].includes(code.length) ? code.padStart(14, "0") : null;
+  return { product: "Barcode Validator - EAN/UPC/GTIN/ISBN Check Digit and Type Detection", fetchedAt: nowIso(),
+    source: "Computed in-Worker (GS1 mod-10 and ISBN mod-11 check digits, embedded GS1 prefix table); no product database is queried",
+    valid: issues.length === 0, code, type, possibleTypes, checkDigit, expectedCheckDigit,
+    gtin14, expandedUpcA, gs1PrefixCountry: prefixCountry, issues,
+    note: "Format validation only: a valid result means the check digit matches; it does not prove the product exists or identify it. Spaces and hyphens are ignored. The GS1 prefix indicates the GS1 member organization where the company prefix was registered, not necessarily where the product was made. An 8-digit code starting 0/1 can be UPC-E instead of EAN-8; both readings are reported in possibleTypes." };
+}
+
+function jsonDiffParseInput(p, names, label) {
+  const key = names.find((n) => Object.prototype.hasOwnProperty.call(p, n) && p[n] !== undefined);
+  if (key === undefined)
+    throw badRequest(`missing ${label} (expected {before, after} JSON values, e.g. POST {"before":{"a":1},"after":{"a":2}}; aliases old/new, a/b, left/right)`);
+  const v = p[key];
+  if (typeof v === "string") {
+    if (v.length > 100000) throw badRequest(`invalid ${label} (at most 100000 characters of JSON text)`);
+    try { return JSON.parse(v); } catch { return v; } // plain string value
+  }
+  let serialized;
+  try { serialized = JSON.stringify(v); } catch { throw badRequest(`invalid ${label} (value is not JSON-serializable)`); }
+  if (serialized === undefined) throw badRequest(`invalid ${label} (expected a JSON value: object, array, string, number, boolean or null)`);
+  if (serialized.length > 100000) throw badRequest(`invalid ${label} (serialized JSON exceeds 100000 characters)`);
+  return JSON.parse(serialized);
+}
+function jsonDiffTypeOf(v) { return v === null ? "null" : Array.isArray(v) ? "array" : typeof v; }
+function jsonDiffCheckShape(v, label) {
+  let nodes = 0;
+  const walk = (x, depth) => {
+    nodes++;
+    if (nodes > 10000) throw badRequest(`invalid ${label} (more than 10000 JSON nodes)`);
+    if (depth > 32) throw badRequest(`invalid ${label} (nesting deeper than 32 levels)`);
+    if (Array.isArray(x)) for (const item of x) walk(item, depth + 1);
+    else if (x && typeof x === "object") for (const k of Object.keys(x)) walk(x[k], depth + 1);
+  };
+  walk(v, 0);
+  return nodes;
+}
+async function jsonDiffProduct(p = {}) {
+  const before = jsonDiffParseInput(p, ["before", "old", "a", "left", "original"], "before");
+  const after = jsonDiffParseInput(p, ["after", "new", "b", "right", "modified"], "after");
+  const beforeNodes = jsonDiffCheckShape(before, "before");
+  const afterNodes = jsonDiffCheckShape(after, "after");
+  const changes = [];
+  let truncated = false;
+  const capValue = (v) => {
+    const s = JSON.stringify(v);
+    return s !== undefined && s.length > 5000 ? { truncatedValue: true, preview: s.slice(0, 500) } : v;
+  };
+  const push = (entry) => { if (changes.length < 1000) changes.push(entry); else truncated = true; };
+  const childPath = (path, key) => /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key) ? `${path}.${key}` : `${path}[${JSON.stringify(key)}]`;
+  const walk = (a, b, path) => {
+    const ta = jsonDiffTypeOf(a), tb = jsonDiffTypeOf(b);
+    if (ta !== tb) { push({ path, type: "changed", oldType: ta, newType: tb, oldValue: capValue(a), newValue: capValue(b) }); return; }
+    if (ta === "object") {
+      const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])].sort();
+      for (const k of keys) {
+        const cp = childPath(path, k);
+        if (!Object.prototype.hasOwnProperty.call(a, k)) push({ path: cp, type: "added", newValue: capValue(b[k]) });
+        else if (!Object.prototype.hasOwnProperty.call(b, k)) push({ path: cp, type: "removed", oldValue: capValue(a[k]) });
+        else walk(a[k], b[k], cp);
+      }
+      return;
+    }
+    if (ta === "array") {
+      const n = Math.max(a.length, b.length);
+      for (let i = 0; i < n; i++) {
+        const cp = `${path}[${i}]`;
+        if (i >= a.length) push({ path: cp, type: "added", newValue: capValue(b[i]) });
+        else if (i >= b.length) push({ path: cp, type: "removed", oldValue: capValue(a[i]) });
+        else walk(a[i], b[i], cp);
+      }
+      return;
+    }
+    if (a !== b) push({ path, type: "changed", oldValue: capValue(a), newValue: capValue(b) });
+  };
+  walk(before, after, "$");
+  const summary = { added: 0, removed: 0, changed: 0, total: changes.length };
+  for (const c of changes) summary[c.type]++;
+  return { product: "JSON Diff - Structural Added/Removed/Changed Paths Between Two JSON Values", fetchedAt: nowIso(),
+    source: "Computed in-Worker (deterministic structural comparison; object keys sorted, arrays compared by index)",
+    identical: changes.length === 0 && !truncated, summary, changes, truncated,
+    beforeNodes, afterNodes,
+    note: "Paths use $.a.b[0] notation (bracket-quoted for non-identifier keys). Object key order is ignored; arrays are compared index by index, so inserting an element shifts later indices and shows as changes. String inputs are parsed as JSON when they are valid JSON text, otherwise treated as plain string values. Caps: 100000 serialized characters, 10000 nodes and 32 nesting levels per side (HTTP 400 naming the field when exceeded, never charged); at most 1000 changes are listed with truncated:true beyond that, and individual values over 5000 serialized characters are previewed." };
+}
+
 async function screenshotProduct(p = {}) {
   const defaultUsed = !p.url && !!p.allowDefault;
   const u = validateProbeUrl(defaultUsed ? "https://example.com" : p.url); // documented default
@@ -4850,7 +5173,7 @@ const NEW_SERVICE_CATALOG = [
     summary: "Status API: LensExtract service status and catalog size, or an HTTP status summary (final URL, headers, timing) for any public URL (utility micro-call)",
     description: "Status check API: with no parameters returns this service's status, version and catalog size; with ?url= it follows redirects and returns that URL's HTTP status, final URL, content type/length, server, cache headers and response time. Keywords: status api, http status checker, website status, url status, health status, uptime.",
     params: [{ name: "url", required: false, type: "string", description: "Public http(s) URL to summarize; omit for LensExtract service status" }],
-    outputExample: { ok: true, service: "lens-extract", catalogSize: 82 },
+    outputExample: { ok: true, service: "lens-extract", catalogSize: 86 },
     produce: (p) => statusProduct(p) },
   { path: "/v1/x402-discover", operationId: "x402Discover", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "x402 service discovery API: search the public HIVE402 + 402index catalogs by capability and get ranked paid endpoints with prices, price statistics and a recommendation",
@@ -5008,6 +5331,30 @@ const NEW_SERVICE_CATALOG = [
     params: [{ name: "text", required: true, type: "string", description: "Title or text to slugify, up to 10000 characters (POST JSON body preferred)" }, { name: "separator", required: false, type: "string", description: "Single non-alphanumeric separator character (default \"-\", e.g. \"_\")" }, { name: "maxLength", required: false, type: "number", description: "Maximum slug length 1-1000, truncated at a separator boundary when possible" }, { name: "lowercase", required: false, type: "boolean", description: "Lowercase the slug (default true)" }],
     outputExample: { slug: "creme-brulee-and-co", empty: false, separator: "-", truncated: false },
     produce: (p) => slugifyProduct(p) },
+  { path: "/v1/vin-decode", operationId: "vinDecode", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "VIN decoder API: ISO 3779 structure validation, North American check digit, WMI manufacturer, model-year candidates, plant and serial split",
+    description: "VIN decode API for agents: pass ?vin=1HGCM82633A004352 (or POST {vin}) and receive structural validation of the 17-character vehicle identification number: ISO 3779 alphabet (no I/O/Q), the position-9 check digit computed and verified (mandatory for North American VINs, reported for other regions), manufacturer identified from the WMI (first 3 characters) via an embedded table of major makers, region, model-year code with both 30-year-cycle candidates and a position-7 heuristic likely year, plant code and serial number. An invalid VIN is a successful valid:false result with issues; a missing vin field is HTTP 400 naming the field, never charged. No external vehicle database is queried, so model/trim attributes (positions 4-8, returned raw) and title/history are out of scope. Computed in-Worker, deterministic, no upstream. Keywords: vin decode, vin decoder, vin check digit, vehicle identification number, wmi lookup, vin validation, model year from vin.",
+    params: [{ name: "vin", required: true, type: "string", description: "17-character VIN, e.g. 1HGCM82633A004352 (spaces/hyphens ignored, case-insensitive)" }],
+    outputExample: { valid: true, vin: "1HGCM82633A004352", manufacturer: "Honda (USA)", checkDigitValid: true, modelYear: { code: "3", candidates: [2003, 2033], likelyYear: 2003 }, plantCode: "A", serialNumber: "004352" },
+    produce: (p) => vinDecodeProduct(p) },
+  { path: "/v1/mime-lookup", operationId: "mimeLookup", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "MIME type lookup API: file extension to content type and back, with charset, compressibility and all matching extensions",
+    description: "MIME type lookup API for agents: pass ?extension=png, ?filename=report.pdf or ?mime=image/png (or POST the same fields) and convert between file extensions and IANA media types in both directions. Extension direction returns the MIME type, category, recommended charset for text types, whether gzip/brotli compression usually helps, the full Content-Type header value and every extension mapping to that type; compound extensions like tar.gz are recognized. MIME direction resolves common aliases (application/javascript to text/javascript) and lists all matching extensions. An unknown extension or media type is a successful found:false result; a missing or malformed input is HTTP 400 naming the field, never charged. Embedded table of common types, computed in-Worker, no upstream. Keywords: mime type lookup, extension to mime, content type lookup, mime to extension, file extension mime, media type.",
+    params: [{ name: "extension", required: false, type: "string", description: "File extension or filename, e.g. png, .jpg, report.pdf, archive.tar.gz (either extension or mime is required)" }, { name: "mime", required: false, type: "string", description: "Media type to reverse-look-up, e.g. image/png or text/html; charset=utf-8 (either extension or mime is required)" }],
+    outputExample: { found: true, direction: "extension-to-mime", extension: "png", mime: "image/png", category: "image", charset: null, compressible: false, extensions: ["png"] },
+    produce: (p) => mimeLookupProduct(p) },
+  { path: "/v1/barcode-validate", operationId: "barcodeValidate", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Barcode validation API: EAN-13/EAN-8/UPC-A/UPC-E/GTIN-14/ISBN check-digit validation, type detection and GS1 prefix country hint",
+    description: "Barcode / GTIN validation API for agents: pass ?code=4006381333931 (or POST {code}) and receive check-digit validation and symbology detection for EAN-13, EAN-8, UPC-A, UPC-E (with UPC-A expansion), GTIN-14, ISBN-13 (978/979 Bookland prefix) and ISBN-10 (mod-11, X check character). Returns the expected check digit, the zero-padded GTIN-14 form and a GS1 prefix country hint (the GS1 member organization of registration, not necessarily the country of manufacture). Spaces and hyphens are ignored. An invalid code is a successful valid:false result with issues; a missing code field is HTTP 400 naming the field, never charged. Format validation only, no product database is queried. Computed in-Worker, deterministic, no upstream. Keywords: barcode validation, gtin validate, ean-13 check digit, upc validation, isbn validation, barcode type detection, gs1 prefix.",
+    params: [{ name: "code", required: true, type: "string", description: "Barcode digits, e.g. 4006381333931 (EAN-13), 036000291452 (UPC-A), 9780134685991 (ISBN-13); spaces/hyphens ignored" }],
+    outputExample: { valid: true, code: "4006381333931", type: "EAN-13", checkDigit: "1", expectedCheckDigit: "1", gs1PrefixCountry: "Germany" },
+    produce: (p) => barcodeValidateProduct(p) },
+  { path: "/v1/json-diff", operationId: "jsonDiff", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "JSON diff API: structural added/removed/changed paths with old and new values between two JSON values, deterministic order",
+    description: "JSON diff API for agents: POST {before, after} with any two JSON values (objects, arrays or scalars; JSON text strings are also accepted) and receive a deterministic structural diff: every added, removed and changed path in $.a.b[0] notation with old and new values, type changes flagged with old/new types, plus summary counts and an identical flag. Object key order is ignored and keys are visited sorted; arrays are compared index by index. Caps of 100000 serialized characters, 10000 nodes and 32 nesting levels per side keep responses bounded (HTTP 400 naming the field when exceeded, never charged); at most 1000 changes are listed with a truncated flag. Complements text-diff for structured data. Computed in-Worker, deterministic, no upstream. Keywords: json diff, compare json, json compare, structural diff, added removed changed paths, object diff.",
+    params: [{ name: "before", required: true, type: "string", description: "First JSON value: POST a real JSON value, or pass JSON text (aliases old/a/left)" }, { name: "after", required: true, type: "string", description: "Second JSON value: POST a real JSON value, or pass JSON text (aliases new/b/right)" }],
+    outputExample: { identical: false, summary: { added: 1, removed: 0, changed: 1, total: 2 }, changes: [{ path: "$.a", type: "changed", oldValue: 1, newValue: 2 }, { path: "$.b", type: "added", newValue: true }] },
+    produce: (p) => jsonDiffProduct(p) },
   { path: "/v1/screenshot", operationId: "screenshotCapture", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "Website screenshot API: capture any public web page as a PNG (base64) with width and crop options (thum.io)",
     description: "Website screenshot / thumbnail API for agents: pass a public URL (if ?url= is omitted, defaults to https://example.com and the payload is marked defaultUsed:true) and receive a real browser screenshot as base64 PNG (1200px viewport, resizable width 100-1200, crop height 100-2400), rendered by thum.io and cached 24h. Use for visual verification, link previews, archiving and QA. Keywords: screenshot api, website thumbnail, capture webpage, page preview image, browser screenshot, url to image.",
@@ -5076,7 +5423,7 @@ async function inputParams(request, url) {
 // --- MCP / A2A / llms.txt discovery (added 2026-12-13) ---
 // Dual-era MCP over Streamable HTTP at POST /mcp: legacy 2025-11-25
 // initialize handshake plus 2026-07-28 server/discover, stateless (no
-// session id). tools/list exposes all 82 paid services/bundles for free.
+// session id). tools/list exposes all 86 paid services/bundles for free.
 // tools/call follows the x402 MCP transport: without payment it returns a
 // tool result with isError:true whose structuredContent (mirrored byte-equal
 // in content[0].text) is the x402 v2 PaymentRequired challenge for the
@@ -5092,7 +5439,7 @@ async function inputParams(request, url) {
 const INDEX402_VERIFY_HASH = "fefecc6b5a5341440f9c5d3f85e2bd23058b71074718ccf8078baa6cd4224e8d";
 const MCP_PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MCP_SERVER_INFO = { name: "lens-extract-x402", title: "LensExtract x402 APIs", version: "1.0.0" };
-const MCP_INSTRUCTIONS = "LensExtract: 82 pay-per-call (75 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
+const MCP_INSTRUCTIONS = "LensExtract: 86 pay-per-call (79 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
 const b64utf8 = (s) => btoa(unescape(encodeURIComponent(s)));
 
 function handServices(env) {
@@ -5207,7 +5554,7 @@ async function processMcpMessage(msg, request, env, url) {
       return { status: 200, body: rpcResult(id, {}) };
     case "tools/call": {
       const svc = allServices(env).find((s) => s.operationId === params.name);
-      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 82 available tools.`) };
+      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 86 available tools.`) };
       const args = params.arguments && typeof params.arguments === "object" ? params.arguments : {};
       const metaPayment = params._meta && typeof params._meta === "object" ? params._meta["x402/payment"] : undefined;
       const headerPayment = request.headers.get("payment-signature") || request.headers.get("x-payment");
@@ -5275,7 +5622,7 @@ function mcpServerCard(origin) {
   return { $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
     name: "io.github.alkeke45-cpu/lens-extract-x402",
     title: "LensExtract x402 APIs",
-    description: "82 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
+    description: "86 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
     version: "1.0.0",
     websiteUrl: origin,
     repository: { url: "https://github.com/alkeke45-cpu/lens-extract-x402", source: "github" },
@@ -5291,7 +5638,7 @@ function agentCard(origin, env) {
   }));
   return {
     name: "LensExtract",
-    description: "82 pay-per-call x402 APIs for AI agents (75 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
+    description: "86 pay-per-call x402 APIs for AI agents (79 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify, VIN decoding, MIME lookup, barcode validation, JSON diff and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
     supportedInterfaces: [{ url: `${origin}/a2a`, protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
     url: `${origin}/a2a`, protocolVersion: "1.0", version: "1.0.0",
     provider: { organization: "LensExtract", url: origin },
@@ -5331,7 +5678,7 @@ async function handleA2a(request, env, url) {
   const catalog = services.map((s) => ({ id: s.operationId, method: s.method, path: s.path, price: s.priceDisplay, currency: "USDC", network: "eip155:8453", paidEndpoint: svcPaidUrl(url.origin, s), summary: s.summary }));
   const reply = svc
     ? `${svc.operationId}: ${svc.summary}. Price ${svc.priceDisplay} USDC on Base (eip155:8453) per call via x402, no API key. Pay ${svc.method} ${svcPaidUrl(url.origin, svc)} (call unpaid first to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header), or use MCP tools/call at ${url.origin}/mcp and retry with params._meta["x402/payment"]. Product data is returned only after payment settles.`
-    : `LensExtract offers 82 pay-per-call x402 APIs (75 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
+    : `LensExtract offers 86 pay-per-call x402 APIs (79 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
   const taskId = crypto.randomUUID();
   const contextId = message.contextId || crypto.randomUUID();
   const agentMessage = v1
@@ -5342,14 +5689,14 @@ async function handleA2a(request, env, url) {
     id: taskId, contextId, kind: "task",
     status: { state: v1 ? "TASK_STATE_COMPLETED" : "completed", message: agentMessage, timestamp: new Date().toISOString() },
     artifacts: [{ artifactId: crypto.randomUUID(), name: "lens-extract-catalog",
-      description: "82 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
+      description: "86 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
       parts: [v1 ? { data: artifactData, mediaType: "application/json" } : { kind: "data", data: artifactData }] }],
     history: [message, agentMessage],
   }));
 }
 function llmsTxt(origin, env) {
   const lines = [
-    "# LensExtract — 82 pay-per-call x402 APIs for AI agents (75 services + 7 bundles)",
+    "# LensExtract — 86 pay-per-call x402 APIs for AI agents (79 services + 7 bundles)",
     "",
     "> Web extraction, crypto/DeFi market data, weather, geo, AI and utility APIs, plus 7 bundle endpoints that combine several services into one paid call below the sum of their standalone prices. Payment is per call in USDC on Base (eip155:8453) via the x402 protocol. No API key, no account, no subscription. Prices $0.001-$0.10 per call.",
     "",
@@ -5375,7 +5722,7 @@ function llmsTxt(origin, env) {
     "- DeFi yield/TVL questions: /v1/defi-yield-radar, /v1/defi-tvl, /v1/crypto-alpha-feed. Wallet/token checks: /v1/base-wallet-scan, /v1/token-info, /v1/token-contract-guard.",
     "- Is this token safe / worth trading: GET /v1/token-verdict?address=0x... ($0.005) for one scored verdict, or GET /v1/bundle/token-due-diligence?address=0x... ($0.015) for verdict + DEX data + contract guard + trending in one call.",
     "- Find a paid API for a job you cannot do: GET /v1/x402-discover?q=... ($0.002) searches the public x402 catalogs and recommends the best-priced endpoint.",
-    "- Generate text or an image: GET /v1/llm-chat?prompt=... ($0.002), GET /v1/image-generate?prompt=... ($0.01). Translate text: GET /v1/translate?text=...&target_lang=es ($0.005). Read text from an image: GET /v1/ocr?url=... ($0.01). Transcribe audio: GET /v1/transcribe?url=... ($0.02). Speak text: GET /v1/text-to-speech?text=...&lang=en ($0.01, MP3 base64). Embed text for RAG/semantic search: GET /v1/embeddings?text=... ($0.002, BGE-M3 1024-dim; POST {texts:[...]} batches up to 32). Convert a document to markdown: GET /v1/document-to-markdown?url=... ($0.005, PDF/DOCX/XLSX/HTML/CSV, max 5MB; or POST {base64, filename}). Score text tone: GET /v1/sentiment?text=... ($0.002). Extract named entities: GET /v1/entities?text=... ($0.002). Extract keywords: GET /v1/keywords?text=... ($0.002). Estimate candidate passphrase strength: POST /v1/password-strength ($0.001) scores a made-up test phrase; real account passwords are out of scope, made-up candidate phrases only; the phrase is never echoed, logged or stored. Convert units: GET /v1/unit-convert?value=100&from=km&to=mi ($0.001). Diff two texts: POST /v1/text-diff {before, after} ($0.001). Validate JSON: POST /v1/json-validate {json} ($0.001, error position + optional schema check). Render markdown: POST /v1/markdown-to-html {markdown} ($0.001, sanitized). Parse cron: GET /v1/cron-expression?expression=0%209%20*%20*%201-5 ($0.001, explanation + next runs). Hash text: POST /v1/hash-text {text, algorithms} ($0.001, sha256/sha1/sha512/md5 + optional HMAC). Convert CSV/JSON: POST /v1/csv-json {csv} or {json} ($0.001, both directions). Convert YAML/JSON: POST /v1/yaml-json {yaml} or {json} ($0.001, both directions). Validate an IBAN: GET /v1/iban-validate?iban=DE89... ($0.001, mod-97 + country length/structure). Distance between coordinates: GET /v1/geo-distance?lat1=..&lon1=..&lat2=..&lon2=.. ($0.001, haversine + bearing + midpoint). Parse/compare versions: GET /v1/semver?version=1.2.3&range=^1.0.0 ($0.001). Parse a URL: POST /v1/url-parse {url} ($0.001, password redacted). Slugify a title: POST /v1/slugify {text} ($0.001). Screenshot a page: GET /v1/screenshot?url=... ($0.002).",
+    "- Generate text or an image: GET /v1/llm-chat?prompt=... ($0.002), GET /v1/image-generate?prompt=... ($0.01). Translate text: GET /v1/translate?text=...&target_lang=es ($0.005). Read text from an image: GET /v1/ocr?url=... ($0.01). Transcribe audio: GET /v1/transcribe?url=... ($0.02). Speak text: GET /v1/text-to-speech?text=...&lang=en ($0.01, MP3 base64). Embed text for RAG/semantic search: GET /v1/embeddings?text=... ($0.002, BGE-M3 1024-dim; POST {texts:[...]} batches up to 32). Convert a document to markdown: GET /v1/document-to-markdown?url=... ($0.005, PDF/DOCX/XLSX/HTML/CSV, max 5MB; or POST {base64, filename}). Score text tone: GET /v1/sentiment?text=... ($0.002). Extract named entities: GET /v1/entities?text=... ($0.002). Extract keywords: GET /v1/keywords?text=... ($0.002). Estimate candidate passphrase strength: POST /v1/password-strength ($0.001) scores a made-up test phrase; real account passwords are out of scope, made-up candidate phrases only; the phrase is never echoed, logged or stored. Convert units: GET /v1/unit-convert?value=100&from=km&to=mi ($0.001). Diff two texts: POST /v1/text-diff {before, after} ($0.001). Validate JSON: POST /v1/json-validate {json} ($0.001, error position + optional schema check). Render markdown: POST /v1/markdown-to-html {markdown} ($0.001, sanitized). Parse cron: GET /v1/cron-expression?expression=0%209%20*%20*%201-5 ($0.001, explanation + next runs). Hash text: POST /v1/hash-text {text, algorithms} ($0.001, sha256/sha1/sha512/md5 + optional HMAC). Convert CSV/JSON: POST /v1/csv-json {csv} or {json} ($0.001, both directions). Convert YAML/JSON: POST /v1/yaml-json {yaml} or {json} ($0.001, both directions). Validate an IBAN: GET /v1/iban-validate?iban=DE89... ($0.001, mod-97 + country length/structure). Distance between coordinates: GET /v1/geo-distance?lat1=..&lon1=..&lat2=..&lon2=.. ($0.001, haversine + bearing + midpoint). Parse/compare versions: GET /v1/semver?version=1.2.3&range=^1.0.0 ($0.001). Parse a URL: POST /v1/url-parse {url} ($0.001, password redacted). Slugify a title: POST /v1/slugify {text} ($0.001). Decode a VIN: GET /v1/vin-decode?vin=1HGCM82633A004352 ($0.001, check digit + WMI + model year). Look up a MIME type: GET /v1/mime-lookup?extension=png or ?mime=image/png ($0.001). Validate a barcode: GET /v1/barcode-validate?code=4006381333931 ($0.001, EAN/UPC/GTIN/ISBN check digit). Diff two JSON values: POST /v1/json-diff {before, after} ($0.001). Screenshot a page: GET /v1/screenshot?url=... ($0.002).",
     "- Utility micro-calls ($0.001 each): /v1/uuid, /v1/random, /v1/ip, /v1/ping, /v1/status, /v1/sun-times, /v1/public-holidays, /v1/dictionary - or all the core utilities in GET /v1/bundle/utility-pack ($0.004).",
     "",
     "## Errors (you are only charged for delivered data)",
@@ -5394,7 +5741,7 @@ function llmsTxt(origin, env) {
     "## MCP (Model Context Protocol)",
     "",
     `- Endpoint: POST ${origin}/mcp (stateless Streamable HTTP; initialize 2025-11-25 and server/discover 2026-07-28 both supported)`,
-    "- `tools/list` is free and lists all 82 tools with input schemas and exact prices.",
+    "- `tools/list` is free and lists all 86 tools with input schemas and exact prices.",
     "- Unpaid `tools/call` returns an isError result whose structuredContent is the x402 PaymentRequired challenge (price + paid endpoint, no product data). Retry with the signed payment at `params._meta[\"x402/payment\"]` to execute; the receipt returns at `result._meta[\"x402/payment-response\"]`.",
     "",
     "## A2A (Agent2Agent)",
@@ -5408,7 +5755,7 @@ function llmsTxt(origin, env) {
     `- x402 discovery: ${origin}/.well-known/x402`,
     `- Health: ${origin}/health`,
     "",
-    "## Services and bundles (82)",
+    "## Services and bundles (86)",
     "",
   ];
   for (const svc of allServices(env)) {
@@ -5511,7 +5858,7 @@ async function handleFetch(request, env, ctx) {
       const resource = `${url.origin}/v1/extract`;
       const need = (error) => {
         const body = requiredBodyV2(env, resource, error);
-        return json(body, 402, { "payment-required": btoa(JSON.stringify(body)) });
+        return json(body, 402, { "payment-required": b64utf8(JSON.stringify(body)) });
       };
       const defaultUsed = !input.url;
       if (defaultUsed) input.url = "https://example.com"; // documented default when url is absent
@@ -5555,8 +5902,8 @@ async function handleFetch(request, env, ctx) {
       const { title, markdown } = htmlToMarkdown(raw);
       const clipped = markdown.slice(0, maxChars);
       const receiptHeaders = verdict.version === 2
-        ? { "payment-response": btoa(JSON.stringify({ success: true, transaction: verdict.transaction, network: caip2(env), payer: verdict.payer })) }
-        : { "x-payment-response": btoa(JSON.stringify({ success: true, network: env.NETWORK || "base", payer: verdict.payer })) };
+        ? { "payment-response": b64utf8(JSON.stringify({ success: true, transaction: verdict.transaction, network: caip2(env), payer: verdict.payer })) }
+        : { "x-payment-response": b64utf8(JSON.stringify({ success: true, network: env.NETWORK || "base", payer: verdict.payer })) };
       return json({ url: input.url, ...(defaultUsed ? { defaultUsed: true, defaultInput: "url=https://example.com; pass a url in the JSON body to extract another page" } : {}), finalUrl: r.url, title, markdown: clipped, text: clipped, wordCount: clipped.split(/\s+/).filter(Boolean).length, truncated: markdown.length > maxChars, fetchedAt: new Date().toISOString(), source: "Direct fetch of the target page at request time" }, 200, receiptHeaders);
     }
     if (url.pathname === "/v1/morpho-vault-audit" && (request.method === "GET" || request.method === "POST")) {

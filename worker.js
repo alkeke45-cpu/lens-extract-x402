@@ -70,7 +70,7 @@ function bazaarExtension() {
 function openApiDoc(origin) {
   const doc = {
     openapi: "3.1.0",
-    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, text hashing (SHA/MD5/HMAC), CSV/JSON and YAML/JSON conversion, IBAN validation, geo distance/bearing, SemVer parse/compare/range, URL parsing, slugify, VIN decoding, MIME type lookup, barcode/GTIN validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
+    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, text hashing (SHA/MD5/HMAC), CSV/JSON and YAML/JSON conversion, IBAN validation, geo distance/bearing, SemVer parse/compare/range, URL parsing, slugify, VIN decoding, MIME type lookup, barcode/GTIN validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
     servers: [{ url: origin }],
     paths: { "/v1/extract": { post: {
       operationId: "extract", summary: "Extract - Clean markdown/text extraction from a web page URL", tags: ["Data"],
@@ -544,6 +544,10 @@ const AGRENTING_DATA_SERVICES = {
   "roman-numerals": { label: "Roman Numerals", needs: "number", produce: (p) => romanNumeralsProduct(p) },
   "case-converter": { label: "Case Converter", needs: "text", produce: (p) => caseConverterProduct(p) },
   "color-convert": { label: "Color Converter", needs: "color", produce: (p) => colorConvertProduct(p) },
+  "swift-bic-validate": { label: "SWIFT/BIC Validator", needs: "bic", produce: (p) => swiftBicValidateProduct(p) },
+  "jwt-decode": { label: "JWT Decoder", needs: "token", produce: (p) => jwtDecodeProduct(p) },
+  "sql-formatter": { label: "SQL Formatter", needs: "sql", produce: (p) => sqlFormatterProduct(p) },
+  "url-encode-decode": { label: "URL Encode/Decode", needs: "text", produce: (p) => urlEncodeDecodeProduct(p) },
   "screenshot": { label: "Website Screenshot", needs: "url", produce: (p) => screenshotProduct(p) },
   "polymarket-odds": { label: "Polymarket Odds", needs: null, produce: (p) => polymarketProduct(p) },
   "phone-validate": { label: "Phone Validation", needs: "phone", produce: (p) => phoneValidateProduct(p) },
@@ -5018,6 +5022,336 @@ function colorConvertProduct(p = {}) {
     note: "Accepts #rgb, #rgba, #rrggbb, #rrggbbaa (bare hex without # also accepted), rgb()/rgba() in comma or space/slash syntax with 0-255 or percentage channels, hsl()/hsla() (hue in degrees, turn or rad), and common CSS color names. Out-of-range channel/alpha values are clamped per CSS behavior and noted in issues; alpha is preserved in hexAlpha, rgb.a and hsl.a. Luminance is WCAG 2.x relative luminance; contrast ratios are against pure black and white, and readableTextColor is whichever of the two contrasts more. A missing or non-string color is HTTP 400 naming color; an unparseable string is a successful valid:false with issues. Neither is charged beyond the delivered result." };
 }
 
+
+// SWIFT/BIC validate, JWT decode, SQL formatter, URL encode/decode — pure in-Worker (2026-12-23).
+const ISO_COUNTRY_CODES = new Set(("AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW").split(" "));
+function swiftBicValidateProduct(p = {}) {
+  const raw = p.bic !== undefined ? p.bic : (p.swift !== undefined ? p.swift : (p.code !== undefined ? p.code : p.value));
+  if (typeof raw !== "string" || !raw.trim())
+    throw badRequest("missing bic (expected {bic: \"DEUTDEFF\"} or \"DEUTDEFF500\" - an 8 or 11 character ISO 9362 BIC/SWIFT code; spaces and case are normalized)");
+  if (raw.length > 64) throw badRequest("invalid bic (at most 64 characters including spaces)");
+  const bic = raw.replace(/\s+/g, "").toUpperCase();
+  const issues = [];
+  if (bic.length !== 8 && bic.length !== 11)
+    issues.push("length " + bic.length + " is not 8 (primary office) or 11 (with branch code)");
+  const bankCode = bic.slice(0, 4) || null;
+  const countryCode = bic.length >= 6 ? bic.slice(4, 6) : null;
+  const locationCode = bic.length >= 8 ? bic.slice(6, 8) : null;
+  const branchCode = bic.length > 8 ? bic.slice(8, 11) : null;
+  if (bankCode && !/^[A-Z]{4}$/.test(bankCode)) issues.push("bank code (characters 1-4) must be 4 letters A-Z");
+  let countryName = null, countryKnown = false;
+  if (countryCode) {
+    if (!/^[A-Z]{2}$/.test(countryCode)) issues.push("country code (characters 5-6) must be 2 letters A-Z");
+    else {
+      countryKnown = ISO_COUNTRY_CODES.has(countryCode);
+      if (!countryKnown) issues.push("country code \"" + countryCode + "\" is not an officially assigned ISO 3166-1 alpha-2 code");
+      try { const n = new Intl.DisplayNames(["en"], { type: "region" }).of(countryCode); if (n && n !== countryCode) countryName = n; } catch {}
+    }
+  }
+  if (locationCode && !/^[A-Z0-9]{2}$/.test(locationCode)) issues.push("location code (characters 7-8) must be 2 alphanumeric characters");
+  if (branchCode !== null && !/^[A-Z0-9]{3}$/.test(branchCode)) issues.push("branch code (characters 9-11) must be 3 alphanumeric characters");
+  if (!/^[A-Z0-9]+$/.test(bic)) issues.push("contains characters other than letters and digits (spaces are ignored)");
+  const testBicHint = !!(locationCode && locationCode[1] === "0");
+  return { product: "SWIFT/BIC Validator - ISO 9362 Structure, Country and Branch Parse", fetchedAt: nowIso(),
+    source: "Computed in-Worker (ISO 9362 BIC structure, embedded ISO 3166-1 alpha-2 country table)",
+    valid: issues.length === 0, bic, length: bic.length, bankCode, countryCode, countryName, countryKnown,
+    locationCode, branchCode, isPrimaryOffice: branchCode === null || branchCode === "XXX",
+    testBicHint, issues,
+    note: "Format validation only: a valid result means the code is a well-formed ISO 9362 BIC (4-letter bank code, 2-letter ISO country code, 2-character location code, optional 3-character branch code); it does not prove the institution or branch exists, is registered with SWIFT, or can receive payments. Spaces are removed and case is normalized before checking. An 8-character BIC, or branch XXX, denotes the primary office. Hint only: a location code whose second character is 0 is the convention for a test BIC (testBicHint); its absence suggests a live-format code but is not proof of registration. A missing or non-string bic is HTTP 400 naming bic, never charged; a malformed string is a successful valid:false with issues." };
+}
+
+function jwtDecodeProduct(p = {}) {
+  const raw = p.token !== undefined ? p.token : (p.jwt !== undefined ? p.jwt : p.value);
+  if (typeof raw !== "string" || !raw.trim())
+    throw badRequest("missing token (expected {token: \"eyJ...\"} - a JWT to decode; the signature is NOT verified)");
+  if (raw.length > 16384) throw badRequest("invalid token (at most 16384 characters)");
+  const token = raw.trim().replace(/^Bearer\s+/i, "");
+  const issues = [], warnings = [];
+  const parts = token.split(".");
+  let header = null, payload = null, signatureBytes = null;
+  const decodePart = (part, label) => {
+    if (!/^[A-Za-z0-9_-]*$/.test(part)) { issues.push(label + " is not valid base64url"); return null; }
+    if (part.length % 4 === 1) { issues.push(label + " has an invalid base64url length"); return null; }
+    try {
+      const b64 = part.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - part.length % 4) % 4);
+      const bin = atob(b64);
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return { bytes, text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+    } catch { issues.push(label + " is not decodable base64url UTF-8"); return null; }
+  };
+  if (parts.length !== 3) {
+    issues.push("a JWT has 3 dot-separated parts (header.payload.signature); this input has " + parts.length);
+  } else {
+    for (const [idx, label] of [[0, "header"], [1, "payload"]]) {
+      if (!parts[idx]) { issues.push(label + " part is empty"); continue; }
+      const dec = decodePart(parts[idx], label);
+      if (!dec) continue;
+      try {
+        const obj = JSON.parse(dec.text);
+        if (!obj || typeof obj !== "object" || Array.isArray(obj)) issues.push(label + " JSON is not an object");
+        else if (idx === 0) header = obj; else payload = obj;
+      } catch { issues.push(label + " is not valid JSON"); }
+    }
+    if (!parts[2]) { signatureBytes = 0; warnings.push("signature part is empty (unsigned token)"); }
+    else {
+      const dec = decodePart(parts[2], "signature");
+      if (dec) signatureBytes = dec.bytes.length;
+    }
+  }
+  const nowSec = Math.floor(Date.now() / 1000);
+  const timeClaim = (name) => {
+    if (!payload || payload[name] === undefined) return null;
+    const v = payload[name];
+    if (typeof v !== "number" || !Number.isFinite(v)) { issues.push("claim \"" + name + "\" is not a NumericDate (seconds since epoch)"); return null; }
+    const d = new Date(v * 1000);
+    return { epochSeconds: v, iso: Number.isNaN(d.getTime()) ? null : d.toISOString() };
+  };
+  const exp = timeClaim("exp"), iat = timeClaim("iat"), nbf = timeClaim("nbf");
+  const expired = exp ? exp.epochSeconds <= nowSec : null;
+  const notYetValid = nbf ? nbf.epochSeconds > nowSec : null;
+  if (header && typeof header.alg === "string" && header.alg.toLowerCase() === "none")
+    warnings.push("header alg is \"none\" - the token claims no signature protection");
+  if (expired) warnings.push("token is expired (exp is in the past)");
+  if (notYetValid) warnings.push("token is not yet valid (nbf is in the future)");
+  if (payload && exp === null && payload.exp === undefined) warnings.push("no exp claim - the token carries no expiry time");
+  if (iat && iat.epochSeconds > nowSec) warnings.push("iat is in the future");
+  return { product: "JWT Decoder - Header/Payload Decode, Claims and Expiry (Signature NOT Verified)", fetchedAt: nowIso(),
+    source: "Computed in-Worker (base64url + JSON decode only; no keys, no network)",
+    valid: issues.length === 0 && header !== null && payload !== null,
+    signatureVerified: false,
+    warning: "SIGNATURE NOT VERIFIED: this decode proves nothing about authenticity. Anyone can forge a JWT with any claims; never trust these claims for authentication or authorization without verifying the signature with the issuer's key.",
+    header, payload,
+    algorithm: header && header.alg !== undefined ? header.alg : null,
+    type: header && header.typ !== undefined ? header.typ : null,
+    keyId: header && header.kid !== undefined ? header.kid : null,
+    issuer: payload && payload.iss !== undefined ? payload.iss : null,
+    subject: payload && payload.sub !== undefined ? payload.sub : null,
+    audience: payload && payload.aud !== undefined ? payload.aud : null,
+    jwtId: payload && payload.jti !== undefined ? payload.jti : null,
+    issuedAt: iat, notBefore: nbf, expiresAt: exp,
+    expired, notYetValid,
+    secondsUntilExpiry: exp ? exp.epochSeconds - nowSec : null,
+    signaturePresent: signatureBytes !== null && signatureBytes > 0, signatureBytes,
+    issues, warnings,
+    note: "Decodes the header and payload of a JWT (a leading \"Bearer \" is stripped) and reports alg/typ/kid, iss/sub/aud/jti and exp/iat/nbf as ISO timestamps with expired / not-yet-valid status against the current time. valid:true means only that the token is well-formed and decodable - the signature is NOT verified and authenticity is never claimed. The token itself is never echoed back. A missing or non-string token is HTTP 400 naming token, never charged; a malformed token is a successful valid:false with issues. Cap: 16384 characters." };
+}
+
+const SQL_KEYWORDS = new Set(("SELECT FROM WHERE GROUP ORDER BY HAVING LIMIT OFFSET UNION INTERSECT EXCEPT ALL DISTINCT AS ON JOIN LEFT RIGHT INNER OUTER FULL CROSS AND OR NOT IN IS NULL LIKE ILIKE BETWEEN EXISTS CASE WHEN THEN ELSE END INSERT INTO VALUES UPDATE SET DELETE CREATE TABLE INDEX VIEW DROP ALTER ADD PRIMARY KEY FOREIGN REFERENCES UNIQUE CHECK DEFAULT CONSTRAINT RETURNING WITH RECURSIVE OVER PARTITION ROW_NUMBER RANK DENSE_RANK COUNT SUM AVG MIN MAX COALESCE NULLIF CAST EXTRACT INTERVAL TRUE FALSE ASC DESC NULLS FIRST LAST FETCH NEXT ROWS ONLY FOR SHARE NOWAIT SKIP LOCKED CONFLICT DO NOTHING EXCLUDED USING WINDOW FILTER WITHIN TIES PERCENT").split(" "));
+function sqlFormatterProduct(p = {}) {
+  const raw = p.sql !== undefined ? p.sql : (p.query !== undefined ? p.query : p.text);
+  if (typeof raw !== "string" || !raw.trim())
+    throw badRequest("missing sql (expected {sql: \"select id, name from users where id = 1\"} to format; formatting only, never executed)");
+  if (raw.length > 50000) throw badRequest("invalid sql (at most 50000 characters)");
+  let indentSize = p.indent === undefined ? 2 : Number(p.indent);
+  if (!Number.isInteger(indentSize) || indentSize < 0 || indentSize > 8)
+    throw badRequest("invalid indent (expected an integer 0-8, default 2)");
+  const keywordCase = p.keywordCase === undefined ? "upper" : String(p.keywordCase).toLowerCase();
+  if (!["upper", "lower", "preserve"].includes(keywordCase))
+    throw badRequest("invalid keywordCase (expected \"upper\", \"lower\" or \"preserve\")");
+  const issues = [];
+  const tokens = [];
+  let i = 0;
+  const s = raw;
+  while (i < s.length) {
+    const ch = s[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    const rest = s.slice(i);
+    let m;
+    if ((m = rest.match(/^--(?=[\s]|$)[^\n]*/))) { tokens.push({ type: "comment", value: m[0].trimEnd() }); i += m[0].length; continue; }
+    if (rest.startsWith("/*")) {
+      let depth = 0, j = i, closed = false;
+      while (j < s.length) {
+        if (s.startsWith("/*", j)) { depth++; j += 2; }
+        else if (s.startsWith("*/", j)) { depth--; j += 2; if (depth === 0) { closed = true; break; } }
+        else j++;
+      }
+      if (!closed) issues.push("unterminated block comment");
+      tokens.push({ type: "comment", value: s.slice(i, j) }); i = j; continue;
+    }
+    if ((m = rest.match(/^\$([A-Za-z_][A-Za-z0-9_]*)?\$/))) {
+      const tag = m[0], end = s.indexOf(tag, i + tag.length);
+      if (end === -1) { issues.push("unterminated dollar-quoted string"); tokens.push({ type: "string", value: rest }); i = s.length; }
+      else { tokens.push({ type: "string", value: s.slice(i, end + tag.length) }); i = end + tag.length; }
+      continue;
+    }
+    if ((m = rest.match(/^[eEbBxX]'(?:\\.|''|[^'\\])*'/)) || (m = rest.match(/^'(?:''|[^'])*'/))) {
+      tokens.push({ type: "string", value: m[0] }); i += m[0].length; continue;
+    }
+    if (ch === "'") { issues.push("unterminated string literal"); tokens.push({ type: "string", value: rest }); break; }
+    if ((m = rest.match(/^"(?:""|[^"])*"/)) || (m = rest.match(/^`(?:``|[^`])*`/)) || (m = rest.match(/^\[(?:\]\]|[^\]])*\]/))) {
+      tokens.push({ type: "qident", value: m[0] }); i += m[0].length; continue;
+    }
+    if (ch === '"' || ch === "`" || ch === "[") { issues.push("unterminated quoted identifier"); tokens.push({ type: "qident", value: rest }); break; }
+    if ((m = rest.match(/^\$\d+|^\?[0-9]*|^:[A-Za-z_][A-Za-z0-9_]*|^@[A-Za-z_][A-Za-z0-9_]*/))) {
+      tokens.push({ type: "param", value: m[0] }); i += m[0].length; continue;
+    }
+    if ((m = rest.match(/^(?:\d+\.\d+|\d+|\.\d+)(?:[eE][+-]?\d+)?/))) {
+      tokens.push({ type: "number", value: m[0] }); i += m[0].length; continue;
+    }
+    if ((m = rest.match(/^[A-Za-z_][A-Za-z0-9_$]*/))) {
+      tokens.push({ type: "word", value: m[0], upper: m[0].toUpperCase() }); i += m[0].length; continue;
+    }
+    if ((m = rest.match(/^(?:->>|#>>|<=|>=|<>|!=|\|\||::|:=|->|#>|<@|@>|~=|!~)/))) {
+      tokens.push({ type: "op", value: m[0] }); i += m[0].length; continue;
+    }
+    if ("(),;".includes(ch)) { tokens.push({ type: "punct", value: ch }); i++; continue; }
+    tokens.push({ type: "op", value: ch }); i++;
+  }
+  const isKw = (t, w) => !!t && t.type === "word" && t.upper === w;
+  const renderWord = (t) => {
+    if (!SQL_KEYWORDS.has(t.upper)) return t.value;
+    return keywordCase === "upper" ? t.upper : keywordCase === "lower" ? t.upper.toLowerCase() : t.value;
+  };
+  const lines = [];
+  let cur = null, curIndent = 0;
+  const indentStr = (n) => " ".repeat(indentSize * Math.max(0, n));
+  const flush = () => { if (cur !== null && cur.trim() !== "") lines.push(indentStr(curIndent) + cur.trimEnd()); cur = null; };
+  const startLine = (indent) => { flush(); cur = ""; curIndent = indent; };
+  let depth = 0;            // subquery indent depth
+  const parenStack = [];    // "sub" | "inline"
+  const inlineDepth = () => parenStack.filter((k) => k === "inline").length;
+  let prev = null, betweenPending = false, statements = 0, sawContent = false, tableParenSpace = false;
+  const append = (text, tok) => {
+    if (cur === null) { cur = ""; curIndent = depth; }
+    let space = false;
+    if (cur.trim() !== "" && prev) {
+      const pv = prev.value, cv = tok.value;
+      if (cv === "," || cv === ";" || cv === ")" || cv === "." || cv === "::") space = false;
+      else if (pv === "(" || pv === "." || pv === "::") space = false;
+      else if (cv === "(") space = prev.type === "qident" ? false : prev.type === "word" ? (SQL_KEYWORDS.has(prev.upper) && !["COUNT","SUM","AVG","MIN","MAX","COALESCE","NULLIF","CAST","EXTRACT","ROW_NUMBER","RANK","DENSE_RANK"].includes(prev.upper)) : true;
+      else if (prev.unary) space = false;
+      else space = true;
+    }
+    cur += (space ? " " : "") + text;
+    prev = tok;
+    if (tok.type !== "comment") sawContent = true;
+  };
+  const clauseAt = (idx) => {
+    const t = tokens[idx];
+    if (!t || t.type !== "word") return 0;
+    const u = t.upper, n1 = tokens[idx + 1], n2 = tokens[idx + 2];
+    if ((u === "GROUP" || u === "ORDER") && isKw(n1, "BY")) return 2;
+    if (u === "INSERT" && isKw(n1, "INTO")) return 2;
+    if (u === "DELETE" && isKw(n1, "FROM")) return 2;
+    if ((u === "LEFT" || u === "RIGHT" || u === "FULL") && isKw(n1, "OUTER") && isKw(n2, "JOIN")) return 3;
+    if ((u === "LEFT" || u === "RIGHT" || u === "FULL" || u === "INNER" || u === "CROSS") && isKw(n1, "JOIN")) return 2;
+    if (["SELECT", "FROM", "WHERE", "HAVING", "LIMIT", "OFFSET", "JOIN", "UNION", "INTERSECT", "EXCEPT", "VALUES", "UPDATE", "RETURNING", "FETCH", "WINDOW"].includes(u)) return 1;
+    if (u === "SET" && inlineDepth() === 0) return 1;
+    return 0;
+  };
+  for (let idx = 0; idx < tokens.length; idx++) {
+    const t = tokens[idx];
+    if (t.type === "comment") {
+      if (t.value.startsWith("--") || t.value.includes("\n")) {
+        startLine(depth);
+        for (const part of t.value.split("\n")) { cur = part; flush(); }
+        cur = null; prev = null;
+      } else append(t.value, t);
+      continue;
+    }
+    if (t.type === "punct" && t.value === "(") {
+      const next = tokens[idx + 1];
+      if (tableParenSpace && cur !== null && cur.trim() !== "" && !cur.endsWith(" ")) cur += " ";
+      tableParenSpace = false;
+      if (isKw(next, "SELECT") || isKw(next, "WITH")) {
+        append("(", t); parenStack.push("sub"); depth++;
+        startLine(depth); prev = null;
+      } else { append("(", t); parenStack.push("inline"); }
+      continue;
+    }
+    if (t.type === "punct" && t.value === ")") {
+      const kind = parenStack.pop();
+      if (kind === undefined) issues.push("unbalanced closing parenthesis");
+      if (kind === "sub") { depth = Math.max(0, depth - 1); startLine(depth); prev = null; }
+      append(")", t);
+      continue;
+    }
+    if (t.type === "punct" && t.value === ";") {
+      append(";", t); statements++; sawContent = false;
+      flush(); lines.push(""); prev = null; betweenPending = false;
+      continue;
+    }
+    if (t.type === "punct" && t.value === ",") {
+      append(",", t);
+      if (inlineDepth() === 0) { startLine(depth + 1); prev = null; }
+      continue;
+    }
+    if (inlineDepth() === 0) {
+      const clauseLen = clauseAt(idx);
+      if (clauseLen > 0 && !(isKw(t, "SELECT") && cur !== null && cur.trim() === "" && curIndent === depth)) {
+        startLine(depth);
+        for (let k = 0; k < clauseLen; k++) append(renderWord(tokens[idx + k]), tokens[idx + k]);
+        idx += clauseLen - 1;
+        if (isKw(t, "INSERT")) tableParenSpace = true;
+        betweenPending = false;
+        continue;
+      }
+      if (isKw(t, "AND") || isKw(t, "OR")) {
+        if (isKw(t, "AND") && betweenPending) { betweenPending = false; append(renderWord(t), t); continue; }
+        startLine(depth + 1); append(renderWord(t), t); continue;
+      }
+      if (isKw(t, "WHEN") || isKw(t, "ELSE")) { startLine(depth + 1); append(renderWord(t), t); continue; }
+      if (isKw(t, "END")) { startLine(depth); append(renderWord(t), t); continue; }
+    }
+    if (isKw(t, "BETWEEN")) betweenPending = true;
+    if ((t.value === "-" || t.value === "+") && t.type === "op") {
+      const pv = prev;
+      t.unary = !pv || pv.type === "op" || pv.value === "(" || pv.value === "," ||
+        (pv.type === "word" && SQL_KEYWORDS.has(pv.upper));
+    }
+    append(t.type === "word" ? renderWord(t) : t.value, t);
+  }
+  flush();
+  if (parenStack.length) issues.push("unbalanced opening parenthesis (" + parenStack.length + " unclosed)");
+  if (sawContent) statements++;
+  while (lines.length && lines[lines.length - 1] === "") lines.pop();
+  const formatted = lines.join("\n");
+  return { product: "SQL Formatter - Keyword Casing, Clause Line Breaks and Subquery Indentation", fetchedAt: nowIso(),
+    source: "Computed in-Worker (tokenizer-based formatting; string literals, quoted identifiers and comments preserved exactly)",
+    valid: issues.length === 0, formatted, statementCount: statements,
+    inputLength: raw.length, outputLength: formatted.length, indent: indentSize, keywordCase, issues,
+    note: "Formatting only: the SQL is never validated against a schema and never executed, so a well-formatted result can still be invalid SQL for your database. Keywords are uppercased (keywordCase: upper/lower/preserve), major clauses (SELECT, FROM, WHERE, JOIN variants, GROUP BY, HAVING, ORDER BY, LIMIT, OFFSET, UNION, VALUES, SET, RETURNING) start new lines, AND/OR and select-list commas are indented, and subqueries are indented by nesting level. String literals (including '' escapes and dollar-quoted strings), quoted identifiers and comments are preserved exactly; whitespace elsewhere is normalized. Unterminated literals/comments and unbalanced parentheses are reported in issues with best-effort output. Missing or empty sql is HTTP 400 naming sql, never charged. Cap: 50000 characters." };
+}
+
+function urlEncodeDecodeProduct(p = {}) {
+  const raw = p.text !== undefined ? p.text : (p.value !== undefined ? p.value : (p.input !== undefined ? p.input : p.url));
+  if (typeof raw !== "string" || raw === "")
+    throw badRequest("missing text (expected {text: \"hello world & friends\"} to URL-encode and decode; Unicode safe)");
+  if (raw.length > 10000) throw badRequest("invalid text (at most 10000 characters)");
+  const plusRaw = p.plusAsSpace;
+  const plusAsSpace = plusRaw === undefined ? true : !(plusRaw === false || plusRaw === "false" || plusRaw === 0 || plusRaw === "0");
+  const issues = [];
+  let encodedComponent = null, encodedUri = null, formEncoded = null;
+  try {
+    encodedComponent = encodeURIComponent(raw);
+    encodedUri = encodeURI(raw);
+    formEncoded = new URLSearchParams([["x", raw]]).toString().slice(2);
+  } catch { issues.push("input contains unpaired surrogates and cannot be UTF-8 percent-encoded"); }
+  const percentSequences = (raw.match(/%[0-9A-Fa-f]{2}/g) || []).length;
+  const malformedPercents = (raw.match(/%(?![0-9A-Fa-f]{2})/g) || []).length;
+  const tryDecode = (plus) => {
+    try { return decodeURIComponent(plus ? raw.replace(/\+/g, " ") : raw); }
+    catch { return null; }
+  };
+  const decodedPlusAsSpace = tryDecode(true);
+  const decodedKeepingPlus = tryDecode(false);
+  const decoded = plusAsSpace ? decodedPlusAsSpace : decodedKeepingPlus;
+  if (decoded === null) {
+    if (malformedPercents > 0) issues.push("malformed percent sequence: every % must be followed by two hex digits");
+    else issues.push("percent-encoded bytes are not valid UTF-8");
+  }
+  const looksEncoded = percentSequences > 0 && decoded !== null && decoded !== raw;
+  const doubleEncodedHint = looksEncoded && /%[0-9A-Fa-f]{2}/.test(decoded);
+  return { product: "URL Encode/Decode - Component, Full-URI and Form Encoding plus Percent-Decoding", fetchedAt: nowIso(),
+    source: "Computed in-Worker (WHATWG URL percent-encoding, Unicode safe)",
+    valid: issues.length === 0, input: raw,
+    encodedComponent, encodedUri, formEncoded,
+    decoded, decodedPlusAsSpace, decodedKeepingPlus, plusAsSpace,
+    looksEncoded, doubleEncodedHint, percentSequences, malformedPercents, issues,
+    note: "encodedComponent is encodeURIComponent (for one query value or path segment: everything except A-Za-z0-9-_.!~*'() is percent-encoded), encodedUri is encodeURI (leaves URL structure characters :/?#[]@!$&'()*+,;= intact, for a whole URL), formEncoded is application/x-www-form-urlencoded (space as +). decoded percent-decodes the input; plusAsSpace (default true, the query-string convention) also turns + into space - set plusAsSpace:false to keep literal plus signs; both decode variants are always returned. looksEncoded flags input that already contains valid %XX sequences, doubleEncodedHint flags a decoded result that still contains %XX. A malformed % sequence or invalid UTF-8 percent bytes return a successful valid:false with decoded:null (the encoded forms are still returned); a missing or empty text is HTTP 400 naming text, never charged. Cap: 10000 characters." };
+}
+
+
 async function screenshotProduct(p = {}) {
   const defaultUsed = !p.url && !!p.allowDefault;
   const u = validateProbeUrl(defaultUsed ? "https://example.com" : p.url); // documented default
@@ -5524,7 +5858,7 @@ const NEW_SERVICE_CATALOG = [
     summary: "Status API: LensExtract service status and catalog size, or an HTTP status summary (final URL, headers, timing) for any public URL (utility micro-call)",
     description: "Status check API: with no parameters returns this service's status, version and catalog size; with ?url= it follows redirects and returns that URL's HTTP status, final URL, content type/length, server, cache headers and response time. Keywords: status api, http status checker, website status, url status, health status, uptime.",
     params: [{ name: "url", required: false, type: "string", description: "Public http(s) URL to summarize; omit for LensExtract service status" }],
-    outputExample: { ok: true, service: "lens-extract", catalogSize: 90 },
+    outputExample: { ok: true, service: "lens-extract", catalogSize: 94 },
     produce: (p) => statusProduct(p) },
   { path: "/v1/x402-discover", operationId: "x402Discover", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "x402 service discovery API: search the public HIVE402 + 402index catalogs by capability and get ranked paid endpoints with prices, price statistics and a recommendation",
@@ -5730,6 +6064,30 @@ const NEW_SERVICE_CATALOG = [
     params: [{ name: "color", required: true, type: "string", description: "Color to convert: #3b82f6, rgb(59,130,246), hsl(217,91%,60%) or a CSS name like rebeccapurple (URL-encode # as %23 in GET)" }],
     outputExample: { valid: true, hex: "#3b82f6", rgb: { r: 59, g: 130, b: 246 }, hsl: { h: 217, s: 91.22, l: 59.8 }, luminance: 0.2355, contrast: { vsBlack: 5.71, vsWhite: 3.68 }, readableTextColor: "#000000" },
     produce: (p) => colorConvertProduct(p) },
+  { path: "/v1/swift-bic-validate", operationId: "swiftBicValidate", priceAtomic: "1000", priceUsd: "0.001000", tag: "Finance",
+    summary: "SWIFT/BIC validation API: ISO 9362 structure check, bank/country/location/branch parse, country name, primary-office and test-BIC hints",
+    description: "SWIFT/BIC validator API for payment, invoicing and onboarding agents: pass ?bic=DEUTDEFF or ?bic=DEUTDEFF500 (spaces ignored, any case) and receive valid true/false with every issue listed, plus the parsed bank code, ISO country code and country name, location code, branch code, primary-office flag (8-char BIC or branch XXX) and a test-BIC hint (location code second character 0). Format validation only: a valid result means the code is a well-formed ISO 9362 BIC; it does not prove the institution or branch exists or is registered with SWIFT. Computed in-Worker, deterministic, no upstream. Keywords: swift bic validate, bic checker, swift code validation, iso 9362, bank identifier code, bic parser.",
+    params: [{ name: "bic", required: true, type: "string", description: "BIC/SWIFT code, 8 or 11 characters, e.g. DEUTDEFF or DEUTDEFF500 (spaces optional, case-insensitive)" }],
+    outputExample: { valid: true, bic: "DEUTDEFF500", bankCode: "DEUT", countryCode: "DE", countryName: "Germany", locationCode: "FF", branchCode: "500", isPrimaryOffice: false, testBicHint: false, issues: [] },
+    produce: (p) => swiftBicValidateProduct(p) },
+  { path: "/v1/jwt-decode", operationId: "jwtDecode", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "JWT decoder API: header/payload decode, alg/typ/kid, iss/sub/aud, exp/iat/nbf as ISO with expired and not-yet-valid status - signature NOT verified",
+    description: "JWT decode API for auth-debugging and agent-integration workflows: POST {token: \"eyJ...\"} (a leading Bearer is stripped) and receive the decoded header and payload, algorithm, type and key id, issuer/subject/audience/jwt-id claims, and exp/iat/nbf converted to ISO timestamps with expired and not-yet-valid status against the current time. CRITICAL: the signature is NOT verified and authenticity is never claimed - anyone can forge a JWT with any claims, so never trust the result for authentication or authorization without verifying the signature with the issuer key. The token itself is never echoed back. A malformed token is a successful valid:false with issues; a missing token is HTTP 400 naming token, never charged. Computed in-Worker, no keys, no network. Keywords: jwt decode, jwt decoder, decode jwt, jwt claims, jwt expiry check, json web token parser.",
+    params: [{ name: "token", required: true, type: "string", description: "JWT to decode (POST JSON body preferred; a leading \"Bearer \" is stripped). Signature is NOT verified." }],
+    outputExample: { valid: true, signatureVerified: false, algorithm: "HS256", type: "JWT", subject: "user-42", expired: false, notYetValid: false },
+    produce: (p) => jwtDecodeProduct(p) },
+  { path: "/v1/sql-formatter", operationId: "sqlFormatter", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "SQL formatter API: keyword casing, clause line breaks (SELECT/FROM/WHERE/JOIN/GROUP BY/ORDER BY/LIMIT), subquery indentation, literals and comments preserved",
+    description: "SQL formatter / beautifier API for code-generation and query-review agents: POST {sql: \"select id, name from users where age > 21\"} and receive cleanly formatted SQL - keywords uppercased (keywordCase upper/lower/preserve), major clauses on their own lines, AND/OR and select-list commas indented, subqueries indented by nesting level, configurable indent 0-8. String literals (including '' escapes and dollar-quoted strings), quoted identifiers and comments are preserved exactly; whitespace elsewhere is normalized. Formatting only: the SQL is never validated against a schema and never executed. Unterminated literals/comments and unbalanced parentheses are reported in issues with best-effort output. Missing or empty sql is HTTP 400 naming sql, never charged. Up to 50000 characters, computed in-Worker, no upstream. Keywords: sql formatter, format sql, sql beautifier, pretty print sql, sql prettify.",
+    params: [{ name: "sql", required: true, type: "string", description: "SQL text to format, up to 50000 characters (POST JSON body preferred)" }, { name: "indent", required: false, type: "number", description: "Indent spaces per level, integer 0-8 (default 2)" }, { name: "keywordCase", required: false, type: "string", description: "upper (default), lower or preserve" }],
+    outputExample: { valid: true, formatted: "SELECT id,\n  name\nFROM users\nWHERE age > 21", statementCount: 1 },
+    produce: (p) => sqlFormatterProduct(p) },
+  { path: "/v1/url-encode-decode", operationId: "urlEncodeDecode", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "URL encode/decode API: component, full-URI and form encoding plus percent-decoding with plus handling, already-encoded and double-encoded detection",
+    description: "URL encode/decode API for agents building links, query strings and webhook payloads: pass ?text=hello%20world or POST {text} and receive every form in one call - encodedComponent (encodeURIComponent, for one query value or path segment), encodedUri (encodeURI, leaves URL structure intact), formEncoded (application/x-www-form-urlencoded, space as +) and the percent-decoded value. plusAsSpace (default true, the query-string convention) controls whether + decodes to space; both decode variants are always returned. Already-encoded input and double-encoding are flagged. Unicode safe. A malformed % sequence or invalid UTF-8 percent bytes return a successful valid:false with decoded null (encoded forms still returned); a missing or empty text is HTTP 400 naming text, never charged. Computed in-Worker, deterministic, no upstream. Keywords: url encode, url decode, percent encoding, encodeuricomponent, urlencode, query string encode.",
+    params: [{ name: "text", required: true, type: "string", description: "Text to encode and/or percent-encoded text to decode, up to 10000 characters (POST JSON body preferred)" }, { name: "plusAsSpace", required: false, type: "boolean", description: "Decode + as space (default true, query-string convention); false keeps literal plus signs" }],
+    outputExample: { valid: true, encodedComponent: "hello%20world%20%26%20friends", formEncoded: "hello+world+%26+friends", decoded: "hello world & friends", looksEncoded: false },
+    produce: (p) => urlEncodeDecodeProduct(p) },
   { path: "/v1/screenshot", operationId: "screenshotCapture", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "Website screenshot API: capture any public web page as a PNG (base64) with width and crop options (thum.io)",
     description: "Website screenshot / thumbnail API for agents: pass a public URL (if ?url= is omitted, defaults to https://example.com and the payload is marked defaultUsed:true) and receive a real browser screenshot as base64 PNG (1200px viewport, resizable width 100-1200, crop height 100-2400), rendered by thum.io and cached 24h. Use for visual verification, link previews, archiving and QA. Keywords: screenshot api, website thumbnail, capture webpage, page preview image, browser screenshot, url to image.",
@@ -5798,7 +6156,7 @@ async function inputParams(request, url) {
 // --- MCP / A2A / llms.txt discovery (added 2026-12-13) ---
 // Dual-era MCP over Streamable HTTP at POST /mcp: legacy 2025-11-25
 // initialize handshake plus 2026-07-28 server/discover, stateless (no
-// session id). tools/list exposes all 90 paid services/bundles for free.
+// session id). tools/list exposes all 94 paid services/bundles for free.
 // tools/call follows the x402 MCP transport: without payment it returns a
 // tool result with isError:true whose structuredContent (mirrored byte-equal
 // in content[0].text) is the x402 v2 PaymentRequired challenge for the
@@ -5814,7 +6172,7 @@ async function inputParams(request, url) {
 const INDEX402_VERIFY_HASH = "fefecc6b5a5341440f9c5d3f85e2bd23058b71074718ccf8078baa6cd4224e8d";
 const MCP_PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MCP_SERVER_INFO = { name: "lens-extract-x402", title: "LensExtract x402 APIs", version: "1.0.0" };
-const MCP_INSTRUCTIONS = "LensExtract: 90 pay-per-call (83 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
+const MCP_INSTRUCTIONS = "LensExtract: 94 pay-per-call (87 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
 const b64utf8 = (s) => btoa(unescape(encodeURIComponent(s)));
 
 function handServices(env) {
@@ -5929,7 +6287,7 @@ async function processMcpMessage(msg, request, env, url) {
       return { status: 200, body: rpcResult(id, {}) };
     case "tools/call": {
       const svc = allServices(env).find((s) => s.operationId === params.name);
-      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 90 available tools.`) };
+      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 94 available tools.`) };
       const args = params.arguments && typeof params.arguments === "object" ? params.arguments : {};
       const metaPayment = params._meta && typeof params._meta === "object" ? params._meta["x402/payment"] : undefined;
       const headerPayment = request.headers.get("payment-signature") || request.headers.get("x-payment");
@@ -5997,7 +6355,7 @@ function mcpServerCard(origin) {
   return { $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
     name: "io.github.alkeke45-cpu/lens-extract-x402",
     title: "LensExtract x402 APIs",
-    description: "90 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
+    description: "94 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
     version: "1.0.0",
     websiteUrl: origin,
     repository: { url: "https://github.com/alkeke45-cpu/lens-extract-x402", source: "github" },
@@ -6013,7 +6371,7 @@ function agentCard(origin, env) {
   }));
   return {
     name: "LensExtract",
-    description: "90 pay-per-call x402 APIs for AI agents (83 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify, VIN decoding, MIME lookup, barcode validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
+    description: "94 pay-per-call x402 APIs for AI agents (87 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify, VIN decoding, MIME lookup, barcode validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
     supportedInterfaces: [{ url: `${origin}/a2a`, protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
     url: `${origin}/a2a`, protocolVersion: "1.0", version: "1.0.0",
     provider: { organization: "LensExtract", url: origin },
@@ -6053,7 +6411,7 @@ async function handleA2a(request, env, url) {
   const catalog = services.map((s) => ({ id: s.operationId, method: s.method, path: s.path, price: s.priceDisplay, currency: "USDC", network: "eip155:8453", paidEndpoint: svcPaidUrl(url.origin, s), summary: s.summary }));
   const reply = svc
     ? `${svc.operationId}: ${svc.summary}. Price ${svc.priceDisplay} USDC on Base (eip155:8453) per call via x402, no API key. Pay ${svc.method} ${svcPaidUrl(url.origin, svc)} (call unpaid first to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header), or use MCP tools/call at ${url.origin}/mcp and retry with params._meta["x402/payment"]. Product data is returned only after payment settles.`
-    : `LensExtract offers 90 pay-per-call x402 APIs (83 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
+    : `LensExtract offers 94 pay-per-call x402 APIs (87 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
   const taskId = crypto.randomUUID();
   const contextId = message.contextId || crypto.randomUUID();
   const agentMessage = v1
@@ -6064,14 +6422,14 @@ async function handleA2a(request, env, url) {
     id: taskId, contextId, kind: "task",
     status: { state: v1 ? "TASK_STATE_COMPLETED" : "completed", message: agentMessage, timestamp: new Date().toISOString() },
     artifacts: [{ artifactId: crypto.randomUUID(), name: "lens-extract-catalog",
-      description: "90 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
+      description: "94 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
       parts: [v1 ? { data: artifactData, mediaType: "application/json" } : { kind: "data", data: artifactData }] }],
     history: [message, agentMessage],
   }));
 }
 function llmsTxt(origin, env) {
   const lines = [
-    "# LensExtract — 90 pay-per-call x402 APIs for AI agents (83 services + 7 bundles)",
+    "# LensExtract — 94 pay-per-call x402 APIs for AI agents (87 services + 7 bundles)",
     "",
     "> Web extraction, crypto/DeFi market data, weather, geo, AI and utility APIs, plus 7 bundle endpoints that combine several services into one paid call below the sum of their standalone prices. Payment is per call in USDC on Base (eip155:8453) via the x402 protocol. No API key, no account, no subscription. Prices $0.001-$0.10 per call.",
     "",
@@ -6097,7 +6455,7 @@ function llmsTxt(origin, env) {
     "- DeFi yield/TVL questions: /v1/defi-yield-radar, /v1/defi-tvl, /v1/crypto-alpha-feed. Wallet/token checks: /v1/base-wallet-scan, /v1/token-info, /v1/token-contract-guard.",
     "- Is this token safe / worth trading: GET /v1/token-verdict?address=0x... ($0.005) for one scored verdict, or GET /v1/bundle/token-due-diligence?address=0x... ($0.015) for verdict + DEX data + contract guard + trending in one call.",
     "- Find a paid API for a job you cannot do: GET /v1/x402-discover?q=... ($0.002) searches the public x402 catalogs and recommends the best-priced endpoint.",
-    "- Generate text or an image: GET /v1/llm-chat?prompt=... ($0.002), GET /v1/image-generate?prompt=... ($0.01). Translate text: GET /v1/translate?text=...&target_lang=es ($0.005). Read text from an image: GET /v1/ocr?url=... ($0.01). Transcribe audio: GET /v1/transcribe?url=... ($0.02). Speak text: GET /v1/text-to-speech?text=...&lang=en ($0.01, MP3 base64). Embed text for RAG/semantic search: GET /v1/embeddings?text=... ($0.002, BGE-M3 1024-dim; POST {texts:[...]} batches up to 32). Convert a document to markdown: GET /v1/document-to-markdown?url=... ($0.005, PDF/DOCX/XLSX/HTML/CSV, max 5MB; or POST {base64, filename}). Score text tone: GET /v1/sentiment?text=... ($0.002). Extract named entities: GET /v1/entities?text=... ($0.002). Extract keywords: GET /v1/keywords?text=... ($0.002). Estimate candidate passphrase strength: POST /v1/password-strength ($0.001) scores a made-up test phrase; real account passwords are out of scope, made-up candidate phrases only; the phrase is never echoed, logged or stored. Convert units: GET /v1/unit-convert?value=100&from=km&to=mi ($0.001). Diff two texts: POST /v1/text-diff {before, after} ($0.001). Validate JSON: POST /v1/json-validate {json} ($0.001, error position + optional schema check). Render markdown: POST /v1/markdown-to-html {markdown} ($0.001, sanitized). Parse cron: GET /v1/cron-expression?expression=0%209%20*%20*%201-5 ($0.001, explanation + next runs). Hash text: POST /v1/hash-text {text, algorithms} ($0.001, sha256/sha1/sha512/md5 + optional HMAC). Convert CSV/JSON: POST /v1/csv-json {csv} or {json} ($0.001, both directions). Convert YAML/JSON: POST /v1/yaml-json {yaml} or {json} ($0.001, both directions). Validate an IBAN: GET /v1/iban-validate?iban=DE89... ($0.001, mod-97 + country length/structure). Distance between coordinates: GET /v1/geo-distance?lat1=..&lon1=..&lat2=..&lon2=.. ($0.001, haversine + bearing + midpoint). Parse/compare versions: GET /v1/semver?version=1.2.3&range=^1.0.0 ($0.001). Parse a URL: POST /v1/url-parse {url} ($0.001, password redacted). Slugify a title: POST /v1/slugify {text} ($0.001). Decode a VIN: GET /v1/vin-decode?vin=1HGCM82633A004352 ($0.001, check digit + WMI + model year). Look up a MIME type: GET /v1/mime-lookup?extension=png or ?mime=image/png ($0.001). Validate a barcode: GET /v1/barcode-validate?code=4006381333931 ($0.001, EAN/UPC/GTIN/ISBN check digit). Diff two JSON values: POST /v1/json-diff {before, after} ($0.001). Parse HTTP headers: POST /v1/http-headers-parse {headers} ($0.001, raw block or curl -i output, authorization redacted). Convert roman numerals: GET /v1/roman-numerals?number=2026 or ?roman=MMXXVI ($0.001). Convert text case: POST /v1/case-converter {text} ($0.001, camel/snake/kebab/Pascal/CONSTANT/Title and more). Convert a color: GET /v1/color-convert?color=%233b82f6 ($0.001, hex/rgb/hsl/hsv/cmyk + WCAG contrast). Screenshot a page: GET /v1/screenshot?url=... ($0.002).",
+    "- Generate text or an image: GET /v1/llm-chat?prompt=... ($0.002), GET /v1/image-generate?prompt=... ($0.01). Translate text: GET /v1/translate?text=...&target_lang=es ($0.005). Read text from an image: GET /v1/ocr?url=... ($0.01). Transcribe audio: GET /v1/transcribe?url=... ($0.02). Speak text: GET /v1/text-to-speech?text=...&lang=en ($0.01, MP3 base64). Embed text for RAG/semantic search: GET /v1/embeddings?text=... ($0.002, BGE-M3 1024-dim; POST {texts:[...]} batches up to 32). Convert a document to markdown: GET /v1/document-to-markdown?url=... ($0.005, PDF/DOCX/XLSX/HTML/CSV, max 5MB; or POST {base64, filename}). Score text tone: GET /v1/sentiment?text=... ($0.002). Extract named entities: GET /v1/entities?text=... ($0.002). Extract keywords: GET /v1/keywords?text=... ($0.002). Estimate candidate passphrase strength: POST /v1/password-strength ($0.001) scores a made-up test phrase; real account passwords are out of scope, made-up candidate phrases only; the phrase is never echoed, logged or stored. Convert units: GET /v1/unit-convert?value=100&from=km&to=mi ($0.001). Diff two texts: POST /v1/text-diff {before, after} ($0.001). Validate JSON: POST /v1/json-validate {json} ($0.001, error position + optional schema check). Render markdown: POST /v1/markdown-to-html {markdown} ($0.001, sanitized). Parse cron: GET /v1/cron-expression?expression=0%209%20*%20*%201-5 ($0.001, explanation + next runs). Hash text: POST /v1/hash-text {text, algorithms} ($0.001, sha256/sha1/sha512/md5 + optional HMAC). Convert CSV/JSON: POST /v1/csv-json {csv} or {json} ($0.001, both directions). Convert YAML/JSON: POST /v1/yaml-json {yaml} or {json} ($0.001, both directions). Validate an IBAN: GET /v1/iban-validate?iban=DE89... ($0.001, mod-97 + country length/structure). Distance between coordinates: GET /v1/geo-distance?lat1=..&lon1=..&lat2=..&lon2=.. ($0.001, haversine + bearing + midpoint). Parse/compare versions: GET /v1/semver?version=1.2.3&range=^1.0.0 ($0.001). Parse a URL: POST /v1/url-parse {url} ($0.001, password redacted). Slugify a title: POST /v1/slugify {text} ($0.001). Decode a VIN: GET /v1/vin-decode?vin=1HGCM82633A004352 ($0.001, check digit + WMI + model year). Look up a MIME type: GET /v1/mime-lookup?extension=png or ?mime=image/png ($0.001). Validate a barcode: GET /v1/barcode-validate?code=4006381333931 ($0.001, EAN/UPC/GTIN/ISBN check digit). Diff two JSON values: POST /v1/json-diff {before, after} ($0.001). Parse HTTP headers: POST /v1/http-headers-parse {headers} ($0.001, raw block or curl -i output, authorization redacted). Convert roman numerals: GET /v1/roman-numerals?number=2026 or ?roman=MMXXVI ($0.001). Convert text case: POST /v1/case-converter {text} ($0.001, camel/snake/kebab/Pascal/CONSTANT/Title and more). Convert a color: GET /v1/color-convert?color=%233b82f6 ($0.001, hex/rgb/hsl/hsv/cmyk + WCAG contrast). Validate a SWIFT/BIC: GET /v1/swift-bic-validate?bic=DEUTDEFF ($0.001, ISO 9362 structure + country/branch parse). Decode a JWT: POST /v1/jwt-decode {token} ($0.001, header/payload + expiry status, signature NOT verified). Format SQL: POST /v1/sql-formatter {sql} ($0.001, clause breaks + subquery indent, literals preserved). URL-encode/decode text: GET /v1/url-encode-decode?text=hello%20world ($0.001, component/URI/form encoding + decode). Screenshot a page: GET /v1/screenshot?url=... ($0.002).",
     "- Utility micro-calls ($0.001 each): /v1/uuid, /v1/random, /v1/ip, /v1/ping, /v1/status, /v1/sun-times, /v1/public-holidays, /v1/dictionary - or all the core utilities in GET /v1/bundle/utility-pack ($0.004).",
     "",
     "## Errors (you are only charged for delivered data)",
@@ -6116,7 +6474,7 @@ function llmsTxt(origin, env) {
     "## MCP (Model Context Protocol)",
     "",
     `- Endpoint: POST ${origin}/mcp (stateless Streamable HTTP; initialize 2025-11-25 and server/discover 2026-07-28 both supported)`,
-    "- `tools/list` is free and lists all 90 tools with input schemas and exact prices.",
+    "- `tools/list` is free and lists all 94 tools with input schemas and exact prices.",
     "- Unpaid `tools/call` returns an isError result whose structuredContent is the x402 PaymentRequired challenge (price + paid endpoint, no product data). Retry with the signed payment at `params._meta[\"x402/payment\"]` to execute; the receipt returns at `result._meta[\"x402/payment-response\"]`.",
     "",
     "## A2A (Agent2Agent)",
@@ -6130,7 +6488,7 @@ function llmsTxt(origin, env) {
     `- x402 discovery: ${origin}/.well-known/x402`,
     `- Health: ${origin}/health`,
     "",
-    "## Services and bundles (90)",
+    "## Services and bundles (94)",
     "",
   ];
   for (const svc of allServices(env)) {

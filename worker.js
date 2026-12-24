@@ -70,7 +70,7 @@ function bazaarExtension() {
 function openApiDoc(origin) {
   const doc = {
     openapi: "3.1.0",
-    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, text hashing (SHA/MD5/HMAC), CSV/JSON and YAML/JSON conversion, IBAN validation, geo distance/bearing, SemVer parse/compare/range, URL parsing, slugify, VIN decoding, MIME type lookup, barcode/GTIN validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
+    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, text hashing (SHA/MD5/HMAC), CSV/JSON and YAML/JSON conversion, IBAN validation, geo distance/bearing, SemVer parse/compare/range, URL parsing, slugify, VIN decoding, MIME type lookup, barcode/GTIN validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
     servers: [{ url: origin }],
     paths: { "/v1/extract": { post: {
       operationId: "extract", summary: "Extract - Clean markdown/text extraction from a web page URL", tags: ["Data"],
@@ -548,6 +548,10 @@ const AGRENTING_DATA_SERVICES = {
   "jwt-decode": { label: "JWT Decoder", needs: "token", produce: (p) => jwtDecodeProduct(p) },
   "sql-formatter": { label: "SQL Formatter", needs: "sql", produce: (p) => sqlFormatterProduct(p) },
   "url-encode-decode": { label: "URL Encode/Decode", needs: "text", produce: (p) => urlEncodeDecodeProduct(p) },
+  "readability-score": { label: "Readability Score", needs: "text", produce: (p) => readabilityScoreProduct(p) },
+  "string-similarity": { label: "String Similarity", needs: "a", produce: (p) => stringSimilarityProduct(p) },
+  "xml-formatter": { label: "XML Formatter", needs: "xml", produce: (p) => xmlFormatterProduct(p) },
+  "markdown-table": { label: "Markdown Table Generator", needs: "rows", produce: (p) => markdownTableProduct(p) },
   "screenshot": { label: "Website Screenshot", needs: "url", produce: (p) => screenshotProduct(p) },
   "polymarket-odds": { label: "Polymarket Odds", needs: null, produce: (p) => polymarketProduct(p) },
   "phone-validate": { label: "Phone Validation", needs: "phone", produce: (p) => phoneValidateProduct(p) },
@@ -5352,6 +5356,447 @@ function urlEncodeDecodeProduct(p = {}) {
 }
 
 
+function readabilityScoreProduct(p = {}) {
+  const raw = p.text !== undefined ? p.text : (p.value !== undefined ? p.value : p.input);
+  if (typeof raw !== "string" || raw.trim() === "")
+    throw badRequest("missing text (expected {text: \"The cat sat on the mat. It was warm.\"} to score readability; English text)");
+  if (raw.length > 50000) throw badRequest("invalid text (at most 50000 characters)");
+  const words = raw.match(/[A-Za-z]+(?:['\u2019][A-Za-z]+)*/g) || [];
+  if (!words.length) throw badRequest("invalid text (no English words found; readability formulas need alphabetic words)");
+  const syllablesOf = (w) => {
+    let s = w.toLowerCase().replace(/[^a-z]/g, "");
+    if (!s) return 0;
+    if (s.length <= 3) return 1;
+    s = s.replace(/(?:[^laeiouy]e|ed|es)$/, "");
+    s = s.replace(/^y/, "");
+    const groups = s.match(/[aeiouy]{1,2}/g);
+    return Math.max(1, groups ? groups.length : 1);
+  };
+  let syllables = 0, complexWords = 0, letters = 0;
+  for (const w of words) {
+    const sy = syllablesOf(w);
+    syllables += sy;
+    if (sy >= 3) complexWords++;
+    letters += w.replace(/[^A-Za-z]/g, "").length;
+  }
+  const terminators = (raw.match(/[.!?]+(?=\s|$|["'\u201d)\]])/g) || []).length;
+  const sentences = Math.max(1, terminators);
+  const W = words.length, S = sentences;
+  const asl = W / S, asw = syllables / W;
+  const r2 = (x) => Math.round(x * 100) / 100;
+  const fleschReadingEase = 206.835 - 1.015 * asl - 84.6 * asw;
+  const fleschKincaidGrade = 0.39 * asl + 11.8 * asw - 15.59;
+  const gunningFog = 0.4 * (asl + 100 * (complexWords / W));
+  const smog = 1.043 * Math.sqrt(complexWords * (30 / S)) + 3.1291;
+  const colemanLiau = 0.0588 * (letters / W * 100) - 0.296 * (S / W * 100) - 15.8;
+  const ariChars = (raw.match(/[A-Za-z0-9]/g) || []).length;
+  const ari = 4.71 * (ariChars / W) + 0.5 * asl - 21.43;
+  const easeLabel = fleschReadingEase >= 90 ? "very easy" : fleschReadingEase >= 80 ? "easy" :
+    fleschReadingEase >= 70 ? "fairly easy" : fleschReadingEase >= 60 ? "standard" :
+    fleschReadingEase >= 50 ? "fairly difficult" : fleschReadingEase >= 30 ? "difficult" : "very confusing";
+  return { product: "Readability Score - Flesch, Flesch-Kincaid, Gunning Fog, SMOG, Coleman-Liau and ARI", fetchedAt: nowIso(),
+    source: "Computed in-Worker (published readability formulas, syllable-count heuristic)",
+    valid: true,
+    fleschReadingEase: r2(fleschReadingEase), fleschReadingEaseLabel: easeLabel,
+    fleschKincaidGrade: r2(fleschKincaidGrade), gunningFog: r2(gunningFog),
+    smogIndex: r2(smog), colemanLiauIndex: r2(colemanLiau), automatedReadabilityIndex: r2(ari),
+    counts: { sentences: S, words: W, syllables, complexWords, letters, characters: raw.length },
+    avgSentenceLengthWords: r2(asl), avgSyllablesPerWord: r2(asw),
+    readingTimeMinutes: r2(W / 200), speakingTimeMinutes: r2(W / 150),
+    note: "English text only: the formulas and the syllable heuristic (vowel-group counting with silent-e/-ed/-es trimming) are calibrated for English and give meaningless scores for other languages or code. Sentences are counted by terminal punctuation (. ! ?); abbreviations can skew the count. Complex words are words with 3+ syllables by the same heuristic. Dale-Chall is deliberately not reported: it needs the standard familiar-word list, and an approximation would mislead. Reading time assumes 200 words/minute, speaking 150. Scores are estimates for comparing texts, not grade-level certifications. Cap: 50000 characters; missing or word-free text is HTTP 400 naming text, never charged." };
+}
+
+function stringSimilarityProduct(p = {}) {
+  const pick = (...keys) => { for (const k of keys) if (p[k] !== undefined) return p[k]; return undefined; };
+  const aRaw = pick("a", "text1", "s1", "first");
+  const bRaw = pick("b", "text2", "s2", "second");
+  if (typeof aRaw !== "string") throw badRequest("missing a (expected {a: \"kitten\", b: \"sitting\"}; aliases text1/s1 for a, text2/s2 for b)");
+  if (typeof bRaw !== "string") throw badRequest("missing b (expected {a: \"kitten\", b: \"sitting\"}; aliases text1/s1 for a, text2/s2 for b)");
+  if (aRaw.length > 2000) throw badRequest("invalid a (at most 2000 characters)");
+  if (bRaw.length > 2000) throw badRequest("invalid b (at most 2000 characters)");
+  const csRaw = p.caseSensitive;
+  const caseSensitive = csRaw === undefined ? true : !(csRaw === false || csRaw === "false" || csRaw === 0 || csRaw === "0");
+  const A = Array.from(caseSensitive ? aRaw : aRaw.toLowerCase());
+  const B = Array.from(caseSensitive ? bRaw : bRaw.toLowerCase());
+  const n = A.length, m = B.length;
+  const r4 = (x) => Math.round(x * 10000) / 10000;
+  // Levenshtein + Damerau (optimal string alignment) + LCS subsequence/substring in one DP pass each.
+  let prev = new Uint32Array(m + 1), cur = new Uint32Array(m + 1), prev2 = new Uint32Array(m + 1);
+  for (let j = 0; j <= m; j++) prev[j] = j;
+  for (let i = 1; i <= n; i++) {
+    cur[0] = i;
+    for (let j = 1; j <= m; j++) {
+      const cost = A[i - 1] === B[j - 1] ? 0 : 1;
+      let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (i > 1 && j > 1 && A[i - 1] === B[j - 2] && A[i - 2] === B[j - 1])
+        v = Math.min(v, prev2[j - 2] + 1);
+      cur[j] = v;
+    }
+    [prev2, prev, cur] = [prev, cur, prev2];
+  }
+  const damerau = n === 0 ? m : prev[m];
+  // Plain Levenshtein (no transposition) needs its own pass.
+  let lp = new Uint32Array(m + 1), lc = new Uint32Array(m + 1);
+  for (let j = 0; j <= m; j++) lp[j] = j;
+  for (let i = 1; i <= n; i++) {
+    lc[0] = i;
+    for (let j = 1; j <= m; j++)
+      lc[j] = Math.min(lp[j] + 1, lc[j - 1] + 1, lp[j - 1] + (A[i - 1] === B[j - 1] ? 0 : 1));
+    [lp, lc] = [lc, lp];
+  }
+  const levenshtein = n === 0 ? m : lp[m];
+  let sp = new Uint32Array(m + 1), sc = new Uint32Array(m + 1);
+  let longestSubstring = 0;
+  for (let i = 1; i <= n; i++) {
+    sc[0] = 0;
+    for (let j = 1; j <= m; j++) {
+      if (A[i - 1] === B[j - 1]) { sc[j] = sp[j - 1] + 1; if (sc[j] > longestSubstring) longestSubstring = sc[j]; }
+      else sc[j] = 0;
+    }
+    [sp, sc] = [sc, sp];
+  }
+  let qp = new Uint32Array(m + 1), qc = new Uint32Array(m + 1);
+  for (let i = 1; i <= n; i++) {
+    qc[0] = 0;
+    for (let j = 1; j <= m; j++)
+      qc[j] = A[i - 1] === B[j - 1] ? qp[j - 1] + 1 : Math.max(qp[j], qc[j - 1]);
+    [qp, qc] = [qc, qp];
+  }
+  const lcsSubsequence = n === 0 ? 0 : qp[m];
+  // Jaro / Jaro-Winkler.
+  let jaro = 0;
+  if (n === 0 && m === 0) jaro = 1;
+  else if (n > 0 && m > 0) {
+    const matchDist = Math.max(0, Math.floor(Math.max(n, m) / 2) - 1);
+    const aMatch = new Array(n).fill(false), bMatch = new Array(m).fill(false);
+    let matches = 0;
+    for (let i = 0; i < n; i++) {
+      const lo = Math.max(0, i - matchDist), hi = Math.min(m - 1, i + matchDist);
+      for (let j = lo; j <= hi; j++) if (!bMatch[j] && A[i] === B[j]) { aMatch[i] = true; bMatch[j] = true; matches++; break; }
+    }
+    if (matches > 0) {
+      let t = 0, k = 0;
+      for (let i = 0; i < n; i++) if (aMatch[i]) { while (!bMatch[k]) k++; if (A[i] !== B[k]) t++; k++; }
+      jaro = (matches / n + matches / m + (matches - t / 2) / matches) / 3;
+    }
+  }
+  let prefix = 0;
+  while (prefix < Math.min(4, n, m) && A[prefix] === B[prefix]) prefix++;
+  const jaroWinkler = jaro > 0.7 ? jaro + prefix * 0.1 * (1 - jaro) : jaro;
+  // Dice bigram coefficient.
+  const bigrams = (arr) => { const s = new Map(); for (let i = 0; i + 1 < arr.length; i++) { const g = arr[i] + "\u0000" + arr[i + 1]; s.set(g, (s.get(g) || 0) + 1); } return s; };
+  let dice;
+  if (n < 2 || m < 2) dice = (n === m && A.join("") === B.join("")) ? 1 : 0;
+  else {
+    const ba = bigrams(A), bb = bigrams(B);
+    let inter = 0;
+    for (const [g, c] of ba) inter += Math.min(c, bb.get(g) || 0);
+    dice = (2 * inter) / (n - 1 + m - 1);
+  }
+  let hamming = null;
+  if (n === m) { hamming = 0; for (let i = 0; i < n; i++) if (A[i] !== B[i]) hamming++; }
+  const identical = A.join("") === B.join("");
+  return { product: "String Similarity - Levenshtein, Damerau, Jaro-Winkler, Dice, Hamming and LCS", fetchedAt: nowIso(),
+    source: "Computed in-Worker (classic string-distance algorithms over Unicode code points)",
+    valid: true, identical, caseSensitive,
+    lengthA: n, lengthB: m,
+    levenshteinDistance: levenshtein,
+    normalizedSimilarity: r4(n === 0 && m === 0 ? 1 : 1 - levenshtein / Math.max(n, m)),
+    damerauLevenshteinDistance: damerau,
+    jaroSimilarity: r4(jaro), jaroWinklerSimilarity: r4(jaroWinkler),
+    diceCoefficient: r4(dice), hammingDistance: hamming,
+    longestCommonSubsequenceLength: lcsSubsequence,
+    longestCommonSubstringLength: longestSubstring,
+    note: "All metrics in one call: Levenshtein edit distance with normalized similarity (1 - distance/max length), Damerau-Levenshtein (optimal string alignment: adjacent transposition costs 1), Jaro and Jaro-Winkler similarity (prefix boost 0.1, max 4 chars, applied only when Jaro > 0.7), Dice bigram coefficient, Hamming distance (null unless lengths are equal), and longest common subsequence/substring lengths. Comparison is over Unicode code points. caseSensitive defaults to true; pass caseSensitive:false to fold case first. Empty strings are accepted (distance = the other length); a missing a or b is HTTP 400 naming the field, never charged. Cap: 2000 characters each." };
+}
+
+function xmlFormatterProduct(p = {}) {
+  const raw = p.xml !== undefined ? p.xml : (p.text !== undefined ? p.text : p.value);
+  if (typeof raw !== "string" || raw.trim() === "")
+    throw badRequest("missing xml (expected {xml: \"<root><item id=\\\"1\\\">hi</item></root>\"} to pretty-print; formatting only)");
+  if (raw.length > 50000) throw badRequest("invalid xml (at most 50000 characters)");
+  const indentRaw = p.indent === undefined ? 2 : Number(p.indent);
+  if (!Number.isInteger(indentRaw) || indentRaw < 0 || indentRaw > 8)
+    throw badRequest("invalid indent (expected integer 0-8, default 2)");
+  const issues = [];
+  // Tokenize.
+  const tokens = [];
+  let i = 0;
+  const N = raw.length;
+  while (i < N) {
+    if (raw[i] !== "<") {
+      let j = raw.indexOf("<", i); if (j < 0) j = N;
+      tokens.push({ type: "text", raw: raw.slice(i, j) }); i = j; continue;
+    }
+    if (raw.startsWith("<!--", i)) {
+      const j = raw.indexOf("-->", i + 4);
+      if (j < 0) { issues.push("unterminated comment"); tokens.push({ type: "comment", raw: raw.slice(i) }); i = N; }
+      else { tokens.push({ type: "comment", raw: raw.slice(i, j + 3) }); i = j + 3; }
+      continue;
+    }
+    if (raw.startsWith("<![CDATA[", i)) {
+      const j = raw.indexOf("]]>", i + 9);
+      if (j < 0) { issues.push("unterminated CDATA section"); tokens.push({ type: "cdata", raw: raw.slice(i) }); i = N; }
+      else { tokens.push({ type: "cdata", raw: raw.slice(i, j + 3) }); i = j + 3; }
+      continue;
+    }
+    if (raw.startsWith("<?", i)) {
+      const j = raw.indexOf("?>", i + 2);
+      if (j < 0) { issues.push("unterminated processing instruction"); tokens.push({ type: "pi", raw: raw.slice(i) }); i = N; }
+      else { tokens.push({ type: "pi", raw: raw.slice(i, j + 2) }); i = j + 2; }
+      continue;
+    }
+    if (/^<!DOCTYPE/i.test(raw.slice(i, i + 9))) {
+      let j = i + 9, depth = 0, quote = null;
+      while (j < N) {
+        const c = raw[j];
+        if (quote) { if (c === quote) quote = null; }
+        else if (c === '"' || c === "'") quote = c;
+        else if (c === "[") depth++;
+        else if (c === "]") depth--;
+        else if (c === ">" && depth <= 0) break;
+        j++;
+      }
+      if (j >= N) { issues.push("unterminated DOCTYPE"); tokens.push({ type: "doctype", raw: raw.slice(i) }); i = N; }
+      else { tokens.push({ type: "doctype", raw: raw.slice(i, j + 1) }); i = j + 1; }
+      continue;
+    }
+    if (raw.startsWith("<!", i)) {
+      const j = raw.indexOf(">", i + 2);
+      if (j < 0) { issues.push("unterminated markup declaration"); tokens.push({ type: "decl", raw: raw.slice(i) }); i = N; }
+      else { issues.push("unsupported markup declaration kept as-is: " + raw.slice(i, Math.min(j + 1, i + 24))); tokens.push({ type: "decl", raw: raw.slice(i, j + 1) }); i = j + 1; }
+      continue;
+    }
+    // Tag: scan to > respecting quotes.
+    let j = i + 1, quote = null;
+    while (j < N) {
+      const c = raw[j];
+      if (quote) { if (c === quote) quote = null; }
+      else if (c === '"' || c === "'") quote = c;
+      else if (c === ">") break;
+      j++;
+    }
+    if (j >= N) { issues.push("unterminated tag"); tokens.push({ type: "text", raw: raw.slice(i) }); i = N; continue; }
+    const inside = raw.slice(i + 1, j);
+    const endMatch = inside.match(/^\/\s*([^\s/>]+)\s*$/);
+    if (endMatch) tokens.push({ type: "end", name: endMatch[1], raw: raw.slice(i, j + 1) });
+    else if (inside.startsWith("/")) { issues.push("malformed end tag: <" + inside.slice(0, 24) + ">"); tokens.push({ type: "text", raw: raw.slice(i, j + 1) }); }
+    else {
+      const selfClose = /\/\s*$/.test(inside);
+      const body = selfClose ? inside.replace(/\/\s*$/, "") : inside;
+      const nameMatch = body.match(/^([^\s/>]+)/);
+      if (!nameMatch) { issues.push("malformed tag: <" + inside.slice(0, 24) + ">"); tokens.push({ type: "text", raw: raw.slice(i, j + 1) }); }
+      else {
+        // Normalize whitespace outside quotes; attribute order/quoting/values preserved exactly.
+        let rest = body.slice(nameMatch[1].length), norm = "", q = null, pendingSpace = false;
+        for (const c of rest) {
+          if (q) { norm += c; if (c === q) q = null; continue; }
+          if (c === '"' || c === "'") { if (pendingSpace && norm) norm += " "; pendingSpace = false; q = c; norm += c; continue; }
+          if (/\s/.test(c)) { pendingSpace = true; continue; }
+          if (pendingSpace && norm) norm += " ";
+          pendingSpace = false; norm += c;
+        }
+        if (q) issues.push("unterminated attribute quote in <" + nameMatch[1] + ">");
+        tokens.push({ type: selfClose ? "selfclose" : "start", name: nameMatch[1],
+          raw: "<" + nameMatch[1] + (norm ? " " + norm : "") + (selfClose ? "/>" : ">") });
+      }
+    }
+    i = j + 1;
+  }
+  // Build tree, checking well-formedness basics actually performed here.
+  const root = { type: "root", children: [] };
+  const stack = [root];
+  let elementCount = 0, rootElements = 0;
+  for (const t of tokens) {
+    const parent = stack[stack.length - 1];
+    if (t.type === "start") {
+      const node = { type: "element", name: t.name, open: t.raw, children: [] };
+      parent.children.push(node); stack.push(node); elementCount++;
+      if (parent === root) rootElements++;
+    } else if (t.type === "selfclose") {
+      parent.children.push({ type: "element", name: t.name, open: t.raw, children: null }); elementCount++;
+      if (parent === root) rootElements++;
+    } else if (t.type === "end") {
+      if (stack.length === 1) issues.push("end tag </" + t.name + "> without a matching start tag");
+      else if (parent.name === t.name) stack.pop();
+      else {
+        issues.push("mismatched end tag </" + t.name + "> (open element is <" + parent.name + ">)");
+        let k = stack.length - 1;
+        while (k > 0 && stack[k].name !== t.name) k--;
+        if (k > 0) stack.length = k; // close through the matching element, best effort
+      }
+    } else if (t.type === "text") {
+      if (parent === root && t.raw.trim() !== "") issues.push("text outside the root element");
+      parent.children.push(t);
+    } else parent.children.push(t);
+  }
+  for (let k = 1; k < stack.length; k++) issues.push("unclosed element <" + stack[k].name + ">");
+  if (rootElements === 0) issues.push("no root element found");
+  if (rootElements > 1) issues.push("multiple root elements (" + rootElements + ")");
+  const pad = (d) => " ".repeat(indentRaw * d);
+  const inlineRaw = (node) => {
+    if (node.type === "element") {
+      if (node.children === null) return node.open;
+      return node.open + node.children.map(inlineRaw).join("") + "</" + node.name + ">";
+    }
+    return node.raw;
+  };
+  const render = (node, depth, lines) => {
+    if (node.type !== "element") { lines.push(pad(depth) + node.raw.trim()); return; }
+    if (node.children === null) { lines.push(pad(depth) + node.open); return; }
+    const kids = node.children;
+    const meaningful = kids.filter((c) => c.type !== "text" || c.raw.trim() !== "");
+    if (!meaningful.length) { lines.push(pad(depth) + node.open + "</" + node.name + ">"); return; }
+    const hasText = meaningful.some((c) => c.type === "text" || c.type === "cdata");
+    const hasElement = meaningful.some((c) => c.type === "element");
+    if (hasText && hasElement) { // mixed content: keep inline, never inject whitespace into it
+      lines.push(pad(depth) + inlineRaw(node)); return;
+    }
+    if (hasText && meaningful.length === 1) {
+      lines.push(pad(depth) + node.open + meaningful[0].raw.trim() + "</" + node.name + ">"); return;
+    }
+    lines.push(pad(depth) + node.open);
+    for (const c of meaningful) render(c, depth + 1, lines);
+    lines.push(pad(depth) + "</" + node.name + ">");
+  };
+  const lines = [];
+  for (const c of root.children) {
+    if (c.type === "text" && c.raw.trim() === "") continue;
+    render(c, 0, lines);
+  }
+  const formatted = lines.join("\n");
+  return { product: "XML Formatter - Pretty-Print with Declaration, Comments, CDATA and DOCTYPE Preserved", fetchedAt: nowIso(),
+    source: "Computed in-Worker (tokenizer-based formatting; no external entities are ever resolved)",
+    valid: issues.length === 0, formatted, elementCount, indent: indentRaw, issues,
+    note: "Formatting only: indentation (indent 0-8, default 2), one element per line; the XML declaration, processing instructions, comments, CDATA sections and DOCTYPE (including internal subset) are preserved, attribute order, quoting and values are preserved exactly (whitespace between attributes is normalized), entity references are untouched, and mixed content (text alongside child elements) is kept inline so no whitespace is injected into it. valid reports only the well-formedness checks actually performed here - matched/unclosed tags, single root, terminated comments/CDATA/quotes - it is not DTD/XSD schema validation and no external entity is fetched or expanded. Malformed input returns valid:false with issues and best-effort formatted output. Missing or empty xml is HTTP 400 naming xml, never charged. Cap: 50000 characters." };
+}
+
+function markdownTableProduct(p = {}) {
+  const parseMaybeJson = (v, field) => {
+    if (typeof v !== "string") return v;
+    try { return JSON.parse(v); } catch { throw badRequest("invalid " + field + " (expected a JSON array; POST a real array or JSON text)"); }
+  };
+  const cellText = (v) => {
+    if (v === null || v === undefined) return "";
+    if (typeof v === "object") return JSON.stringify(v);
+    return String(v);
+  };
+  let headers = null, dataRows = null, inputKind = null;
+  const boolOpt = (v, dflt) => v === undefined ? dflt : !(v === false || v === "false" || v === 0 || v === "0");
+  if (p.rows !== undefined) {
+    const rows = parseMaybeJson(p.rows, "rows");
+    if (!Array.isArray(rows) || !rows.length || !rows.every((r) => Array.isArray(r)))
+      throw badRequest("invalid rows (expected a non-empty array of arrays, e.g. [[\"Ada\",36],[\"Grace\",85]])");
+    inputKind = "rows";
+    if (p.headers !== undefined) {
+      headers = parseMaybeJson(p.headers, "headers");
+      if (!Array.isArray(headers) || !headers.length) throw badRequest("invalid headers (expected a non-empty array of column names)");
+      dataRows = rows;
+    } else if (boolOpt(p.firstRowAsHeader, false)) {
+      headers = rows[0]; dataRows = rows.slice(1);
+    } else {
+      const cols = Math.max(...rows.map((r) => r.length));
+      headers = Array.from({ length: cols }, (_, k) => "Column " + (k + 1));
+      dataRows = rows;
+    }
+  } else if (p.data !== undefined) {
+    const data = parseMaybeJson(p.data, "data");
+    if (!Array.isArray(data) || !data.length || !data.every((r) => r && typeof r === "object" && !Array.isArray(r)))
+      throw badRequest("invalid data (expected a non-empty array of objects, e.g. [{\"name\":\"Ada\",\"age\":36}])");
+    inputKind = "data";
+    if (p.headers !== undefined) {
+      headers = parseMaybeJson(p.headers, "headers");
+      if (!Array.isArray(headers) || !headers.length) throw badRequest("invalid headers (expected a non-empty array of column names)");
+    } else {
+      headers = [];
+      for (const r of data) for (const k of Object.keys(r)) if (!headers.includes(k)) headers.push(k);
+    }
+    dataRows = data.map((r) => headers.map((h) => r[h]));
+  } else if (p.csv !== undefined) {
+    if (typeof p.csv !== "string" || p.csv.trim() === "")
+      throw badRequest("invalid csv (expected CSV text, e.g. \"name,age\\nAda,36\")");
+    if (p.csv.length > 50000) throw badRequest("invalid csv (at most 50000 characters)");
+    inputKind = "csv";
+    const parsed = [];
+    let row = [], field = "", inQuotes = false;
+    const src = p.csv.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    for (let k = 0; k < src.length; k++) {
+      const c = src[k];
+      if (inQuotes) {
+        if (c === '"' && src[k + 1] === '"') { field += '"'; k++; }
+        else if (c === '"') inQuotes = false;
+        else field += c;
+      } else if (c === '"' && field === "") inQuotes = true;
+      else if (c === ",") { row.push(field); field = ""; }
+      else if (c === "\n") { row.push(field); field = ""; parsed.push(row); row = []; }
+      else field += c;
+    }
+    row.push(field); parsed.push(row);
+    const clean = parsed.filter((r) => !(r.length === 1 && r[0] === ""));
+    if (!clean.length) throw badRequest("invalid csv (no rows parsed)");
+    if (p.headers !== undefined) {
+      headers = parseMaybeJson(p.headers, "headers");
+      if (!Array.isArray(headers) || !headers.length) throw badRequest("invalid headers (expected a non-empty array of column names)");
+      dataRows = clean;
+    } else if (boolOpt(p.csvHasHeader, true)) {
+      headers = clean[0]; dataRows = clean.slice(1);
+    } else {
+      const cols = Math.max(...clean.map((r) => r.length));
+      headers = Array.from({ length: cols }, (_, k) => "Column " + (k + 1));
+      dataRows = clean;
+    }
+  } else {
+    throw badRequest("missing rows (expected {rows: [[\"Ada\",36]]} or {data: [{\"name\":\"Ada\"}]} or {csv: \"name,age\\nAda,36\"})");
+  }
+  headers = headers.map(cellText);
+  const cols = headers.length;
+  if (cols > 50) throw badRequest("invalid headers (at most 50 columns)");
+  if (dataRows.length > 500) throw badRequest("invalid rows (at most 500 data rows)");
+  let alignments = Array.from({ length: cols }, () => "left");
+  if (p.alignments !== undefined) {
+    let al = p.alignments;
+    if (typeof al === "string") al = al.split(",").map((s) => s.trim());
+    if (!Array.isArray(al)) throw badRequest("invalid alignments (expected an array like [\"left\",\"center\",\"right\"] or comma-separated text)");
+    al.forEach((v, k) => {
+      const norm = String(v).toLowerCase();
+      if (!["left", "center", "right"].includes(norm))
+        throw badRequest("invalid alignments (each entry must be left, center or right; got \"" + String(v).slice(0, 20) + "\")");
+      if (k < cols) alignments[k] = norm;
+    });
+  }
+  const esc = (v) => cellText(v).replace(/\r\n|\r|\n/g, "<br>").replace(/\|/g, "\\|");
+  const escHeaders = headers.map(esc);
+  const escRows = dataRows.map((r) => {
+    const cells = [];
+    for (let k = 0; k < cols; k++) {
+      const t = esc(r[k]);
+      if (t.length > 1000) throw badRequest("invalid rows (cell text at most 1000 characters)");
+      cells.push(t);
+    }
+    return cells;
+  });
+  for (const h of escHeaders) if (h.length > 1000) throw badRequest("invalid headers (cell text at most 1000 characters)");
+  const widths = escHeaders.map((h, k) => Math.max(3, h.length, ...escRows.map((r) => r[k].length)));
+  const padCell = (t, k) => {
+    const w = widths[k], gap = w - t.length;
+    if (alignments[k] === "right") return " ".repeat(gap) + t;
+    if (alignments[k] === "center") { const l = Math.floor(gap / 2); return " ".repeat(l) + t + " ".repeat(gap - l); }
+    return t + " ".repeat(gap);
+  };
+  const line = (cells) => "| " + cells.map((c, k) => padCell(c, k)).join(" | ") + " |";
+  const sep = "| " + widths.map((w, k) =>
+    alignments[k] === "center" ? ":" + "-".repeat(Math.max(1, w - 2)) + ":" :
+    alignments[k] === "right" ? "-".repeat(Math.max(1, w - 1)) + ":" :
+    "-".repeat(w)).join(" | ") + " |";
+  const markdown = [line(escHeaders), sep, ...escRows.map(line)].join("\n");
+  return { product: "Markdown Table Generator - Rows, Objects or CSV to a Padded GitHub-Flavored Table", fetchedAt: nowIso(),
+    source: "Computed in-Worker (deterministic table rendering)",
+    valid: true, markdown, inputKind, headers, alignments,
+    rowCount: escRows.length, columnCount: cols,
+    note: "Three input shapes: {rows: [[...],...]} (headers option, or firstRowAsHeader:true, else Column 1..N), {data: [{...},...]} (columns are the union of object keys in first-seen order, or the headers option), or {csv: \"...\"} (RFC 4180 quoting, first row is the header unless csvHasHeader:false). alignments is per-column left/center/right (array or comma-separated text, default left). Pipe characters in cells are escaped as \\| and newlines become <br>, so cell content cannot break the table; columns are padded to equal width. Missing rows/data/csv or a malformed shape is HTTP 400 naming the field, never charged. Caps: 500 data rows, 50 columns, 1000 characters per cell, 50000 characters of CSV." };
+}
+
+
 async function screenshotProduct(p = {}) {
   const defaultUsed = !p.url && !!p.allowDefault;
   const u = validateProbeUrl(defaultUsed ? "https://example.com" : p.url); // documented default
@@ -5858,7 +6303,7 @@ const NEW_SERVICE_CATALOG = [
     summary: "Status API: LensExtract service status and catalog size, or an HTTP status summary (final URL, headers, timing) for any public URL (utility micro-call)",
     description: "Status check API: with no parameters returns this service's status, version and catalog size; with ?url= it follows redirects and returns that URL's HTTP status, final URL, content type/length, server, cache headers and response time. Keywords: status api, http status checker, website status, url status, health status, uptime.",
     params: [{ name: "url", required: false, type: "string", description: "Public http(s) URL to summarize; omit for LensExtract service status" }],
-    outputExample: { ok: true, service: "lens-extract", catalogSize: 94 },
+    outputExample: { ok: true, service: "lens-extract", catalogSize: 98 },
     produce: (p) => statusProduct(p) },
   { path: "/v1/x402-discover", operationId: "x402Discover", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "x402 service discovery API: search the public HIVE402 + 402index catalogs by capability and get ranked paid endpoints with prices, price statistics and a recommendation",
@@ -6088,6 +6533,30 @@ const NEW_SERVICE_CATALOG = [
     params: [{ name: "text", required: true, type: "string", description: "Text to encode and/or percent-encoded text to decode, up to 10000 characters (POST JSON body preferred)" }, { name: "plusAsSpace", required: false, type: "boolean", description: "Decode + as space (default true, query-string convention); false keeps literal plus signs" }],
     outputExample: { valid: true, encodedComponent: "hello%20world%20%26%20friends", formEncoded: "hello+world+%26+friends", decoded: "hello world & friends", looksEncoded: false },
     produce: (p) => urlEncodeDecodeProduct(p) },
+  { path: "/v1/readability-score", operationId: "readabilityScore", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Readability score API: Flesch Reading Ease, Flesch-Kincaid grade, Gunning Fog, SMOG, Coleman-Liau, ARI, counts and reading time",
+    description: "Readability score API for writing, documentation and content agents: POST {text: \"...\"} and receive every standard English readability metric in one call - Flesch Reading Ease with its ease label, Flesch-Kincaid grade level, Gunning Fog, SMOG index, Coleman-Liau index and Automated Readability Index - plus sentence/word/syllable/complex-word counts, average sentence length and reading/speaking time. Syllables use a documented vowel-group heuristic; Dale-Chall is deliberately omitted rather than approximated without its familiar-word list. English text only - the formulas are meaningless for other languages or code. Missing or word-free text is HTTP 400 naming text, never charged. Up to 50000 characters, computed in-Worker, no upstream. Keywords: readability score, flesch reading ease, flesch kincaid, gunning fog, smog index, reading level, text readability api.",
+    params: [{ name: "text", required: true, type: "string", description: "English text to score, up to 50000 characters (POST JSON body preferred)" }],
+    outputExample: { fleschReadingEase: 72.5, fleschReadingEaseLabel: "fairly easy", fleschKincaidGrade: 7.1, gunningFog: 8.4, smogIndex: 7.9, counts: { sentences: 12, words: 180, syllables: 260 }, readingTimeMinutes: 0.9 },
+    produce: (p) => readabilityScoreProduct(p) },
+  { path: "/v1/string-similarity", operationId: "stringSimilarity", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "String similarity API: Levenshtein and Damerau distance, normalized similarity, Jaro/Jaro-Winkler, Dice coefficient, Hamming, LCS lengths",
+    description: "String similarity / fuzzy match API for deduplication, search and record-linkage agents: POST {a: \"kitten\", b: \"sitting\"} (aliases text1/text2, s1/s2) and receive every classic metric in one call - Levenshtein edit distance with normalized similarity, Damerau-Levenshtein (adjacent transposition costs 1), Jaro and Jaro-Winkler similarity, Dice bigram coefficient, Hamming distance (null unless lengths match), longest common subsequence and substring lengths, and an identical flag. Unicode code-point based; caseSensitive defaults to true. A missing a or b is HTTP 400 naming the field, never charged. Up to 2000 characters each, computed in-Worker, no upstream. Keywords: string similarity, levenshtein distance, jaro winkler, fuzzy matching, edit distance, dice coefficient, string compare api.",
+    params: [{ name: "a", required: true, type: "string", description: "First string, up to 2000 characters (aliases text1/s1)" }, { name: "b", required: true, type: "string", description: "Second string, up to 2000 characters (aliases text2/s2)" }, { name: "caseSensitive", required: false, type: "boolean", description: "Compare case-sensitively (default true); false folds case first" }],
+    outputExample: { identical: false, levenshteinDistance: 3, normalizedSimilarity: 0.5714, damerauLevenshteinDistance: 3, jaroWinklerSimilarity: 0.746, diceCoefficient: 0.3636, hammingDistance: null },
+    produce: (p) => stringSimilarityProduct(p) },
+  { path: "/v1/xml-formatter", operationId: "xmlFormatter", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "XML formatter API: pretty-print with configurable indent, declaration/comments/CDATA/DOCTYPE preserved, mixed content kept inline, well-formedness issues",
+    description: "XML formatter / beautifier API for feed, config and document agents: POST {xml: \"<root><item id=\\\"1\\\">hi</item></root>\"} and receive cleanly indented XML (indent 0-8, default 2). The XML declaration, processing instructions, comments, CDATA sections and DOCTYPE with internal subset are preserved; attribute order, quoting and values are preserved exactly; entity references are untouched; mixed content (text beside child elements) is kept inline so no whitespace is injected into it. Formatting only - valid reports the well-formedness checks actually performed (matched/unclosed tags, single root, terminated comments/CDATA/quotes), not DTD/XSD schema validation, and no external entity is ever fetched. Malformed XML returns valid:false with issues and best-effort output; missing xml is HTTP 400 naming xml, never charged. Up to 50000 characters, computed in-Worker. Keywords: xml formatter, format xml, xml beautifier, pretty print xml, xml prettify, xml validator.",
+    params: [{ name: "xml", required: true, type: "string", description: "XML text to format, up to 50000 characters (POST JSON body preferred; aliases text/value)" }, { name: "indent", required: false, type: "number", description: "Indent spaces per level, integer 0-8 (default 2)" }],
+    outputExample: { valid: true, formatted: "<root>\\n  <item id=\\\"1\\\">hi</item>\\n</root>", elementCount: 2, issues: [] },
+    produce: (p) => xmlFormatterProduct(p) },
+  { path: "/v1/markdown-table", operationId: "markdownTable", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Markdown table generator API: rows, array of objects or CSV to a padded GitHub-flavored table with per-column alignment",
+    description: "Markdown table generator API for report, README and documentation agents: POST {rows: [[\"Ada\",36],[\"Grace\",85]], headers: [\"Name\",\"Age\"]}, or {data: [{\"name\":\"Ada\",\"age\":36}]} (columns are the union of keys), or {csv: \"name,age\\nAda,36\"} (RFC 4180 quoting), and receive a padded GitHub-flavored markdown table with optional per-column alignments (left/center/right). Pipe characters in cells are escaped and newlines become <br> so content cannot break the table. Missing rows/data/csv or a malformed shape is HTTP 400 naming the field, never charged. Caps: 500 rows, 50 columns. Computed in-Worker, deterministic, no upstream. Keywords: markdown table generator, csv to markdown table, json to markdown table, md table maker, create markdown table.",
+    params: [{ name: "rows", required: false, type: "string", description: "Array of row arrays, e.g. [[\"Ada\",36]] (POST JSON; one of rows/data/csv is required)" }, { name: "data", required: false, type: "string", description: "Array of objects, e.g. [{\"name\":\"Ada\",\"age\":36}]; columns are the union of keys" }, { name: "csv", required: false, type: "string", description: "CSV text; first row is the header unless csvHasHeader:false" }, { name: "headers", required: false, type: "string", description: "Optional array of column names" }, { name: "alignments", required: false, type: "string", description: "Per-column left/center/right, array or comma-separated text (default left)" }],
+    outputExample: { markdown: "| Name  | Age |\\n| ----- | --- |\\n| Ada   | 36  |", rowCount: 1, columnCount: 2 },
+    produce: (p) => markdownTableProduct(p) },
   { path: "/v1/screenshot", operationId: "screenshotCapture", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "Website screenshot API: capture any public web page as a PNG (base64) with width and crop options (thum.io)",
     description: "Website screenshot / thumbnail API for agents: pass a public URL (if ?url= is omitted, defaults to https://example.com and the payload is marked defaultUsed:true) and receive a real browser screenshot as base64 PNG (1200px viewport, resizable width 100-1200, crop height 100-2400), rendered by thum.io and cached 24h. Use for visual verification, link previews, archiving and QA. Keywords: screenshot api, website thumbnail, capture webpage, page preview image, browser screenshot, url to image.",
@@ -6156,7 +6625,7 @@ async function inputParams(request, url) {
 // --- MCP / A2A / llms.txt discovery (added 2026-12-13) ---
 // Dual-era MCP over Streamable HTTP at POST /mcp: legacy 2025-11-25
 // initialize handshake plus 2026-07-28 server/discover, stateless (no
-// session id). tools/list exposes all 94 paid services/bundles for free.
+// session id). tools/list exposes all 98 paid services/bundles for free.
 // tools/call follows the x402 MCP transport: without payment it returns a
 // tool result with isError:true whose structuredContent (mirrored byte-equal
 // in content[0].text) is the x402 v2 PaymentRequired challenge for the
@@ -6172,7 +6641,7 @@ async function inputParams(request, url) {
 const INDEX402_VERIFY_HASH = "fefecc6b5a5341440f9c5d3f85e2bd23058b71074718ccf8078baa6cd4224e8d";
 const MCP_PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MCP_SERVER_INFO = { name: "lens-extract-x402", title: "LensExtract x402 APIs", version: "1.0.0" };
-const MCP_INSTRUCTIONS = "LensExtract: 94 pay-per-call (87 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
+const MCP_INSTRUCTIONS = "LensExtract: 98 pay-per-call (91 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
 const b64utf8 = (s) => btoa(unescape(encodeURIComponent(s)));
 
 function handServices(env) {
@@ -6287,7 +6756,7 @@ async function processMcpMessage(msg, request, env, url) {
       return { status: 200, body: rpcResult(id, {}) };
     case "tools/call": {
       const svc = allServices(env).find((s) => s.operationId === params.name);
-      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 94 available tools.`) };
+      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 98 available tools.`) };
       const args = params.arguments && typeof params.arguments === "object" ? params.arguments : {};
       const metaPayment = params._meta && typeof params._meta === "object" ? params._meta["x402/payment"] : undefined;
       const headerPayment = request.headers.get("payment-signature") || request.headers.get("x-payment");
@@ -6355,7 +6824,7 @@ function mcpServerCard(origin) {
   return { $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
     name: "io.github.alkeke45-cpu/lens-extract-x402",
     title: "LensExtract x402 APIs",
-    description: "94 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
+    description: "98 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
     version: "1.0.0",
     websiteUrl: origin,
     repository: { url: "https://github.com/alkeke45-cpu/lens-extract-x402", source: "github" },
@@ -6371,7 +6840,7 @@ function agentCard(origin, env) {
   }));
   return {
     name: "LensExtract",
-    description: "94 pay-per-call x402 APIs for AI agents (87 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify, VIN decoding, MIME lookup, barcode validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
+    description: "98 pay-per-call x402 APIs for AI agents (91 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify, VIN decoding, MIME lookup, barcode validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
     supportedInterfaces: [{ url: `${origin}/a2a`, protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
     url: `${origin}/a2a`, protocolVersion: "1.0", version: "1.0.0",
     provider: { organization: "LensExtract", url: origin },
@@ -6411,7 +6880,7 @@ async function handleA2a(request, env, url) {
   const catalog = services.map((s) => ({ id: s.operationId, method: s.method, path: s.path, price: s.priceDisplay, currency: "USDC", network: "eip155:8453", paidEndpoint: svcPaidUrl(url.origin, s), summary: s.summary }));
   const reply = svc
     ? `${svc.operationId}: ${svc.summary}. Price ${svc.priceDisplay} USDC on Base (eip155:8453) per call via x402, no API key. Pay ${svc.method} ${svcPaidUrl(url.origin, svc)} (call unpaid first to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header), or use MCP tools/call at ${url.origin}/mcp and retry with params._meta["x402/payment"]. Product data is returned only after payment settles.`
-    : `LensExtract offers 94 pay-per-call x402 APIs (87 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
+    : `LensExtract offers 98 pay-per-call x402 APIs (91 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
   const taskId = crypto.randomUUID();
   const contextId = message.contextId || crypto.randomUUID();
   const agentMessage = v1
@@ -6422,14 +6891,14 @@ async function handleA2a(request, env, url) {
     id: taskId, contextId, kind: "task",
     status: { state: v1 ? "TASK_STATE_COMPLETED" : "completed", message: agentMessage, timestamp: new Date().toISOString() },
     artifacts: [{ artifactId: crypto.randomUUID(), name: "lens-extract-catalog",
-      description: "94 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
+      description: "98 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
       parts: [v1 ? { data: artifactData, mediaType: "application/json" } : { kind: "data", data: artifactData }] }],
     history: [message, agentMessage],
   }));
 }
 function llmsTxt(origin, env) {
   const lines = [
-    "# LensExtract — 94 pay-per-call x402 APIs for AI agents (87 services + 7 bundles)",
+    "# LensExtract — 98 pay-per-call x402 APIs for AI agents (91 services + 7 bundles)",
     "",
     "> Web extraction, crypto/DeFi market data, weather, geo, AI and utility APIs, plus 7 bundle endpoints that combine several services into one paid call below the sum of their standalone prices. Payment is per call in USDC on Base (eip155:8453) via the x402 protocol. No API key, no account, no subscription. Prices $0.001-$0.10 per call.",
     "",
@@ -6456,6 +6925,7 @@ function llmsTxt(origin, env) {
     "- Is this token safe / worth trading: GET /v1/token-verdict?address=0x... ($0.005) for one scored verdict, or GET /v1/bundle/token-due-diligence?address=0x... ($0.015) for verdict + DEX data + contract guard + trending in one call.",
     "- Find a paid API for a job you cannot do: GET /v1/x402-discover?q=... ($0.002) searches the public x402 catalogs and recommends the best-priced endpoint.",
     "- Generate text or an image: GET /v1/llm-chat?prompt=... ($0.002), GET /v1/image-generate?prompt=... ($0.01). Translate text: GET /v1/translate?text=...&target_lang=es ($0.005). Read text from an image: GET /v1/ocr?url=... ($0.01). Transcribe audio: GET /v1/transcribe?url=... ($0.02). Speak text: GET /v1/text-to-speech?text=...&lang=en ($0.01, MP3 base64). Embed text for RAG/semantic search: GET /v1/embeddings?text=... ($0.002, BGE-M3 1024-dim; POST {texts:[...]} batches up to 32). Convert a document to markdown: GET /v1/document-to-markdown?url=... ($0.005, PDF/DOCX/XLSX/HTML/CSV, max 5MB; or POST {base64, filename}). Score text tone: GET /v1/sentiment?text=... ($0.002). Extract named entities: GET /v1/entities?text=... ($0.002). Extract keywords: GET /v1/keywords?text=... ($0.002). Estimate candidate passphrase strength: POST /v1/password-strength ($0.001) scores a made-up test phrase; real account passwords are out of scope, made-up candidate phrases only; the phrase is never echoed, logged or stored. Convert units: GET /v1/unit-convert?value=100&from=km&to=mi ($0.001). Diff two texts: POST /v1/text-diff {before, after} ($0.001). Validate JSON: POST /v1/json-validate {json} ($0.001, error position + optional schema check). Render markdown: POST /v1/markdown-to-html {markdown} ($0.001, sanitized). Parse cron: GET /v1/cron-expression?expression=0%209%20*%20*%201-5 ($0.001, explanation + next runs). Hash text: POST /v1/hash-text {text, algorithms} ($0.001, sha256/sha1/sha512/md5 + optional HMAC). Convert CSV/JSON: POST /v1/csv-json {csv} or {json} ($0.001, both directions). Convert YAML/JSON: POST /v1/yaml-json {yaml} or {json} ($0.001, both directions). Validate an IBAN: GET /v1/iban-validate?iban=DE89... ($0.001, mod-97 + country length/structure). Distance between coordinates: GET /v1/geo-distance?lat1=..&lon1=..&lat2=..&lon2=.. ($0.001, haversine + bearing + midpoint). Parse/compare versions: GET /v1/semver?version=1.2.3&range=^1.0.0 ($0.001). Parse a URL: POST /v1/url-parse {url} ($0.001, password redacted). Slugify a title: POST /v1/slugify {text} ($0.001). Decode a VIN: GET /v1/vin-decode?vin=1HGCM82633A004352 ($0.001, check digit + WMI + model year). Look up a MIME type: GET /v1/mime-lookup?extension=png or ?mime=image/png ($0.001). Validate a barcode: GET /v1/barcode-validate?code=4006381333931 ($0.001, EAN/UPC/GTIN/ISBN check digit). Diff two JSON values: POST /v1/json-diff {before, after} ($0.001). Parse HTTP headers: POST /v1/http-headers-parse {headers} ($0.001, raw block or curl -i output, authorization redacted). Convert roman numerals: GET /v1/roman-numerals?number=2026 or ?roman=MMXXVI ($0.001). Convert text case: POST /v1/case-converter {text} ($0.001, camel/snake/kebab/Pascal/CONSTANT/Title and more). Convert a color: GET /v1/color-convert?color=%233b82f6 ($0.001, hex/rgb/hsl/hsv/cmyk + WCAG contrast). Validate a SWIFT/BIC: GET /v1/swift-bic-validate?bic=DEUTDEFF ($0.001, ISO 9362 structure + country/branch parse). Decode a JWT: POST /v1/jwt-decode {token} ($0.001, header/payload + expiry status, signature NOT verified). Format SQL: POST /v1/sql-formatter {sql} ($0.001, clause breaks + subquery indent, literals preserved). URL-encode/decode text: GET /v1/url-encode-decode?text=hello%20world ($0.001, component/URI/form encoding + decode). Screenshot a page: GET /v1/screenshot?url=... ($0.002).",
+    "- Score or compare text: POST /v1/readability-score {text} (Flesch/Fog/SMOG), POST /v1/string-similarity {a,b} (Levenshtein/Jaro-Winkler/Dice) ($0.001 each). Format XML: POST /v1/xml-formatter {xml}. Build a markdown table from rows/objects/CSV: POST /v1/markdown-table.",
     "- Utility micro-calls ($0.001 each): /v1/uuid, /v1/random, /v1/ip, /v1/ping, /v1/status, /v1/sun-times, /v1/public-holidays, /v1/dictionary - or all the core utilities in GET /v1/bundle/utility-pack ($0.004).",
     "",
     "## Errors (you are only charged for delivered data)",
@@ -6474,7 +6944,7 @@ function llmsTxt(origin, env) {
     "## MCP (Model Context Protocol)",
     "",
     `- Endpoint: POST ${origin}/mcp (stateless Streamable HTTP; initialize 2025-11-25 and server/discover 2026-07-28 both supported)`,
-    "- `tools/list` is free and lists all 94 tools with input schemas and exact prices.",
+    "- `tools/list` is free and lists all 98 tools with input schemas and exact prices.",
     "- Unpaid `tools/call` returns an isError result whose structuredContent is the x402 PaymentRequired challenge (price + paid endpoint, no product data). Retry with the signed payment at `params._meta[\"x402/payment\"]` to execute; the receipt returns at `result._meta[\"x402/payment-response\"]`.",
     "",
     "## A2A (Agent2Agent)",
@@ -6488,7 +6958,7 @@ function llmsTxt(origin, env) {
     `- x402 discovery: ${origin}/.well-known/x402`,
     `- Health: ${origin}/health`,
     "",
-    "## Services and bundles (94)",
+    "## Services and bundles (98)",
     "",
   ];
   for (const svc of allServices(env)) {

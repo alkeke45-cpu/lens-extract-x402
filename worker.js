@@ -70,7 +70,7 @@ function bazaarExtension() {
 function openApiDoc(origin) {
   const doc = {
     openapi: "3.1.0",
-    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, text hashing (SHA/MD5/HMAC), CSV/JSON and YAML/JSON conversion, IBAN validation, geo distance/bearing, SemVer parse/compare/range, URL parsing, slugify, VIN decoding, MIME type lookup, barcode/GTIN validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
+    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, text hashing (SHA/MD5/HMAC), CSV/JSON and YAML/JSON conversion, IBAN validation, geo distance/bearing, SemVer parse/compare/range, URL parsing, slugify, VIN decoding, MIME type lookup, barcode/GTIN validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI to JSON conversion, base64 encode/decode, HTTP status code lookup, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
     servers: [{ url: origin }],
     paths: { "/v1/extract": { post: {
       operationId: "extract", summary: "Extract - Clean markdown/text extraction from a web page URL", tags: ["Data"],
@@ -552,6 +552,10 @@ const AGRENTING_DATA_SERVICES = {
   "string-similarity": { label: "String Similarity", needs: "a", produce: (p) => stringSimilarityProduct(p) },
   "xml-formatter": { label: "XML Formatter", needs: "xml", produce: (p) => xmlFormatterProduct(p) },
   "markdown-table": { label: "Markdown Table Generator", needs: "rows", produce: (p) => markdownTableProduct(p) },
+  "spdx-license-lookup": { label: "SPDX License Lookup", needs: "id", produce: (p) => spdxLicenseLookupProduct(p) },
+  "ini-to-json": { label: "INI to JSON Converter", needs: "ini", produce: (p) => iniToJsonProduct(p) },
+  "base64": { label: "Base64 Encode/Decode", needs: "text", produce: (p) => base64Product(p) },
+  "http-status-codes": { label: "HTTP Status Codes Lookup", needs: null, produce: (p) => httpStatusCodesProduct(p) },
   "screenshot": { label: "Website Screenshot", needs: "url", produce: (p) => screenshotProduct(p) },
   "polymarket-odds": { label: "Polymarket Odds", needs: null, produce: (p) => polymarketProduct(p) },
   "phone-validate": { label: "Phone Validation", needs: "phone", produce: (p) => phoneValidateProduct(p) },
@@ -6086,6 +6090,571 @@ async function utilityPackBundleProduct(p = {}, ctx = {}) {
     });
 }
 
+// --- SPDX license lookup (added 2026-12-25) ---
+// Embedded partial table of the most common SPDX license ids (the full SPDX
+// License List has 600+ entries; this table is deliberately partial and the
+// payload says so, with the official spdx.org page as reference per id).
+// osiApproved / fsfLibre are null where not confidently known, never guessed.
+const SPDX_LICENSES = [
+  ["MIT", "MIT License", true, true, "permissive"],
+  ["MIT-0", "MIT No Attribution", true, null, "permissive"],
+  ["Apache-2.0", "Apache License 2.0", true, true, "permissive"],
+  ["GPL-2.0-only", "GNU General Public License v2.0 only", true, true, "strong copyleft"],
+  ["GPL-2.0-or-later", "GNU General Public License v2.0 or later", true, true, "strong copyleft"],
+  ["GPL-3.0-only", "GNU General Public License v3.0 only", true, true, "strong copyleft"],
+  ["GPL-3.0-or-later", "GNU General Public License v3.0 or later", true, true, "strong copyleft"],
+  ["LGPL-2.0-only", "GNU Library General Public License v2 only", true, true, "weak copyleft"],
+  ["LGPL-2.0-or-later", "GNU Library General Public License v2 or later", true, true, "weak copyleft"],
+  ["LGPL-2.1-only", "GNU Lesser General Public License v2.1 only", true, true, "weak copyleft"],
+  ["LGPL-2.1-or-later", "GNU Lesser General Public License v2.1 or later", true, true, "weak copyleft"],
+  ["LGPL-3.0-only", "GNU Lesser General Public License v3.0 only", true, true, "weak copyleft"],
+  ["LGPL-3.0-or-later", "GNU Lesser General Public License v3.0 or later", true, true, "weak copyleft"],
+  ["AGPL-3.0-only", "GNU Affero General Public License v3.0 only", true, true, "network copyleft"],
+  ["AGPL-3.0-or-later", "GNU Affero General Public License v3.0 or later", true, true, "network copyleft"],
+  ["BSD-1-Clause", "BSD 1-Clause License", true, null, "permissive"],
+  ["BSD-2-Clause", "BSD 2-Clause \"Simplified\" License", true, true, "permissive"],
+  ["BSD-2-Clause-Patent", "BSD-2-Clause Plus Patent License", true, null, "permissive"],
+  ["BSD-3-Clause", "BSD 3-Clause \"New\" or \"Revised\" License", true, true, "permissive"],
+  ["BSD-3-Clause-Clear", "BSD 3-Clause Clear License", false, null, "permissive"],
+  ["BSD-3-Clause-Attribution", "BSD with attribution", false, null, "permissive"],
+  ["0BSD", "BSD Zero Clause License", true, null, "permissive"],
+  ["ISC", "ISC License", true, true, "permissive"],
+  ["MPL-1.1", "Mozilla Public License 1.1", true, true, "weak copyleft"],
+  ["MPL-2.0", "Mozilla Public License 2.0", true, true, "weak copyleft"],
+  ["MPL-2.0-no-copyleft-exception", "Mozilla Public License 2.0 (no copyleft exception)", true, null, "weak copyleft"],
+  ["EPL-1.0", "Eclipse Public License 1.0", true, true, "weak copyleft"],
+  ["EPL-2.0", "Eclipse Public License 2.0", true, true, "weak copyleft"],
+  ["EUPL-1.1", "European Union Public License 1.1", true, null, "copyleft"],
+  ["EUPL-1.2", "European Union Public License 1.2", true, null, "copyleft"],
+  ["Unlicense", "The Unlicense", true, true, "public-domain-like"],
+  ["CC0-1.0", "Creative Commons Zero v1.0 Universal", false, true, "public-domain dedication"],
+  ["CC-BY-4.0", "Creative Commons Attribution 4.0 International", false, true, "permissive (attribution)"],
+  ["CC-BY-SA-4.0", "Creative Commons Attribution Share Alike 4.0 International", false, true, "copyleft"],
+  ["BSL-1.0", "Boost Software License 1.0", true, true, "permissive"],
+  ["Zlib", "zlib License", true, true, "permissive"],
+  ["Artistic-1.0", "Artistic License 1.0", true, false, "permissive"],
+  ["Artistic-2.0", "Artistic License 2.0", true, true, "weak copyleft"],
+  ["OFL-1.1", "SIL Open Font License 1.1", true, true, "weak copyleft (fonts)"],
+  ["PostgreSQL", "PostgreSQL License", true, true, "permissive"],
+  ["Python-2.0", "Python License 2.0", true, true, "permissive"],
+  ["PSF-2.0", "Python Software Foundation License 2.0", null, null, "permissive"],
+  ["Ruby", "Ruby License", true, true, "permissive"],
+  ["MS-PL", "Microsoft Public License", true, true, "permissive"],
+  ["MS-RL", "Microsoft Reciprocal License", true, true, "weak copyleft"],
+  ["WTFPL", "Do What The F*ck You Want To Public License", false, true, "permissive"],
+  ["BlueOak-1.0.0", "Blue Oak Model License 1.0.0", true, null, "permissive"],
+  ["AFL-3.0", "Academic Free License v3.0", true, true, "permissive"],
+  ["APSL-2.0", "Apple Public Source License 2.0", true, true, "weak copyleft"],
+  ["CDDL-1.0", "Common Development and Distribution License 1.0", true, true, "weak copyleft"],
+  ["CPL-1.0", "Common Public License 1.0", true, true, "weak copyleft"],
+  ["GFDL-1.3-only", "GNU Free Documentation License v1.3 only", false, true, "copyleft"],
+  ["GFDL-1.3-or-later", "GNU Free Documentation License v1.3 or later", false, true, "copyleft"],
+  ["Unicode-DFS-2016", "Unicode License Agreement - Data Files and Software (2016)", false, null, "permissive"],
+  ["Unicode-3.0", "Unicode License v3", true, null, "permissive"],
+  ["X11", "X11 License", true, true, "permissive"],
+  ["NCSA", "University of Illinois/NCSA Open Source License", true, true, "permissive"],
+  ["Sleepycat", "Sleepycat License", true, true, "copyleft"],
+  ["UPL-1.0", "Universal Permissive License v1.0", true, true, "permissive"],
+  ["Vim", "Vim License", false, true, "weak copyleft"],
+  ["curl", "curl License", false, null, "permissive"],
+  ["OpenSSL", "OpenSSL License", false, true, "permissive"],
+  ["LGPLLR", "Lesser General Public License For Linguistic Resources", false, null, "weak copyleft"],
+  ["Elastic-2.0", "Elastic License 2.0", false, false, "source-available (not open source)"],
+  ["BUSL-1.1", "Business Source License 1.1", false, false, "source-available (not open source)"],
+  ["SSPL-1.0", "Server Side Public License v1", false, false, "source-available (not open source)"],
+];
+const SPDX_EXCEPTIONS = {
+  "Classpath-exception-2.0": "Classpath exception 2.0",
+  "OpenJDK-assembly-exception-1.0": "OpenJDK Assembly exception 1.0",
+  "LLVM-exception": "LLVM Exception",
+  "Bootloader-exception": "Bootloader Distribution exception",
+  "GPL-CC-1.0": "GPL Cooperation Commitment 1.0",
+  "OCaml-LGPL-linking-exception": "OCaml LGPL Linking Exception",
+  "Swift-exception": "Swift Exception",
+  "Universal-FOSS-exception-1.0": "Universal FOSS Exception, Version 1.0",
+  "Bison-exception-2.2": "Bison exception 2.2",
+  "Font-exception-2.0": "Font exception 2.0",
+  "GCC-exception-3.1": "GCC Runtime Library exception 3.1",
+  "Autoconf-exception-3.0": "Autoconf exception 3.0",
+  "GPL-3.0-linking-exception": "GPL-3.0 Linking Exception",
+  "LGPL-3.0-linking-exception": "LGPL-3.0 Linking Exception",
+  "KiCad-libraries-exception": "KiCad Libraries Exception",
+  "Libtool-exception": "Libtool Exception",
+  "Linux-syscall-note": "Linux Syscall Note",
+  "CLISP-exception-2.0": "CLISP exception 2.0",
+  "eCos-exception-2.0": "eCos exception 2.0",
+  "FLTK-exception": "FLTK exception",
+  "freertos-exception-2.0": "FreeRTOS Exception 2.0",
+  "gnu-javamail-exception": "GNU JavaMail exception",
+  "GStreamer-exception-2005": "GStreamer Exception (2005)",
+  "i2p-gpl-java-exception": "i2p GPL+Java Exception",
+  "LZMA-exception": "LZMA exception",
+  "Nokia-Qt-exception-1.1": "Nokia Qt LGPL exception 1.1",
+  "OCCT-exception-1.0": "Open CASCADE Exception 1.0",
+  "QPL-GPL-INRIA-exception": "INRIA QPL/GPL exception",
+  "SANE-exception": "SANE Exception",
+  "SHL-2.0": "Solderpad Hardware License v2.0",
+  "SHL-2.1": "Solderpad Hardware License v2.1",
+  "stunnel-exception": "stunnel Exception",
+  "SWI-exception": "SWI exception",
+  "u-boot-exception-2.0": "U-Boot exception 2.0",
+  "vsftpd-openssl-exception": "vsftpd OpenSSL exception",
+  "WxWindows-exception-3.1": "WxWindows Library Exception 3.1",
+  "389-exception": "389 Directory Server Exception",
+  "Asterisk-exception": "Asterisk exception",
+  "cryptsetup-OpenSSL-exception": "cryptsetup OpenSSL exception",
+  "GCC-exception-2.0": "GCC Library exception 2.0",
+  "GPL-3.0-autoconf-exception": "GPL-3.0 Autoconf Exception",
+  "GPL-3.0-font-exception": "GPL-3.0 Font Exception",
+  "GPL-3.0-gcc-exception": "GPL-3.0 GCC Exception",
+  "GPL-3.0-interface-exception": "GPL-3.0 Interface Exception",
+  "GPL-3.0-linking-source-exception": "GPL-3.0 Linking Source Exception",
+  "Libpri-OpenH323-exception": "Libpri OpenH323 exception",
+  "mif-exception": "Macros and Inline Functions Exception",
+  "PS-or-PDF-font-exception-20170817": "PS/PDF font exception (2017-08-17)",
+  "x11vnc-openssl-exception": "x11vnc OpenSSL exception",
+};
+function spdxEntry(row) {
+  return { id: row[0], name: row[1], osiApproved: row[2], fsfLibre: row[3], type: row[4],
+    url: "https://spdx.org/licenses/" + row[0] + ".html" };
+}
+function spdxLicenseLookupProduct(p = {}) {
+  const note = "Embedded partial table of " + SPDX_LICENSES.length + " common SPDX license ids plus " +
+    Object.keys(SPDX_EXCEPTIONS).length + " WITH exceptions - NOT the full SPDX License List (600+ entries). " +
+    "found:false means not in this embedded table, not that the id is invalid; the official reference is " +
+    "https://spdx.org/licenses/ (per-id page in url). osiApproved/fsfLibre are null where not confidently known. " +
+    "Expression mode checks syntax (AND/OR/WITH/parentheses, + or-later suffix) and whether each id is in the embedded table; it is not legal advice.";
+  const base = { product: "SPDX License Lookup - embedded table + expression check", fetchedAt: nowIso(),
+    source: "Embedded SPDX table in-Worker (official reference: spdx.org/licenses)", tableSize: SPDX_LICENSES.length, note };
+  const byId = new Map(SPDX_LICENSES.map((r) => [r[0].toLowerCase(), r]));
+  const exprRaw = p.expression !== undefined ? p.expression : p.expr;
+  if (exprRaw !== undefined) {
+    if (typeof exprRaw !== "string" || exprRaw.trim() === "")
+      throw badRequest("missing expression (expected {expression: \"MIT OR Apache-2.0\"} or {id: \"MIT\"})");
+    if (exprRaw.length > 1000) throw badRequest("invalid expression (at most 1000 characters)");
+    const tokens = exprRaw.match(/\(|\)|[A-Za-z0-9][A-Za-z0-9.:-]*\+?/g) || [];
+    const leftover = exprRaw.replace(/\(|\)|[A-Za-z0-9][A-Za-z0-9.:-]*\+?|\s+/g, "");
+    const errors = [];
+    if (leftover) errors.push("unexpected characters: " + leftover.slice(0, 40));
+    if (!tokens.length) errors.push("empty expression");
+    const licenses = [], exceptions = [];
+    let pos = 0;
+    const peek = () => tokens[pos];
+    function parsePrimary() {
+      const t = peek();
+      if (t === undefined) { errors.push("unexpected end of expression"); return; }
+      if (t === "(") {
+        pos++;
+        parseOr();
+        if (peek() === ")") pos++; else errors.push("missing closing parenthesis");
+        return;
+      }
+      if (t === ")" || /^(AND|OR|WITH)$/i.test(t)) { errors.push("unexpected token: " + t); pos++; return; }
+      pos++;
+      const orLater = t.endsWith("+");
+      const id = orLater ? t.slice(0, -1) : t;
+      const row = byId.get(id.toLowerCase());
+      licenses.push(row ? { ...spdxEntry(row), found: true, orLaterSuffix: orLater }
+        : { id, found: false, orLaterSuffix: orLater, url: "https://spdx.org/licenses/" + id + ".html" });
+      if (peek() !== undefined && /^WITH$/i.test(peek())) {
+        pos++;
+        const ex = peek();
+        if (ex === undefined || ex === "(" || ex === ")" || /^(AND|OR|WITH)$/i.test(ex)) {
+          errors.push("WITH must be followed by an exception id");
+        } else {
+          pos++;
+          const known = Object.keys(SPDX_EXCEPTIONS).find((k) => k.toLowerCase() === ex.toLowerCase());
+          exceptions.push(known
+            ? { id: known, name: SPDX_EXCEPTIONS[known], found: true, url: "https://spdx.org/licenses/" + known + ".html" }
+            : { id: ex, found: false, url: "https://spdx.org/licenses/" + ex + ".html" });
+        }
+      }
+    }
+    function parseAnd() {
+      parsePrimary();
+      while (peek() !== undefined && /^AND$/i.test(peek())) { pos++; parsePrimary(); }
+    }
+    function parseOr() {
+      parseAnd();
+      while (peek() !== undefined && /^OR$/i.test(peek())) { pos++; parseAnd(); }
+    }
+    if (tokens.length) parseOr();
+    if (pos < tokens.length) errors.push("unexpected trailing token: " + tokens[pos]);
+    const allKnown = licenses.length > 0 && licenses.every((l) => l.found) && exceptions.every((e) => e.found);
+    return { ...base, mode: "expression", expression: exprRaw.trim(), valid: errors.length === 0,
+      allIdsInEmbeddedTable: allKnown, licenses, exceptions, errors };
+  }
+  const idRaw = p.id !== undefined ? p.id : p.license;
+  const nameRaw = p.name !== undefined ? p.name : (p.query !== undefined ? p.query : p.q);
+  if (idRaw === undefined && nameRaw === undefined)
+    throw badRequest("missing id (expected {id: \"MIT\"}, or {name: \"apache\"} to search, or {expression: \"MIT OR Apache-2.0\"})");
+  if (idRaw !== undefined) {
+    if (typeof idRaw !== "string" || idRaw.trim() === "")
+      throw badRequest("invalid id (expected a non-empty SPDX license id string like \"MIT\" or \"Apache-2.0\")");
+    const id = idRaw.trim();
+    if (id.length > 200) throw badRequest("invalid id (at most 200 characters)");
+    const row = byId.get(id.toLowerCase());
+    if (row) return { ...base, mode: "id", found: true, license: spdxEntry(row) };
+    const exKey = Object.keys(SPDX_EXCEPTIONS).find((k) => k.toLowerCase() === id.toLowerCase());
+    if (exKey) return { ...base, mode: "id", found: true, isException: true,
+      license: { id: exKey, name: SPDX_EXCEPTIONS[exKey], url: "https://spdx.org/licenses/" + exKey + ".html" } };
+    return { ...base, mode: "id", found: false, id,
+      url: "https://spdx.org/licenses/" + id + ".html",
+      hint: "Not in the embedded table of " + SPDX_LICENSES.length + " common ids - check the official page or search by name." };
+  }
+  if (typeof nameRaw !== "string" || nameRaw.trim() === "")
+    throw badRequest("invalid name (expected a non-empty search string like \"apache\" or \"gnu general\")");
+  const q = nameRaw.trim().toLowerCase();
+  if (q.length > 200) throw badRequest("invalid name (at most 200 characters)");
+  const matches = SPDX_LICENSES
+    .filter((r) => r[0].toLowerCase().includes(q) || r[1].toLowerCase().includes(q))
+    .slice(0, 20).map(spdxEntry);
+  return { ...base, mode: "search", query: nameRaw.trim(), found: matches.length > 0, matchCount: matches.length, matches };
+}
+
+// --- INI <-> JSON (added 2026-12-25) ---
+function iniToJsonProduct(p = {}) {
+  const note = "INI parsing: [section] headers (dotted [a.b] nests as {a:{b:{}}}), key=value or key: value, " +
+    "full-line and trailing (whitespace-preceded) ; and # comments, single/double-quoted values preserved " +
+    "(double quotes process \\n \\t \\r \\\\ \\\"), keys before any section land at the root, dotted keys stay literal, " +
+    "duplicate keys become an array in order, duplicate sections merge. Values are strings unless coerce:true " +
+    "(numbers, true/false/yes/no/on/off, null/~). Malformed lines are reported in issues with line numbers, never silently dropped. " +
+    "Reverse: POST {json: {...}} to serialize an object back to INI (root scalars first, nested objects as dotted sections, arrays as repeated keys, null as empty value).";
+  const base = { product: "INI to JSON Converter (and JSON to INI)", fetchedAt: nowIso(),
+    source: "Computed in-Worker (deterministic INI parser/serializer)", note };
+  const coerceRaw = p.coerce;
+  const coerce = coerceRaw === true || coerceRaw === "true" || coerceRaw === 1 || coerceRaw === "1";
+  if (coerceRaw !== undefined && !(coerce || coerceRaw === false || coerceRaw === "false" || coerceRaw === 0 || coerceRaw === "0"))
+    throw badRequest("invalid coerce (expected true or false)");
+  const iniRaw = p.ini !== undefined ? p.ini : (p.text !== undefined ? p.text : p.value);
+  if (iniRaw === undefined && p.json !== undefined) {
+    let obj = p.json;
+    if (typeof obj === "string") {
+      if (obj.length > 50000) throw badRequest("invalid json (at most 50000 characters)");
+      try { obj = JSON.parse(obj); } catch { throw badRequest("invalid json (not parseable JSON; expected an object like {\"server\":{\"port\":8080}})"); }
+    }
+    if (!obj || typeof obj !== "object" || Array.isArray(obj))
+      throw badRequest("invalid json (expected a JSON object like {\"server\":{\"port\":8080}} to serialize as INI)");
+    if (JSON.stringify(obj).length > 50000) throw badRequest("invalid json (serialized form at most 50000 characters)");
+    const lines = [];
+    let keyCount = 0, sectionCount = 0;
+    const fmtVal = (v) => {
+      if (v === null || v === undefined) return "";
+      if (typeof v === "boolean" || typeof v === "number") return String(v);
+      const s = String(v);
+      return /^\s|\s$|[;#]/.test(s) || s === "" ? JSON.stringify(s) : s;
+    };
+    const emit = (o, prefix) => {
+      for (const [k, v] of Object.entries(o)) {
+        if (v && typeof v === "object" && !Array.isArray(v)) continue;
+        if (Array.isArray(v)) for (const item of v) {
+          if (item && typeof item === "object") throw badRequest("invalid json (arrays of objects cannot be represented in INI; key \"" + k + "\")");
+          lines.push(k + " = " + fmtVal(item)); keyCount++;
+        } else { lines.push(k + " = " + fmtVal(v)); keyCount++; }
+      }
+      for (const [k, v] of Object.entries(o)) {
+        if (v && typeof v === "object" && !Array.isArray(v)) {
+          const name = prefix ? prefix + "." + k : k;
+          if (lines.length && lines[lines.length - 1] !== "") lines.push("");
+          lines.push("[" + name + "]"); sectionCount++;
+          emit(v, name);
+        }
+      }
+    };
+    emit(obj, "");
+    return { ...base, mode: "json-to-ini", ini: lines.join("\n") + (lines.length ? "\n" : ""),
+      counts: { sections: sectionCount, keys: keyCount } };
+  }
+  if (typeof iniRaw !== "string" || iniRaw.trim() === "")
+    throw badRequest("missing ini (expected {ini: \"[server]\\nport = 8080\"} or {json: {...}} for the reverse direction)");
+  if (iniRaw.length > 50000) throw badRequest("invalid ini (at most 50000 characters)");
+  const coerceVal = (v) => {
+    if (!coerce || typeof v !== "string") return v;
+    const t = v.trim();
+    if (/^(true|yes|on)$/i.test(t)) return true;
+    if (/^(false|no|off)$/i.test(t)) return false;
+    if (/^(null|~)$/i.test(t)) return null;
+    if (/^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(t)) return Number(t);
+    return v;
+  };
+  const data = {};
+  const issues = [], sectionNames = [];
+  let comments = 0, keys = 0, duplicateKeys = 0, duplicateSections = 0;
+  let current = data, currentName = null;
+  const seenSections = new Set();
+  const lines = iniRaw.replace(/^\uFEFF/, "").split(/\r\n|\r|\n/);
+  if (lines.length > 5000) throw badRequest("invalid ini (at most 5000 lines)");
+  for (let i = 0; i < lines.length; i++) {
+    const lineNo = i + 1;
+    const rawLine = lines[i];
+    const line = rawLine.trim();
+    if (line === "") continue;
+    if (line.startsWith(";") || line.startsWith("#")) { comments++; continue; }
+    if (line.startsWith("[")) {
+      const m = line.match(/^\[\s*([^\]]+?)\s*\]\s*([;#].*)?$/);
+      if (!m) { issues.push({ line: lineNo, text: rawLine.slice(0, 120), problem: "malformed section header (expected [name])" }); continue; }
+      const name = m[1].trim();
+      if (seenSections.has(name)) duplicateSections++; else { seenSections.add(name); sectionNames.push(name); }
+      let node = data, conflict = false;
+      for (const part of name.split(".").map((s) => s.trim())) {
+        if (part === "") { conflict = true; break; }
+        if (node[part] === undefined) node[part] = {};
+        if (!node[part] || typeof node[part] !== "object" || Array.isArray(node[part])) { conflict = true; break; }
+        node = node[part];
+      }
+      if (conflict) {
+        issues.push({ line: lineNo, text: rawLine.slice(0, 120), problem: "section path conflicts with an existing scalar value; keys stored under the literal name" });
+        const litKey = (data[name] && typeof data[name] === "object" && !Array.isArray(data[name])) ? name : name + " (section)";
+        if (!data[litKey]) data[litKey] = {};
+        current = data[litKey];
+      } else current = node;
+      currentName = name;
+      continue;
+    }
+    const eq = line.indexOf("="), colon = line.indexOf(":");
+    let sep = -1;
+    if (eq >= 0 && colon >= 0) sep = Math.min(eq, colon);
+    else sep = Math.max(eq, colon);
+    if (sep < 0) {
+      const key = line.replace(/\s+[;#].*$/, "").trim();
+      if (!key) { issues.push({ line: lineNo, text: rawLine.slice(0, 120), problem: "unparseable line" }); continue; }
+      issues.push({ line: lineNo, text: rawLine.slice(0, 120), problem: "bare key without = or : separator (value set to null)" });
+      if (current[key] !== undefined) { duplicateKeys++; current[key] = Array.isArray(current[key]) ? [...current[key], null] : [current[key], null]; }
+      else current[key] = null;
+      keys++;
+      continue;
+    }
+    const key = line.slice(0, sep).trim();
+    let val = line.slice(sep + 1).trim();
+    if (!key) { issues.push({ line: lineNo, text: rawLine.slice(0, 120), problem: "missing key before separator" }); continue; }
+    let value;
+    if ((val.startsWith('"') && val.endsWith('"') && val.length >= 2) ||
+        (val.startsWith("'") && val.endsWith("'") && val.length >= 2)) {
+      const inner = val.slice(1, -1);
+      value = val[0] === '"'
+        ? inner.replace(/\\(n|t|r|\\|")/g, (m, c) => ({ n: "\n", t: "\t", r: "\r", "\\": "\\", '"': '"' }[c]))
+        : inner;
+    } else {
+      if (val.startsWith('"') || val.startsWith("'"))
+        issues.push({ line: lineNo, text: rawLine.slice(0, 120), problem: "unterminated quoted value (taken literally)" });
+      const commentAt = val.search(/\s[;#]/);
+      if (commentAt >= 0) { val = val.slice(0, commentAt).trim(); comments++; }
+      value = val;
+    }
+    value = coerceVal(value);
+    if (current[key] !== undefined) {
+      duplicateKeys++;
+      current[key] = Array.isArray(current[key]) ? [...current[key], value] : [current[key], value];
+    } else current[key] = value;
+    keys++;
+  }
+  return { ...base, mode: "ini-to-json", data, sections: sectionNames, coerce, issues,
+    counts: { lines: lines.length, sections: sectionNames.length, keys, comments, duplicateKeys, duplicateSections, issues: issues.length } };
+}
+
+// --- Base64 encode/decode (added 2026-12-25) ---
+function base64Product(p = {}) {
+  const note = "mode encode: UTF-8 text to base64 (standard alphabet in result unless urlSafe:true; both variants always returned). " +
+    "mode decode: strict alphabet/padding validation (whitespace ignored, missing padding auto-added and flagged, mixed standard/url-safe alphabets rejected, " +
+    "non-canonical trailing bits flagged in canonical:false); returns UTF-8 text when the bytes are valid UTF-8, otherwise text:null with hex. " +
+    "mode auto (default): decodes when the trimmed input is strictly base64-shaped (length % 4 != 1, valid alphabet/padding) and re-encodes canonically, otherwise encodes - " +
+    "ambiguous short strings can be misread, so pass mode explicitly when it matters.";
+  const base = { product: "Base64 Encode/Decode", fetchedAt: nowIso(),
+    source: "Computed in-Worker (UTF-8 aware, strict decode validation)", note };
+  const raw = p.text !== undefined ? p.text : (p.value !== undefined ? p.value : (p.input !== undefined ? p.input : p.data));
+  if (typeof raw !== "string")
+    throw badRequest("missing text (expected {text: \"hello\", mode: \"encode\"} or {text: \"aGVsbG8=\", mode: \"decode\"})");
+  if (raw.length > 50000) throw badRequest("invalid text (at most 50000 characters)");
+  let mode = p.mode === undefined ? "auto" : p.mode;
+  if (typeof mode !== "string" || !["encode", "decode", "auto"].includes(mode.toLowerCase()))
+    throw badRequest("invalid mode (expected \"encode\", \"decode\" or \"auto\")");
+  mode = mode.toLowerCase();
+  const urlSafeRaw = p.urlSafe !== undefined ? p.urlSafe : p.urlsafe;
+  const urlSafe = urlSafeRaw === true || urlSafeRaw === "true" || urlSafeRaw === 1 || urlSafeRaw === "1";
+  if (urlSafeRaw !== undefined && !(urlSafe || urlSafeRaw === false || urlSafeRaw === "false" || urlSafeRaw === 0 || urlSafeRaw === "0"))
+    throw badRequest("invalid urlSafe (expected true or false)");
+  const bytesToB64 = (bytes) => {
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000)
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  };
+  const toUrlSafe = (s) => s.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const analyze = (s) => {
+    const compact = s.replace(/\s+/g, "");
+    if (compact === "") return { ok: true, compact, empty: true };
+    const hasStd = /[+/]/.test(compact), hasUrl = /[-_]/.test(compact);
+    if (hasStd && hasUrl) return { ok: false, problem: "mixed standard (+/) and url-safe (-_) alphabets" };
+    if (!/^[A-Za-z0-9+/=_-]+$/.test(compact)) return { ok: false, problem: "characters outside the base64 alphabet" };
+    const padAt = compact.indexOf("=");
+    if (padAt >= 0 && !/^={1,2}$/.test(compact.slice(padAt)))
+      return { ok: false, problem: "padding = is only allowed as the last 1-2 characters" };
+    if (compact.length % 4 === 1) return { ok: false, problem: "length % 4 == 1 can never be valid base64" };
+    if (padAt >= 0 && compact.length % 4 !== 0)
+      return { ok: false, problem: "padded base64 length must be a multiple of 4" };
+    return { ok: true, compact, urlSafeAlphabet: hasUrl, paddingAdded: padAt < 0 && compact.length % 4 !== 0 };
+  };
+  const decodeBytes = (compact) => {
+    let s = compact.replace(/-/g, "+").replace(/_/g, "/");
+    while (s.length % 4) s += "=";
+    const bin = atob(s);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  };
+  let detectedMode = null, detectionReason = null;
+  if (mode === "auto") {
+    const a = analyze(raw.trim());
+    let canonical = false;
+    if (a.ok && !a.empty) {
+      try { canonical = toUrlSafe(bytesToB64(decodeBytes(a.compact))) === toUrlSafe(a.compact.replace(/=+$/, "")) ||
+        bytesToB64(decodeBytes(a.compact)) === a.compact; } catch { canonical = false; }
+    }
+    if (a.ok && !a.empty && canonical && /[+/=_-]/.test(a.compact) || (a.ok && !a.empty && canonical && a.compact.length % 4 === 0 && a.compact.length >= 4 && /[0-9]/.test(a.compact))) {
+      mode = "decode"; detectedMode = "decode";
+      detectionReason = "input is strictly base64-shaped and re-encodes canonically";
+    } else {
+      mode = "encode"; detectedMode = "encode";
+      detectionReason = a.ok ? "input is not unambiguously base64-shaped (plain words encode by default; pass mode:\"decode\" to force)"
+        : "input is not valid base64 (" + a.problem + "), so it is treated as plain text to encode";
+    }
+  }
+  if (mode === "encode") {
+    const bytes = new TextEncoder().encode(raw);
+    const encoded = bytesToB64(bytes);
+    const encodedUrlSafe = toUrlSafe(encoded);
+    return { ...base, mode: "encode", ...(detectedMode ? { detectedMode, detectionReason } : {}),
+      result: urlSafe ? encodedUrlSafe : encoded, encoded, encodedUrlSafe, urlSafe,
+      inputCharacters: raw.length, inputBytes: bytes.length, outputLength: (urlSafe ? encodedUrlSafe : encoded).length };
+  }
+  const a = analyze(raw);
+  if (!a.ok) throw badRequest("invalid text (not valid base64: " + a.problem + ")");
+  const bytes = a.empty ? new Uint8Array(0) : decodeBytes(a.compact);
+  const canonicalEncoded = bytesToB64(bytes);
+  const canonical = a.empty || canonicalEncoded === a.compact ||
+    toUrlSafe(canonicalEncoded) === a.compact.replace(/=+$/, "");
+  let text = null, isUtf8 = true;
+  try { text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+  catch { isUtf8 = false; text = null; }
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return { ...base, mode: "decode", ...(detectedMode ? { detectedMode, detectionReason } : {}),
+    result: text, text, isUtf8, hex, byteLength: bytes.length,
+    inputCharacters: raw.length, urlSafeAlphabet: !!a.urlSafeAlphabet,
+    paddingAdded: !!a.paddingAdded, canonical };
+}
+
+// --- HTTP status codes (added 2026-12-25) ---
+const HTTP_STATUS_CODES = [
+  [100, "Continue", "Server received the request headers; client should send the body."],
+  [101, "Switching Protocols", "Server agrees to switch protocols (e.g. to WebSocket) as requested."],
+  [102, "Processing", "WebDAV: server received and is processing the request, no response yet."],
+  [103, "Early Hints", "Preliminary headers (e.g. preload Link) sent before the final response."],
+  [200, "OK", "Request succeeded; response body carries the result.", true],
+  [201, "Created", "Request succeeded and a new resource was created."],
+  [202, "Accepted", "Request accepted for asynchronous processing, not yet completed."],
+  [203, "Non-Authoritative Information", "Response metadata was modified by a transforming proxy.", true],
+  [204, "No Content", "Request succeeded; no response body.", true],
+  [205, "Reset Content", "Request succeeded; client should reset the document view."],
+  [206, "Partial Content", "Range request succeeded; body is the requested part.", true],
+  [207, "Multi-Status", "WebDAV: body carries status for multiple sub-requests."],
+  [208, "Already Reported", "WebDAV: members already enumerated in a previous response part."],
+  [226, "IM Used", "Server applied instance manipulations to the response."],
+  [300, "Multiple Choices", "Multiple representations available; client/agent should choose.", true, true],
+  [301, "Moved Permanently", "Resource permanently moved to the Location URI; update references.", true, true],
+  [302, "Found", "Resource temporarily at another URI; method may change on redirect in practice.", false, true],
+  [303, "See Other", "Redirect to another URI with a GET request.", false, true],
+  [304, "Not Modified", "Cached copy is still valid; no body sent."],
+  [305, "Use Proxy", "Deprecated: resource must be accessed through the named proxy."],
+  [306, "(Unused)", "Reserved in RFC 9110; formerly Switch Proxy, no longer used."],
+  [307, "Temporary Redirect", "Temporary redirect; request method and body must not change.", false, true],
+  [308, "Permanent Redirect", "Permanent redirect; request method and body must not change.", true, true],
+  [400, "Bad Request", "Server cannot process the request due to a client error (syntax etc.)."],
+  [401, "Unauthorized", "Authentication required; response carries WWW-Authenticate."],
+  [402, "Payment Required", "Reserved for payment; used by x402 for pay-per-call APIs."],
+  [403, "Forbidden", "Server understood the request but refuses to authorize it."],
+  [404, "Not Found", "No current representation for the target resource.", true],
+  [405, "Method Not Allowed", "Method not supported for this resource; Allow header lists valid ones.", true],
+  [406, "Not Acceptable", "No representation matches the Accept headers."],
+  [407, "Proxy Authentication Required", "Client must authenticate with the proxy first."],
+  [408, "Request Timeout", "Server timed out waiting for the complete request."],
+  [409, "Conflict", "Request conflicts with the current state of the resource."],
+  [410, "Gone", "Resource permanently removed; no forwarding address.", true],
+  [411, "Length Required", "Server requires a Content-Length header."],
+  [412, "Precondition Failed", "A precondition in the request headers evaluated to false."],
+  [413, "Content Too Large", "Request content larger than the server will process (formerly Payload Too Large)."],
+  [414, "URI Too Long", "Request target URI longer than the server will interpret.", true],
+  [415, "Unsupported Media Type", "Payload format not supported for this method/resource."],
+  [416, "Range Not Satisfiable", "Requested byte range cannot be satisfied."],
+  [417, "Expectation Failed", "Server cannot meet the Expect header expectation."],
+  [418, "I'm a Teapot", "April Fools' joke status (RFC 2324); some servers use it for refused requests."],
+  [421, "Misdirected Request", "Request sent to a server not able to produce a response for it."],
+  [422, "Unprocessable Content", "WebDAV/semantic errors: syntax fine, content not processable (formerly Unprocessable Entity)."],
+  [423, "Locked", "WebDAV: resource is locked."],
+  [424, "Failed Dependency", "WebDAV: request failed because a previous request failed."],
+  [425, "Too Early", "Server unwilling to process a request that might be replayed (early data)."],
+  [426, "Upgrade Required", "Client should switch to a different protocol (Upgrade header)."],
+  [428, "Precondition Required", "Server requires conditional requests to prevent lost updates."],
+  [429, "Too Many Requests", "Rate limit exceeded; Retry-After may say when to retry."],
+  [431, "Request Header Fields Too Large", "Request headers too large for the server to process."],
+  [451, "Unavailable For Legal Reasons", "Resource unavailable due to legal demands."],
+  [500, "Internal Server Error", "Generic server-side error."],
+  [501, "Not Implemented", "Server does not support the functionality required.", true],
+  [502, "Bad Gateway", "Gateway/proxy received an invalid response from upstream."],
+  [503, "Service Unavailable", "Server temporarily unable to handle the request (overload/maintenance)."],
+  [504, "Gateway Timeout", "Gateway/proxy did not get a timely upstream response."],
+  [505, "HTTP Version Not Supported", "Server does not support the HTTP version used."],
+  [506, "Variant Also Negotiates", "Transparent content negotiation circular reference (server misconfiguration)."],
+  [507, "Insufficient Storage", "WebDAV: server cannot store the representation needed."],
+  [508, "Loop Detected", "WebDAV: infinite loop detected while processing."],
+  [510, "Not Extended", "Further extensions to the request are required (RFC 2774, rarely used)."],
+  [511, "Network Authentication Required", "Client must authenticate to gain network access (captive portal)."],
+];
+function httpStatusEntry(row) {
+  const code = row[0];
+  const category = code < 200 ? "1xx Informational" : code < 300 ? "2xx Successful" :
+    code < 400 ? "3xx Redirection" : code < 500 ? "4xx Client Error" : "5xx Server Error";
+  return { code, name: row[1], category, description: row[2],
+    cacheableByDefault: !!row[3], redirect: !!row[4],
+    reference: code === 306 ? "https://www.rfc-editor.org/rfc/rfc9110.html#name-306-unused"
+      : "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/" + code };
+}
+function httpStatusCodesProduct(p = {}) {
+  const note = "Embedded table of " + HTTP_STATUS_CODES.length + " standard IANA/RFC 9110 status codes (plus WebDAV and 418). " +
+    "cacheableByDefault follows RFC 9111 heuristic caching list; redirect marks codes whose Location drives a redirect (304/305/306 excluded). " +
+    "A code in 100-599 that is not in the table returns found:false with the category inferred from its first digit - that category is an inference, " +
+    "and non-standard codes (e.g. 499, 599) are vendor-specific. No code and no query returns the full list.";
+  const base = { product: "HTTP Status Codes Lookup", fetchedAt: nowIso(),
+    source: "Embedded IANA/RFC 9110 table in-Worker (reference links per code)", tableSize: HTTP_STATUS_CODES.length, note };
+  const codeRaw = p.code !== undefined ? p.code : p.status;
+  const queryRaw = p.query !== undefined ? p.query : (p.name !== undefined ? p.name : p.q);
+  if (codeRaw !== undefined && codeRaw !== "") {
+    const code = typeof codeRaw === "number" ? codeRaw :
+      (typeof codeRaw === "string" && /^\d+$/.test(codeRaw.trim()) ? Number(codeRaw.trim()) : NaN);
+    if (!Number.isInteger(code) || code < 100 || code > 599)
+      throw badRequest("invalid code (expected an integer HTTP status code 100-599 like 404, or {query: \"not found\"})");
+    const row = HTTP_STATUS_CODES.find((r) => r[0] === code);
+    if (row) return { ...base, mode: "code", found: true, status: httpStatusEntry(row) };
+    const category = code < 200 ? "1xx Informational" : code < 300 ? "2xx Successful" :
+      code < 400 ? "3xx Redirection" : code < 500 ? "4xx Client Error" : "5xx Server Error";
+    return { ...base, mode: "code", found: false, code, inferredCategory: category,
+      hint: code + " is not a standard IANA-registered status code in the embedded table; the category above is inferred from the first digit only and any meaning is vendor-specific." };
+  }
+  if (queryRaw !== undefined && queryRaw !== "") {
+    if (typeof queryRaw !== "string" || queryRaw.trim() === "")
+      throw badRequest("invalid query (expected a search string like \"not found\" or \"redirect\")");
+    const q = queryRaw.trim().toLowerCase();
+    if (q.length > 100) throw badRequest("invalid query (at most 100 characters)");
+    const matches = HTTP_STATUS_CODES
+      .filter((r) => r[1].toLowerCase().includes(q) || r[2].toLowerCase().includes(q) || String(r[0]).startsWith(q))
+      .slice(0, 30).map(httpStatusEntry);
+    return { ...base, mode: "search", query: queryRaw.trim(), found: matches.length > 0, matchCount: matches.length, matches };
+  }
+  if (codeRaw !== undefined || queryRaw !== undefined)
+    throw badRequest("missing code (expected {code: 404}, or {query: \"not found\"}, or no input for the full list)");
+  return { ...base, mode: "list", count: HTTP_STATUS_CODES.length,
+    codes: HTTP_STATUS_CODES.map(httpStatusEntry) };
+}
+
 // Catalog driving routes + discovery + openapi for the 12 + 13 + 17 new services + 7 bundles.
 // Prices are exact atomic USDC (6 decimals) on Base, fleet payTo.
 const NEW_SERVICE_CATALOG = [
@@ -6303,7 +6872,7 @@ const NEW_SERVICE_CATALOG = [
     summary: "Status API: LensExtract service status and catalog size, or an HTTP status summary (final URL, headers, timing) for any public URL (utility micro-call)",
     description: "Status check API: with no parameters returns this service's status, version and catalog size; with ?url= it follows redirects and returns that URL's HTTP status, final URL, content type/length, server, cache headers and response time. Keywords: status api, http status checker, website status, url status, health status, uptime.",
     params: [{ name: "url", required: false, type: "string", description: "Public http(s) URL to summarize; omit for LensExtract service status" }],
-    outputExample: { ok: true, service: "lens-extract", catalogSize: 98 },
+    outputExample: { ok: true, service: "lens-extract", catalogSize: 102 },
     produce: (p) => statusProduct(p) },
   { path: "/v1/x402-discover", operationId: "x402Discover", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "x402 service discovery API: search the public HIVE402 + 402index catalogs by capability and get ranked paid endpoints with prices, price statistics and a recommendation",
@@ -6557,6 +7126,30 @@ const NEW_SERVICE_CATALOG = [
     params: [{ name: "rows", required: false, type: "string", description: "Array of row arrays, e.g. [[\"Ada\",36]] (POST JSON; one of rows/data/csv is required)" }, { name: "data", required: false, type: "string", description: "Array of objects, e.g. [{\"name\":\"Ada\",\"age\":36}]; columns are the union of keys" }, { name: "csv", required: false, type: "string", description: "CSV text; first row is the header unless csvHasHeader:false" }, { name: "headers", required: false, type: "string", description: "Optional array of column names" }, { name: "alignments", required: false, type: "string", description: "Per-column left/center/right, array or comma-separated text (default left)" }],
     outputExample: { markdown: "| Name  | Age |\\n| ----- | --- |\\n| Ada   | 36  |", rowCount: 1, columnCount: 2 },
     produce: (p) => markdownTableProduct(p) },
+  { path: "/v1/spdx-license-lookup", operationId: "spdxLicenseLookup", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "SPDX license lookup API: license id/name search and expression validation (AND/OR/WITH) with OSI/FSF status and copyleft class",
+    description: "SPDX license lookup API for dependency, compliance and SBOM agents: POST {id: \"Apache-2.0\"} for the full name, OSI-approved and FSF-libre status, copyleft/permissive class and the official spdx.org page; {name: \"apache\"} to search by name; or {expression: \"MIT OR Apache-2.0\"} to validate an SPDX expression (AND/OR/WITH, parentheses, + or-later suffix) and resolve every license and exception id in it. The embedded table covers 66 common license ids plus 49 WITH exceptions - deliberately partial, NOT the full 600+ SPDX License List; found:false means not in this table (official per-id URL still returned), and osiApproved/fsfLibre are null where not confidently known. Missing id/name/expression is HTTP 400 naming the field, never charged. Computed in-Worker, no upstream. Keywords: spdx license lookup, spdx expression validator, license identifier, osi approved, fsf libre, copyleft permissive, sbom license check.",
+    params: [{ name: "id", required: false, type: "string", description: "SPDX license id, e.g. MIT or Apache-2.0 (one of id/name/expression required)" }, { name: "name", required: false, type: "string", description: "Name search text, e.g. apache or gnu general (alias query)" }, { name: "expression", required: false, type: "string", description: "SPDX expression to validate, e.g. MIT OR Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0" }],
+    outputExample: { mode: "id", found: true, license: { id: "Apache-2.0", name: "Apache License 2.0", osiApproved: true, fsfLibre: true, type: "permissive", url: "https://spdx.org/licenses/Apache-2.0.html" } },
+    produce: (p) => spdxLicenseLookupProduct(p) },
+  { path: "/v1/ini-to-json", operationId: "iniToJson", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "INI to JSON converter API: sections, comments, quoted values, duplicate keys, optional type coercion - and JSON back to INI",
+    description: "INI to JSON converter API for config and migration agents: POST {ini: \"[server]\\nport = 8080\"} (aliases text/value) and receive structured JSON - [section] headers with dotted [a.b] nesting, key=value or key: value, ; and # comments (full-line and trailing), quoted values preserved, root keys before any section, duplicate keys as arrays in order, duplicate sections merged. Values stay strings unless coerce:true converts numbers, true/false/yes/no/on/off and null/~. Malformed lines come back in issues with line numbers, never silently dropped. Reverse direction included: POST {json: {...}} serializes an object back to INI (nested objects as dotted sections, arrays as repeated keys). Missing ini/json is HTTP 400 naming the field, never charged. Up to 50000 characters, computed in-Worker. Keywords: ini to json, ini parser, parse ini file, config converter, json to ini, ini config api.",
+    params: [{ name: "ini", required: false, type: "string", description: "INI text to parse, up to 50000 characters (POST JSON body preferred; aliases text/value; one of ini/json required)" }, { name: "json", required: false, type: "string", description: "Object (or JSON text) to serialize back to INI instead" }, { name: "coerce", required: false, type: "boolean", description: "Convert numeric/boolean/null strings to typed values (default false, strings preserved)" }],
+    outputExample: { mode: "ini-to-json", data: { server: { port: "8080" } }, sections: ["server"], issues: [] },
+    produce: (p) => iniToJsonProduct(p) },
+  { path: "/v1/base64", operationId: "base64Codec", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Base64 encode/decode API: UTF-8 safe, standard and URL-safe alphabets, strict decode validation, hex fallback for binary",
+    description: "Base64 encode/decode API for payload, token and webhook agents: POST {text: \"hello\", mode: \"encode\"} for UTF-8-safe base64 in both standard and URL-safe alphabets, or {text: \"aGVsbG8=\", mode: \"decode\"} with strict alphabet and padding validation (whitespace ignored, missing padding auto-added and flagged, mixed alphabets rejected, non-canonical trailing bits flagged). Decoded bytes return as UTF-8 text, or text:null plus hex when they are not valid UTF-8. mode auto (default) decodes only unambiguously base64-shaped input and encodes plain words - pass mode explicitly when it matters. Invalid base64 in decode mode or a bad mode is HTTP 400 naming the field, never charged. Up to 50000 characters, computed in-Worker. Keywords: base64 encode, base64 decode, base64 converter, url safe base64, b64 encode decode api.",
+    params: [{ name: "text", required: true, type: "string", description: "Text to encode or base64 to decode, up to 50000 characters (aliases value/input/data)" }, { name: "mode", required: false, type: "string", description: "encode, decode or auto (default auto: decode only unambiguously base64-shaped input)" }, { name: "urlSafe", required: false, type: "boolean", description: "Encode result in the URL-safe alphabet without padding (default false; both variants always returned)" }],
+    outputExample: { mode: "encode", result: "aGVsbG8=", encoded: "aGVsbG8=", encodedUrlSafe: "aGVsbG8", inputBytes: 5, outputLength: 8 },
+    produce: (p) => base64Product(p) },
+  { path: "/v1/http-status-codes", operationId: "httpStatusCodes", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "HTTP status codes API: lookup by code or name search, category, cacheable/redirect flags, MDN reference - full list with no input",
+    description: "HTTP status codes lookup API for API-client, monitoring and debugging agents: GET ?code=404 (or POST {code: 404}) for the standard name, category (1xx-5xx), a precise one-line description, cacheable-by-default (RFC 9111) and redirect flags and the MDN reference link; {query: \"not found\"} searches names and descriptions; no input returns the full embedded list of 63 standard IANA/RFC 9110 codes (including WebDAV codes and 418). A non-standard code in 100-599 (e.g. 499, 599) returns found:false with the category inferred from its first digit, stated as inference - vendor meanings are not invented. An out-of-range or non-numeric code is HTTP 400 naming code, never charged. Computed in-Worker from an embedded table, no upstream. Keywords: http status codes, status code lookup, http error codes, 404 meaning, http response codes api.",
+    params: [{ name: "code", required: false, type: "number", description: "HTTP status code 100-599, e.g. 404 (omit with no query for the full list)" }, { name: "query", required: false, type: "string", description: "Name/description search text, e.g. not found or redirect (alias name)" }],
+    outputExample: { mode: "code", found: true, status: { code: 404, name: "Not Found", category: "4xx Client Error", cacheableByDefault: true, redirect: false } },
+    produce: (p) => httpStatusCodesProduct(p) },
   { path: "/v1/screenshot", operationId: "screenshotCapture", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "Website screenshot API: capture any public web page as a PNG (base64) with width and crop options (thum.io)",
     description: "Website screenshot / thumbnail API for agents: pass a public URL (if ?url= is omitted, defaults to https://example.com and the payload is marked defaultUsed:true) and receive a real browser screenshot as base64 PNG (1200px viewport, resizable width 100-1200, crop height 100-2400), rendered by thum.io and cached 24h. Use for visual verification, link previews, archiving and QA. Keywords: screenshot api, website thumbnail, capture webpage, page preview image, browser screenshot, url to image.",
@@ -6625,7 +7218,7 @@ async function inputParams(request, url) {
 // --- MCP / A2A / llms.txt discovery (added 2026-12-13) ---
 // Dual-era MCP over Streamable HTTP at POST /mcp: legacy 2025-11-25
 // initialize handshake plus 2026-07-28 server/discover, stateless (no
-// session id). tools/list exposes all 98 paid services/bundles for free.
+// session id). tools/list exposes all 102 paid services/bundles for free.
 // tools/call follows the x402 MCP transport: without payment it returns a
 // tool result with isError:true whose structuredContent (mirrored byte-equal
 // in content[0].text) is the x402 v2 PaymentRequired challenge for the
@@ -6641,7 +7234,7 @@ async function inputParams(request, url) {
 const INDEX402_VERIFY_HASH = "fefecc6b5a5341440f9c5d3f85e2bd23058b71074718ccf8078baa6cd4224e8d";
 const MCP_PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MCP_SERVER_INFO = { name: "lens-extract-x402", title: "LensExtract x402 APIs", version: "1.0.0" };
-const MCP_INSTRUCTIONS = "LensExtract: 98 pay-per-call (91 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
+const MCP_INSTRUCTIONS = "LensExtract: 102 pay-per-call (95 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
 const b64utf8 = (s) => btoa(unescape(encodeURIComponent(s)));
 
 function handServices(env) {
@@ -6756,7 +7349,7 @@ async function processMcpMessage(msg, request, env, url) {
       return { status: 200, body: rpcResult(id, {}) };
     case "tools/call": {
       const svc = allServices(env).find((s) => s.operationId === params.name);
-      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 98 available tools.`) };
+      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 102 available tools.`) };
       const args = params.arguments && typeof params.arguments === "object" ? params.arguments : {};
       const metaPayment = params._meta && typeof params._meta === "object" ? params._meta["x402/payment"] : undefined;
       const headerPayment = request.headers.get("payment-signature") || request.headers.get("x-payment");
@@ -6824,7 +7417,7 @@ function mcpServerCard(origin) {
   return { $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
     name: "io.github.alkeke45-cpu/lens-extract-x402",
     title: "LensExtract x402 APIs",
-    description: "98 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
+    description: "102 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
     version: "1.0.0",
     websiteUrl: origin,
     repository: { url: "https://github.com/alkeke45-cpu/lens-extract-x402", source: "github" },
@@ -6840,7 +7433,7 @@ function agentCard(origin, env) {
   }));
   return {
     name: "LensExtract",
-    description: "98 pay-per-call x402 APIs for AI agents (91 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify, VIN decoding, MIME lookup, barcode validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
+    description: "102 pay-per-call x402 APIs for AI agents (95 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify, VIN decoding, MIME lookup, barcode validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI/JSON conversion, base64 encode/decode, HTTP status code lookup and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
     supportedInterfaces: [{ url: `${origin}/a2a`, protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
     url: `${origin}/a2a`, protocolVersion: "1.0", version: "1.0.0",
     provider: { organization: "LensExtract", url: origin },
@@ -6880,7 +7473,7 @@ async function handleA2a(request, env, url) {
   const catalog = services.map((s) => ({ id: s.operationId, method: s.method, path: s.path, price: s.priceDisplay, currency: "USDC", network: "eip155:8453", paidEndpoint: svcPaidUrl(url.origin, s), summary: s.summary }));
   const reply = svc
     ? `${svc.operationId}: ${svc.summary}. Price ${svc.priceDisplay} USDC on Base (eip155:8453) per call via x402, no API key. Pay ${svc.method} ${svcPaidUrl(url.origin, svc)} (call unpaid first to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header), or use MCP tools/call at ${url.origin}/mcp and retry with params._meta["x402/payment"]. Product data is returned only after payment settles.`
-    : `LensExtract offers 98 pay-per-call x402 APIs (91 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
+    : `LensExtract offers 102 pay-per-call x402 APIs (95 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
   const taskId = crypto.randomUUID();
   const contextId = message.contextId || crypto.randomUUID();
   const agentMessage = v1
@@ -6891,14 +7484,14 @@ async function handleA2a(request, env, url) {
     id: taskId, contextId, kind: "task",
     status: { state: v1 ? "TASK_STATE_COMPLETED" : "completed", message: agentMessage, timestamp: new Date().toISOString() },
     artifacts: [{ artifactId: crypto.randomUUID(), name: "lens-extract-catalog",
-      description: "98 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
+      description: "102 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
       parts: [v1 ? { data: artifactData, mediaType: "application/json" } : { kind: "data", data: artifactData }] }],
     history: [message, agentMessage],
   }));
 }
 function llmsTxt(origin, env) {
   const lines = [
-    "# LensExtract — 98 pay-per-call x402 APIs for AI agents (91 services + 7 bundles)",
+    "# LensExtract — 102 pay-per-call x402 APIs for AI agents (95 services + 7 bundles)",
     "",
     "> Web extraction, crypto/DeFi market data, weather, geo, AI and utility APIs, plus 7 bundle endpoints that combine several services into one paid call below the sum of their standalone prices. Payment is per call in USDC on Base (eip155:8453) via the x402 protocol. No API key, no account, no subscription. Prices $0.001-$0.10 per call.",
     "",
@@ -6926,6 +7519,7 @@ function llmsTxt(origin, env) {
     "- Find a paid API for a job you cannot do: GET /v1/x402-discover?q=... ($0.002) searches the public x402 catalogs and recommends the best-priced endpoint.",
     "- Generate text or an image: GET /v1/llm-chat?prompt=... ($0.002), GET /v1/image-generate?prompt=... ($0.01). Translate text: GET /v1/translate?text=...&target_lang=es ($0.005). Read text from an image: GET /v1/ocr?url=... ($0.01). Transcribe audio: GET /v1/transcribe?url=... ($0.02). Speak text: GET /v1/text-to-speech?text=...&lang=en ($0.01, MP3 base64). Embed text for RAG/semantic search: GET /v1/embeddings?text=... ($0.002, BGE-M3 1024-dim; POST {texts:[...]} batches up to 32). Convert a document to markdown: GET /v1/document-to-markdown?url=... ($0.005, PDF/DOCX/XLSX/HTML/CSV, max 5MB; or POST {base64, filename}). Score text tone: GET /v1/sentiment?text=... ($0.002). Extract named entities: GET /v1/entities?text=... ($0.002). Extract keywords: GET /v1/keywords?text=... ($0.002). Estimate candidate passphrase strength: POST /v1/password-strength ($0.001) scores a made-up test phrase; real account passwords are out of scope, made-up candidate phrases only; the phrase is never echoed, logged or stored. Convert units: GET /v1/unit-convert?value=100&from=km&to=mi ($0.001). Diff two texts: POST /v1/text-diff {before, after} ($0.001). Validate JSON: POST /v1/json-validate {json} ($0.001, error position + optional schema check). Render markdown: POST /v1/markdown-to-html {markdown} ($0.001, sanitized). Parse cron: GET /v1/cron-expression?expression=0%209%20*%20*%201-5 ($0.001, explanation + next runs). Hash text: POST /v1/hash-text {text, algorithms} ($0.001, sha256/sha1/sha512/md5 + optional HMAC). Convert CSV/JSON: POST /v1/csv-json {csv} or {json} ($0.001, both directions). Convert YAML/JSON: POST /v1/yaml-json {yaml} or {json} ($0.001, both directions). Validate an IBAN: GET /v1/iban-validate?iban=DE89... ($0.001, mod-97 + country length/structure). Distance between coordinates: GET /v1/geo-distance?lat1=..&lon1=..&lat2=..&lon2=.. ($0.001, haversine + bearing + midpoint). Parse/compare versions: GET /v1/semver?version=1.2.3&range=^1.0.0 ($0.001). Parse a URL: POST /v1/url-parse {url} ($0.001, password redacted). Slugify a title: POST /v1/slugify {text} ($0.001). Decode a VIN: GET /v1/vin-decode?vin=1HGCM82633A004352 ($0.001, check digit + WMI + model year). Look up a MIME type: GET /v1/mime-lookup?extension=png or ?mime=image/png ($0.001). Validate a barcode: GET /v1/barcode-validate?code=4006381333931 ($0.001, EAN/UPC/GTIN/ISBN check digit). Diff two JSON values: POST /v1/json-diff {before, after} ($0.001). Parse HTTP headers: POST /v1/http-headers-parse {headers} ($0.001, raw block or curl -i output, authorization redacted). Convert roman numerals: GET /v1/roman-numerals?number=2026 or ?roman=MMXXVI ($0.001). Convert text case: POST /v1/case-converter {text} ($0.001, camel/snake/kebab/Pascal/CONSTANT/Title and more). Convert a color: GET /v1/color-convert?color=%233b82f6 ($0.001, hex/rgb/hsl/hsv/cmyk + WCAG contrast). Validate a SWIFT/BIC: GET /v1/swift-bic-validate?bic=DEUTDEFF ($0.001, ISO 9362 structure + country/branch parse). Decode a JWT: POST /v1/jwt-decode {token} ($0.001, header/payload + expiry status, signature NOT verified). Format SQL: POST /v1/sql-formatter {sql} ($0.001, clause breaks + subquery indent, literals preserved). URL-encode/decode text: GET /v1/url-encode-decode?text=hello%20world ($0.001, component/URI/form encoding + decode). Screenshot a page: GET /v1/screenshot?url=... ($0.002).",
     "- Score or compare text: POST /v1/readability-score {text} (Flesch/Fog/SMOG), POST /v1/string-similarity {a,b} (Levenshtein/Jaro-Winkler/Dice) ($0.001 each). Format XML: POST /v1/xml-formatter {xml}. Build a markdown table from rows/objects/CSV: POST /v1/markdown-table.",
+    "- Look up a license or check an SPDX expression: POST /v1/spdx-license-lookup {id} or {expression}. Convert config: POST /v1/ini-to-json {ini} (or {json} back to INI). Encode/decode base64: POST /v1/base64 {text, mode}. Explain an HTTP status: GET /v1/http-status-codes?code=404 ($0.001 each).",
     "- Utility micro-calls ($0.001 each): /v1/uuid, /v1/random, /v1/ip, /v1/ping, /v1/status, /v1/sun-times, /v1/public-holidays, /v1/dictionary - or all the core utilities in GET /v1/bundle/utility-pack ($0.004).",
     "",
     "## Errors (you are only charged for delivered data)",
@@ -6944,7 +7538,7 @@ function llmsTxt(origin, env) {
     "## MCP (Model Context Protocol)",
     "",
     `- Endpoint: POST ${origin}/mcp (stateless Streamable HTTP; initialize 2025-11-25 and server/discover 2026-07-28 both supported)`,
-    "- `tools/list` is free and lists all 98 tools with input schemas and exact prices.",
+    "- `tools/list` is free and lists all 102 tools with input schemas and exact prices.",
     "- Unpaid `tools/call` returns an isError result whose structuredContent is the x402 PaymentRequired challenge (price + paid endpoint, no product data). Retry with the signed payment at `params._meta[\"x402/payment\"]` to execute; the receipt returns at `result._meta[\"x402/payment-response\"]`.",
     "",
     "## A2A (Agent2Agent)",
@@ -6958,7 +7552,7 @@ function llmsTxt(origin, env) {
     `- x402 discovery: ${origin}/.well-known/x402`,
     `- Health: ${origin}/health`,
     "",
-    "## Services and bundles (98)",
+    "## Services and bundles (102)",
     "",
   ];
   for (const svc of allServices(env)) {

@@ -70,7 +70,7 @@ function bazaarExtension() {
 function openApiDoc(origin) {
   const doc = {
     openapi: "3.1.0",
-    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, text hashing (SHA/MD5/HMAC), CSV/JSON and YAML/JSON conversion, IBAN validation, geo distance/bearing, SemVer parse/compare/range, URL parsing, slugify, VIN decoding, MIME type lookup, barcode/GTIN validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI to JSON conversion, base64 encode/decode, HTTP status code lookup, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
+    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, text hashing (SHA/MD5/HMAC), CSV/JSON and YAML/JSON conversion, IBAN validation, geo distance/bearing, SemVer parse/compare/range, URL parsing, slugify, VIN decoding, MIME type lookup, barcode/GTIN validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI to JSON conversion, base64 encode/decode, HTTP status code lookup, DNS lookup, sitemap parsing, TOML to JSON conversion, ULID generation/validation, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
     servers: [{ url: origin }],
     paths: { "/v1/extract": { post: {
       operationId: "extract", summary: "Extract - Clean markdown/text extraction from a web page URL", tags: ["Data"],
@@ -556,6 +556,10 @@ const AGRENTING_DATA_SERVICES = {
   "ini-to-json": { label: "INI to JSON Converter", needs: "ini", produce: (p) => iniToJsonProduct(p) },
   "base64": { label: "Base64 Encode/Decode", needs: "text", produce: (p) => base64Product(p) },
   "http-status-codes": { label: "HTTP Status Codes Lookup", needs: null, produce: (p) => httpStatusCodesProduct(p) },
+  "dns-lookup": { label: "DNS Lookup", needs: "domain", produce: (p) => dnsLookupProduct(p) },
+  "sitemap-parser": { label: "Sitemap Parser", needs: "url", produce: (p) => sitemapParserProduct(p) },
+  "toml-to-json": { label: "TOML to JSON Converter", needs: "toml", produce: (p) => tomlToJsonProduct(p) },
+  "ulid": { label: "ULID Generator & Validator", needs: null, produce: (p) => ulidProduct(p) },
   "screenshot": { label: "Website Screenshot", needs: "url", produce: (p) => screenshotProduct(p) },
   "polymarket-odds": { label: "Polymarket Odds", needs: null, produce: (p) => polymarketProduct(p) },
   "phone-validate": { label: "Phone Validation", needs: "phone", produce: (p) => phoneValidateProduct(p) },
@@ -6655,6 +6659,800 @@ function httpStatusCodesProduct(p = {}) {
     codes: HTTP_STATUS_CODES.map(httpStatusEntry) };
 }
 
+
+// --- Demand pack 2026-12-26: dns-lookup, sitemap-parser, toml-to-json, ulid ---
+// Measured demand (market-measure-20261226.md, ex-fleet): dns lookup
+// 104 calls/43 payers/13 hosts, median $0.002; sitemap parser 60/26/17,
+// median $0.003; toml-to-json 79/23/8, median $0.002; ulid 52/25/10,
+// median $0.002. DNS source is Cloudflare DoH only (same upstream as
+// domain-intel; its terms carry no commercial/resale ban - checked
+// 2026-12-26 - with TTL cache + self rate limit per its overburden rule;
+// Google DoH terms bar third-party API wrapping, so it is never used).
+
+// 1) DNS lookup (Cloudflare DoH JSON) - $0.001, TTL-respecting isolate cache.
+const DNS_TYPE_NUMBERS = { A: 1, NS: 2, CNAME: 5, SOA: 6, PTR: 12, MX: 15, TXT: 16, AAAA: 28, SRV: 33, DS: 43, DNSKEY: 48, CAA: 257 };
+const DNS_NUMBER_TYPES = Object.fromEntries(Object.entries(DNS_TYPE_NUMBERS).map(([k, v]) => [v, k]));
+const DNS_RCODE_NAMES = { 0: "NOERROR", 1: "FORMERR", 2: "SERVFAIL", 3: "NXDOMAIN", 4: "NOTIMP", 5: "REFUSED", 6: "YXDOMAIN", 7: "YXRRSET", 8: "NXRRSET", 9: "NOTAUTH", 10: "NOTZONE" };
+const DNS_CACHE = new Map();
+const DNS_UPSTREAM_TIMES = [];
+function dnsSelfRateCheck() {
+  const now = Date.now();
+  while (DNS_UPSTREAM_TIMES.length && DNS_UPSTREAM_TIMES[0] < now - 10000) DNS_UPSTREAM_TIMES.shift();
+  if (DNS_UPSTREAM_TIMES.length >= 60) throw new Error("dns upstream self rate limit reached (60 queries/10s in this isolate); retry shortly");
+  DNS_UPSTREAM_TIMES.push(now);
+}
+function parseDnsName(raw) {
+  if (typeof raw !== "string" || raw.trim() === "")
+    throw badRequest("missing domain (expected {domain: \"example.com\"}, aliases name/host; an IP address queries PTR)");
+  let d = raw.trim().toLowerCase().replace(/^https?:\/\//, "").split(/[/?#]/)[0].replace(/:\d+$/, "").replace(/\.$/, "");
+  if (d.length > 253) throw badRequest("invalid domain (at most 253 characters)");
+  if (d === "localhost" || d.endsWith(".local") || d.endsWith(".internal"))
+    throw badRequest("invalid domain (local/internal names are not queried)");
+  const labels = d.split(".");
+  for (const label of labels) {
+    if (!/^[a-z0-9_-]{1,63}$/.test(label) || label.startsWith("-") || label.endsWith("-"))
+      throw badRequest("invalid domain (expected a DNS name like example.com or _dmarc.example.com; labels are letters/digits/hyphen/underscore, 1-63 chars)");
+  }
+  return d;
+}
+function ipv4ReverseName(ip) {
+  const parts = ip.split(".");
+  if (parts.length !== 4 || !parts.every((o) => /^\d{1,3}$/.test(o) && Number(o) <= 255 && String(Number(o)) === o)) return null;
+  return parts.slice().reverse().join(".") + ".in-addr.arpa";
+}
+function ipv6ReverseName(ip) {
+  let s = ip.toLowerCase();
+  if (s.includes(".")) { // embedded IPv4 tail
+    const idx = s.lastIndexOf(":");
+    if (idx < 0) return null;
+    const v4 = s.slice(idx + 1).split(".");
+    if (v4.length !== 4 || !v4.every((o) => /^\d{1,3}$/.test(o) && Number(o) <= 255)) return null;
+    s = s.slice(0, idx + 1) + ((Number(v4[0]) << 8) | Number(v4[1])).toString(16) + ":" + ((Number(v4[2]) << 8) | Number(v4[3])).toString(16);
+  }
+  const halves = s.split("::");
+  if (halves.length > 2) return null;
+  const head = halves[0] ? halves[0].split(":") : [];
+  const tail = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
+  if (halves.length === 1 && head.length !== 8) return null;
+  if (head.length + tail.length > 8) return null;
+  const groups = [...head, ...Array(8 - head.length - tail.length).fill("0"), ...tail];
+  if (!groups.every((g) => /^[0-9a-f]{1,4}$/.test(g))) return null;
+  const nibbles = groups.map((g) => g.padStart(4, "0")).join("").split("").reverse().join(".");
+  return nibbles + ".ip6.arpa";
+}
+function parseDnsAnswer(a) {
+  const type = DNS_NUMBER_TYPES[a.type] || ("TYPE" + a.type);
+  const data = String(a.data == null ? "" : a.data);
+  const out = { name: String(a.name || "").replace(/\.$/, ""), type, typeNumber: a.type, ttl: a.TTL == null ? null : a.TTL, data };
+  const fields = data.trim().split(/\s+/);
+  if (type === "MX" && fields.length >= 2) { out.priority = Number(fields[0]); out.exchange = fields.slice(1).join(" ").replace(/\.$/, ""); }
+  else if (type === "SRV" && fields.length >= 4) { out.priority = Number(fields[0]); out.weight = Number(fields[1]); out.port = Number(fields[2]); out.target = fields.slice(3).join(" ").replace(/\.$/, ""); }
+  else if (type === "SOA" && fields.length >= 7) { out.mname = fields[0].replace(/\.$/, ""); out.rname = fields[1].replace(/\.$/, ""); out.serial = Number(fields[2]); out.refresh = Number(fields[3]); out.retry = Number(fields[4]); out.expire = Number(fields[5]); out.minimum = Number(fields[6]); }
+  else if (type === "CAA") { const m = data.match(/^(\d+)\s+(\S+)\s+"?([^"]*)"?\s*$/); if (m) { out.flags = Number(m[1]); out.tag = m[2]; out.value = m[3]; } }
+  else if (type === "TXT") { const quoted = [...data.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1].replace(/\\(.)/g, "$1")); out.text = quoted.length ? quoted.join("") : data; }
+  else if (type === "DS" && fields.length >= 4) { out.keyTag = Number(fields[0]); out.algorithm = Number(fields[1]); out.digestType = Number(fields[2]); out.digest = fields.slice(3).join(""); }
+  else if (type === "DNSKEY" && fields.length >= 4) { out.flags = Number(fields[0]); out.protocol = Number(fields[1]); out.algorithm = Number(fields[2]); out.publicKey = fields.slice(3).join(""); }
+  else if (type === "A" || type === "AAAA") out.address = data;
+  else if (type === "NS" || type === "CNAME" || type === "PTR") out.target = data.replace(/\.$/, "");
+  return out;
+}
+async function dnsQueryType(name, type, cd) {
+  const key = name + "|" + type + "|" + (cd ? "cd" : "");
+  const hit = DNS_CACHE.get(key);
+  if (hit && hit.exp > Date.now()) return { ...hit.value, cached: true };
+  dnsSelfRateCheck();
+  const j = await fetchJsonUpstream(
+    `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${type}${cd ? "&cd=1" : ""}`,
+    { timeoutMs: 12000, headers: { accept: "application/dns-json" } });
+  const answers = (j.Answer || []).map(parseDnsAnswer);
+  const authority = (j.Authority || []).map(parseDnsAnswer);
+  const value = { type, status: j.Status, statusName: DNS_RCODE_NAMES[j.Status] || ("RCODE" + j.Status),
+    ad: !!j.AD, cd: !!j.CD, ra: !!j.RA, tc: !!j.TC, answers, authority, cached: false };
+  const ttls = answers.map((a) => a.ttl).filter((t) => typeof t === "number");
+  const ttlSeconds = ttls.length ? Math.min(3600, Math.max(30, Math.min(...ttls))) : 60;
+  if (DNS_CACHE.size >= 500) DNS_CACHE.delete(DNS_CACHE.keys().next().value);
+  DNS_CACHE.set(key, { exp: Date.now() + ttlSeconds * 1000, value });
+  return value;
+}
+async function dnsLookupProduct(p = {}) {
+  const rawDomain = p.domain !== undefined ? p.domain : (p.name !== undefined ? p.name : p.host);
+  if (rawDomain === undefined || rawDomain === null || (typeof rawDomain === "string" && rawDomain.trim() === ""))
+    throw badRequest("missing domain (expected {domain: \"example.com\"}, aliases name/host; an IP address queries PTR)");
+  if (typeof rawDomain !== "string") throw badRequest("invalid domain (expected a string like \"example.com\")");
+  const rawTrimmed = rawDomain.trim();
+  const reverse = ipv4ReverseName(rawTrimmed) || (rawTrimmed.includes(":") ? ipv6ReverseName(rawTrimmed) : null);
+  const isIpLike = reverse !== null;
+  if (!isIpLike && rawTrimmed.includes(":"))
+    throw badRequest("invalid domain (expected a DNS name like example.com, or a valid IPv4/IPv6 address for PTR)");
+  const queryName = isIpLike ? reverse : parseDnsName(rawTrimmed);
+  const typeRaw = p.type !== undefined ? p.type : (p.types !== undefined ? p.types : p.recordType);
+  let types;
+  if (typeRaw === undefined || typeRaw === null || typeRaw === "") types = isIpLike ? ["PTR"] : ["A", "AAAA", "MX", "TXT", "NS"];
+  else {
+    const list = Array.isArray(typeRaw) ? typeRaw : String(typeRaw).split(/[,\s]+/).filter(Boolean);
+    if (!list.length || list.length > 12) throw badRequest("invalid type (expected one or more of A AAAA MX TXT NS CNAME SOA PTR SRV CAA DNSKEY DS)");
+    types = [...new Set(list.map((t) => String(t).trim().toUpperCase()))];
+    for (const t of types) if (!DNS_TYPE_NUMBERS[t])
+      throw badRequest("invalid type \"" + t + "\" (expected one or more of A AAAA MX TXT NS CNAME SOA PTR SRV CAA DNSKEY DS)");
+  }
+  if (isIpLike && types.some((t) => t !== "PTR"))
+    throw badRequest("invalid type for an IP address (an IP input queries PTR; pass a domain for other record types)");
+  let cd = false;
+  if (p.cd !== undefined) {
+    if (p.cd === true || p.cd === "true" || p.cd === 1 || p.cd === "1") cd = true;
+    else if (p.cd === false || p.cd === "false" || p.cd === 0 || p.cd === "0") cd = false;
+    else throw badRequest("invalid cd (expected boolean; cd:true sets the DNSSEC checking-disabled flag)");
+  }
+  const settled = [];
+  for (let i = 0; i < types.length; i += 3)
+    settled.push(...await Promise.allSettled(types.slice(i, i + 3).map((t) => dnsQueryType(queryName, t, cd))));
+  const results = types.map((t, i) => settled[i].status === "fulfilled" ? settled[i].value
+    : { type: t, status: null, statusName: null, ad: null, cd: null, answers: [], authority: [], cached: false, error: settled[i].reason.message });
+  if (results.every((r) => r.error))
+    throw new Error("Cloudflare DoH upstream failed for " + queryName + " (" + results.map((r) => r.type + ": " + r.error).join("; ") + ")");
+  const answers = results.flatMap((r) => r.answers);
+  return { product: "DNS Lookup - Records via Cloudflare DNS-over-HTTPS", fetchedAt: nowIso(),
+    source: "Cloudflare DNS-over-HTTPS JSON API (cloudflare-dns.com/dns-query), fetched live; answers cached in-isolate honoring record TTL (30s floor, 3600s cap)",
+    domain: isIpLike ? rawTrimmed : queryName, queryName, reverseLookup: isIpLike,
+    requestedTypes: types, found: answers.length > 0,
+    nxdomain: results.every((r) => r.status === 3),
+    answerCount: answers.length, answers, results,
+    note: "Default types are A+AAAA+MX+TXT+NS; pass type (one name, comma list, or array) for CNAME/SOA/PTR/SRV/CAA/DNSKEY/DS. An IP input is reversed to in-addr.arpa/ip6.arpa and queried as PTR. ad = DNSSEC authenticated data, cd = checking disabled. NXDOMAIN and empty answers are reported as returned, never invented." };
+}
+
+// 2) Sitemap parser - $0.002, fetched URL (SSRF-guarded) or direct XML text.
+const SITEMAP_MAX_FETCH_BYTES = 2 * 1024 * 1024;
+const SITEMAP_MAX_XML_CHARS = 2 * 1024 * 1024;
+const SITEMAP_MAX_DECOMPRESSED_BYTES = 5 * 1024 * 1024;
+const SITEMAP_MAX_URLS_RETURNED = 5000;
+const SITEMAP_MAX_CHILDREN_FOLLOWED = 5;
+function sitemapXmlText(raw) {
+  if (raw == null) return null;
+  let v = String(raw).trim().replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/, "$1").trim();
+  v = dec(v).replace(/&#(\d+);/g, (_, n) => { try { return String.fromCodePoint(Number(n)); } catch { return ""; } })
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => { try { return String.fromCodePoint(parseInt(h, 16)); } catch { return ""; } });
+  return v || null;
+}
+function parseSitemapXml(xml, fieldName) {
+  if (typeof xml !== "string" || xml.trim() === "")
+    throw badRequest("missing " + fieldName + " (expected sitemap XML text, or {url: \"https://example.com/sitemap.xml\"})");
+  if (xml.length > SITEMAP_MAX_XML_CHARS)
+    throw badRequest("invalid " + fieldName + " (sitemap XML exceeds " + SITEMAP_MAX_XML_CHARS + " characters)");
+  const text = xml.replace(/^\uFEFF/, "");
+  const rootMatch = text.match(/<(?:[A-Za-z0-9_-]+:)?(urlset|sitemapindex)[\s>]/i);
+  if (!rootMatch)
+    throw badRequest("invalid " + fieldName + " (no <urlset> or <sitemapindex> root element found; this does not look like a sitemap)");
+  const documentType = rootMatch[1].toLowerCase();
+  const entryTag = documentType === "urlset" ? "url" : "sitemap";
+  const blocks = [...text.matchAll(new RegExp("<(?:[A-Za-z0-9_-]+:)?" + entryTag + "(?:\\s[^>]*)?>([\\s\\S]*?)</(?:[A-Za-z0-9_-]+:)?" + entryTag + "\\s*>", "gi"))].map((m) => m[1]);
+  const pick = (block, tag) => {
+    const m = block.match(new RegExp("<(?:[A-Za-z0-9_-]+:)?" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)</(?:[A-Za-z0-9_-]+:)?" + tag + "\\s*>", "i"));
+    return m ? sitemapXmlText(m[1]) : null;
+  };
+  const entries = [], issues = [];
+  let withLastmod = 0, withChangefreq = 0, withPriority = 0, withAlternates = 0;
+  const hosts = new Set();
+  blocks.forEach((block, i) => {
+    const loc = pick(block, "loc");
+    if (!loc) { if (issues.length < 20) issues.push("entry " + (i + 1) + " has no <loc> and was skipped"); return; }
+    const lastmod = pick(block, "lastmod");
+    const entry = { loc, lastmod: lastmod || null };
+    if (lastmod) withLastmod++;
+    if (documentType === "urlset") {
+      const changefreq = pick(block, "changefreq");
+      const priorityRaw = pick(block, "priority");
+      entry.changefreq = changefreq ? changefreq.toLowerCase() : null;
+      if (entry.changefreq) withChangefreq++;
+      entry.priority = priorityRaw == null ? null : Number(priorityRaw);
+      if (priorityRaw != null && !isFinite(entry.priority)) { entry.priority = null; if (issues.length < 20) issues.push("entry " + (i + 1) + " has a non-numeric <priority>"); }
+      else if (entry.priority != null) withPriority++;
+      const alternates = [];
+      for (const tag of block.match(/<(?:[A-Za-z0-9_-]+:)?link\b[^>]*>/gi) || []) {
+        const attr = (name) => { const m = tag.match(new RegExp(name + "\\s*=\\s*[\"']([^\"']*)[\"']", "i")); return m ? sitemapXmlText(m[1]) : null; };
+        const hreflang = attr("hreflang"), href = attr("href");
+        if (hreflang && href) alternates.push({ hreflang, href });
+      }
+      if (alternates.length) { entry.alternates = alternates; withAlternates++; }
+    }
+    try { hosts.add(new URL(loc).hostname); } catch { if (issues.length < 20) issues.push("entry " + (i + 1) + " <loc> is not a valid absolute URL"); }
+    entries.push(entry);
+  });
+  const returned = entries.slice(0, SITEMAP_MAX_URLS_RETURNED);
+  return { documentType, totalCount: entries.length, returnedCount: returned.length,
+    truncated: entries.length > returned.length, entries: returned, issues,
+    counts: { entries: entries.length, withLastmod, withChangefreq, withPriority, withAlternates, distinctHosts: hosts.size } };
+}
+async function readBodyCapped(response, capBytes, fieldName) {
+  if (!response.body || !response.body.getReader) {
+    const buf = new Uint8Array(await response.arrayBuffer());
+    if (buf.length > capBytes) throw badRequest("invalid " + fieldName + " (fetched sitemap exceeds " + capBytes + " bytes)");
+    return buf;
+  }
+  const reader = response.body.getReader();
+  const chunks = []; let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > capBytes) { try { await reader.cancel(); } catch {} throw badRequest("invalid " + fieldName + " (fetched sitemap exceeds " + capBytes + " bytes)"); }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) { out.set(c, offset); offset += c.length; }
+  return out;
+}
+async function gunzipCapped(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const reader = stream.getReader();
+  const chunks = []; let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > SITEMAP_MAX_DECOMPRESSED_BYTES) { try { await reader.cancel(); } catch {} throw badRequest("invalid url (decompressed sitemap exceeds " + SITEMAP_MAX_DECOMPRESSED_BYTES + " bytes)"); }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) { out.set(c, offset); offset += c.length; }
+  return out;
+}
+async function fetchSitemapXml(rawUrl) {
+  let current;
+  try { current = new URL(String(rawUrl).trim()); } catch { throw badRequest("invalid url (expected a public http(s) sitemap URL like https://example.com/sitemap.xml)"); }
+  for (let hop = 0; hop <= 5; hop++) {
+    if (!/^https?:$/.test(current.protocol)) throw badRequest("invalid url (only http and https sitemap URLs are fetched)");
+    if (isPrivateHost(current.hostname)) throw badRequest("invalid url (private/local hosts are not fetched)");
+    const r = await fetch(current.href, { redirect: "manual", signal: AbortSignal.timeout(15000),
+      headers: { "user-agent": "LensExtract/1.0 (+x402 sitemap parser)", accept: "application/xml,text/xml,application/gzip,*/*;q=0.1" } });
+    if (r.status >= 300 && r.status < 400) {
+      const location = r.headers.get("location");
+      if (!location) throw new Error("sitemap URL returned HTTP " + r.status + " without a Location header");
+      if (hop === 5) throw new Error("sitemap URL redirected more than 5 times");
+      try { current = new URL(location, current.href); } catch { throw new Error("sitemap URL redirected to an invalid Location"); }
+      continue;
+    }
+    if (!r.ok) throw new Error("sitemap URL returned HTTP " + r.status);
+    const bytes = await readBodyCapped(r, SITEMAP_MAX_FETCH_BYTES, "url");
+    const isGzip = bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
+    const plain = isGzip ? await gunzipCapped(bytes) : bytes;
+    return { xml: new TextDecoder().decode(plain), finalUrl: current.href, status: r.status,
+      contentType: r.headers.get("content-type") || null, fetchedBytes: bytes.length, gzip: isGzip };
+  }
+  throw new Error("sitemap URL redirected more than 5 times");
+}
+async function sitemapParserProduct(p = {}) {
+  const urlRaw = p.url;
+  const xmlRaw = p.xml !== undefined ? p.xml : (p.text !== undefined ? p.text : p.content);
+  const hasUrl = urlRaw !== undefined && urlRaw !== null && urlRaw !== "";
+  const hasXml = xmlRaw !== undefined && xmlRaw !== null && xmlRaw !== "";
+  if (hasUrl && hasXml) throw badRequest("invalid input (pass either url or xml, not both)");
+  if (!hasUrl && !hasXml) throw badRequest("missing url/xml (expected {url: \"https://example.com/sitemap.xml\"} or {xml: \"<urlset>...\"})");
+  let follow = false;
+  if (p.follow !== undefined) {
+    if (p.follow === true || p.follow === "true" || p.follow === 1 || p.follow === "1") follow = true;
+    else if (p.follow === false || p.follow === "false" || p.follow === 0 || p.follow === "0") follow = false;
+    else throw badRequest("invalid follow (expected boolean; follow:true fetches up to " + SITEMAP_MAX_CHILDREN_FOLLOWED + " child sitemaps of an index, depth 1)");
+  }
+  const build = async () => {
+    let parsed, fetched = null;
+    if (hasXml) {
+      if (typeof xmlRaw !== "string") throw badRequest("invalid xml (expected sitemap XML text)");
+      parsed = parseSitemapXml(xmlRaw, "xml");
+    } else {
+      if (typeof urlRaw !== "string") throw badRequest("invalid url (expected a public http(s) sitemap URL)");
+      fetched = await fetchSitemapXml(urlRaw);
+      parsed = parseSitemapXml(fetched.xml, "url");
+    }
+    const out = { product: "Sitemap Parser - URLs, lastmod, changefreq, priority & hreflang alternates", fetchedAt: nowIso(),
+      source: hasXml ? "Sitemap XML supplied in the request, parsed in-Worker" : "Sitemap fetched live from the supplied public URL (SSRF-guarded, gzip supported) and parsed in-Worker",
+      url: hasUrl ? String(urlRaw) : null, finalUrl: fetched ? fetched.finalUrl : null,
+      httpStatus: fetched ? fetched.status : null, contentType: fetched ? fetched.contentType : null,
+      fetchedBytes: fetched ? fetched.fetchedBytes : null, gzip: fetched ? fetched.gzip : false,
+      documentType: parsed.documentType, totalCount: parsed.totalCount, returnedCount: parsed.returnedCount,
+      truncated: parsed.truncated, counts: parsed.counts, issues: parsed.issues,
+      limits: { maxFetchBytes: SITEMAP_MAX_FETCH_BYTES, maxXmlChars: SITEMAP_MAX_XML_CHARS, maxDecompressedBytes: SITEMAP_MAX_DECOMPRESSED_BYTES, maxUrlsReturned: SITEMAP_MAX_URLS_RETURNED, maxChildrenFollowed: SITEMAP_MAX_CHILDREN_FOLLOWED },
+      note: "urlset entries carry loc/lastmod/changefreq/priority and hreflang alternates when present; sitemapindex entries are the child sitemaps. follow:true on an index additionally fetches up to " + SITEMAP_MAX_CHILDREN_FOLLOWED + " children (depth 1 only, same guards and caps) and aggregates their URLs." };
+    if (parsed.documentType === "urlset") out.urls = parsed.entries;
+    else out.sitemaps = parsed.entries;
+    if (follow && parsed.documentType === "sitemapindex") {
+      const children = parsed.entries.slice(0, SITEMAP_MAX_CHILDREN_FOLLOWED);
+      const childResults = [];
+      const aggregated = [];
+      for (const child of children) {
+        try {
+          const f = await fetchSitemapXml(child.loc);
+          const cp = parseSitemapXml(f.xml, "url");
+          childResults.push({ loc: child.loc, ok: true, documentType: cp.documentType, totalCount: cp.totalCount, gzip: f.gzip });
+          if (cp.documentType === "urlset") aggregated.push(...cp.entries);
+        } catch (e) {
+          childResults.push({ loc: child.loc, ok: false, error: e.message });
+        }
+      }
+      out.followed = { depth: 1, childrenRequested: children.length, childrenAvailable: parsed.totalCount, childResults,
+        aggregatedUrlCount: aggregated.length, aggregatedUrls: aggregated.slice(0, SITEMAP_MAX_URLS_RETURNED),
+        aggregatedTruncated: aggregated.length > SITEMAP_MAX_URLS_RETURNED };
+    } else if (follow) {
+      out.followed = { depth: 1, childrenRequested: 0, note: "follow applies to sitemapindex documents; this document is a urlset" };
+    }
+    return out;
+  };
+  if (hasUrl && typeof urlRaw === "string") {
+    let keyUrl;
+    try { keyUrl = new URL(urlRaw.trim()).href; } catch { throw badRequest("invalid url (expected a public http(s) sitemap URL like https://example.com/sitemap.xml)"); }
+    return cachedProduct("sitemap:" + keyUrl + ":" + (follow ? "follow" : "plain"), 900000, build);
+  }
+  return build();
+}
+
+
+// 3) TOML to JSON converter (pure code) - $0.001. TOML 1.0 core; datetimes
+// return as strings (inventoried), non-finite floats as strings, integers
+// beyond the JS safe range as strings. Inline tables may span lines and end
+// with a trailing comma (TOML 1.1 style, lenient).
+function parseTomlDocument(text) {
+  let pos = 0;
+  const src = text.replace(/^\uFEFF/, "");
+  const headerTables = new Set(), dottedTables = new Set(), inlineTables = new Set(), aotArrays = new Set();
+  const datetimes = [], nonFinite = [], bigIntegers = [];
+  const lineAt = (p) => src.slice(0, p).split("\n").length;
+  const err = (msg, at) => { throw badRequest("invalid toml at line " + lineAt(at == null ? pos : at) + ": " + msg); };
+  const peek = () => src[pos] || "";
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const setOwn = (o, k, v) => { if (k === "__proto__") Object.defineProperty(o, k, { value: v, enumerable: true, writable: true, configurable: true }); else o[k] = v; };
+  const pathKey = (path) => JSON.stringify(path);
+  function skipInlineWs() { while (peek() === " " || peek() === "\t") pos++; }
+  function skipWsCommentsNewlines() {
+    for (;;) {
+      const c = peek();
+      if (c === " " || c === "\t" || c === "\n" || c === "\r") pos++;
+      else if (c === "#") { while (peek() && peek() !== "\n") pos++; }
+      else break;
+    }
+  }
+  function expectEndOfLine() {
+    skipInlineWs();
+    if (peek() === "#") { while (peek() && peek() !== "\n") pos++; }
+    if (peek() === "\r") pos++;
+    if (pos < src.length && peek() !== "\n") err("expected end of line, found \"" + peek() + "\"");
+    if (peek() === "\n") pos++;
+  }
+  function parseBasicString() {
+    const start = pos; pos++; let out = "";
+    for (;;) {
+      if (pos >= src.length) err("unterminated string", start);
+      const c = src[pos++];
+      if (c === '"') return out;
+      if (c === "\n" || (c < " " && c !== "\t")) err("control character in string", pos - 1);
+      if (c === "\\") {
+        const e = src[pos++];
+        const map = { b: "\b", t: "\t", n: "\n", f: "\f", r: "\r", '"': '"', "\\": "\\" };
+        if (own(map, e)) out += map[e];
+        else if (e === "u" || e === "U") {
+          const len = e === "u" ? 4 : 8;
+          const hex = src.slice(pos, pos + len);
+          if (!new RegExp("^[0-9a-fA-F]{" + len + "}$").test(hex)) err("invalid unicode escape", pos);
+          const cp = parseInt(hex, 16);
+          if (cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) err("unicode escape out of range", pos);
+          out += String.fromCodePoint(cp); pos += len;
+        } else err("invalid escape sequence \\" + e, pos - 1);
+      } else out += c;
+    }
+  }
+  function parseLiteralString() {
+    const start = pos; pos++; let out = "";
+    for (;;) {
+      if (pos >= src.length) err("unterminated literal string", start);
+      const c = src[pos++];
+      if (c === "'") return out;
+      if (c === "\n" || (c < " " && c !== "\t")) err("control character in literal string", pos - 1);
+      out += c;
+    }
+  }
+  function parseMultilineString(quote) {
+    const start = pos; pos += 3;
+    if (src.startsWith("\r\n", pos)) pos += 2; else if (peek() === "\n") pos++;
+    let out = "";
+    for (;;) {
+      if (pos >= src.length) err("unterminated multiline string", start);
+      if (src.startsWith(quote.repeat(3), pos)) {
+        let q = 0;
+        while (src[pos + q] === quote && q < 5) q++;
+        out += quote.repeat(Math.max(0, q - 3));
+        pos += q;
+        return out;
+      }
+      const c = src[pos++];
+      if (quote === '"' && c === "\\") {
+        // Line-ending backslash: trims following whitespace incl. newlines.
+        let look = pos;
+        while (src[look] === " " || src[look] === "\t") look++;
+        if (src[look] === "\n" || src.startsWith("\r\n", look)) {
+          pos = look;
+          while (peek() === " " || peek() === "\t" || peek() === "\n" || peek() === "\r") pos++;
+          continue;
+        }
+        pos--; // re-read through the single-line escape logic
+        const saved = pos;
+        pos++; const e = src[pos++];
+        const map = { b: "\b", t: "\t", n: "\n", f: "\f", r: "\r", '"': '"', "\\": "\\" };
+        if (own(map, e)) out += map[e];
+        else if (e === "u" || e === "U") {
+          const len = e === "u" ? 4 : 8;
+          const hex = src.slice(pos, pos + len);
+          if (!new RegExp("^[0-9a-fA-F]{" + len + "}$").test(hex)) err("invalid unicode escape", pos);
+          const cp = parseInt(hex, 16);
+          if (cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) err("unicode escape out of range", pos);
+          out += String.fromCodePoint(cp); pos += len;
+        } else err("invalid escape sequence \\" + e, saved);
+        continue;
+      }
+      if (c < " " && c !== "\t" && c !== "\n" && c !== "\r") err("control character in multiline string", pos - 1);
+      out += c;
+    }
+  }
+  function parseKeyPart() {
+    skipInlineWs();
+    const c = peek();
+    if (c === '"') return parseBasicString();
+    if (c === "'") return parseLiteralString();
+    const m = /^[A-Za-z0-9_-]+/.exec(src.slice(pos));
+    if (!m) err("expected a key");
+    pos += m[0].length;
+    return m[0];
+  }
+  function parseKey() {
+    const parts = [parseKeyPart()];
+    for (;;) {
+      skipInlineWs();
+      if (peek() !== ".") return parts;
+      pos++;
+      parts.push(parseKeyPart());
+    }
+  }
+  function validDate(y, mo, d) {
+    if (mo < 1 || mo > 12 || d < 1) return false;
+    const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    return d <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1];
+  }
+  function parseValue() {
+    skipInlineWs();
+    const start = pos;
+    const rest = src.slice(pos);
+    const c = peek();
+    if (c === '"') return { value: rest.startsWith('"""') ? parseMultilineString('"') : parseBasicString(), metas: [] };
+    if (c === "'") return { value: rest.startsWith("'''") ? parseMultilineString("'") : parseLiteralString(), metas: [] };
+    if (c === "[") {
+      pos++;
+      const arr = [], metas = [];
+      for (;;) {
+        skipWsCommentsNewlines();
+        if (peek() === "]") { pos++; return { value: arr, metas }; }
+        if (pos >= src.length) err("unterminated array", start);
+        const item = parseValue();
+        for (const meta of item.metas) metas.push({ ...meta, relPath: [arr.length, ...meta.relPath] });
+        arr.push(item.value);
+        skipWsCommentsNewlines();
+        if (peek() === ",") { pos++; continue; }
+        if (peek() === "]") { pos++; return { value: arr, metas }; }
+        err("expected , or ] in array");
+      }
+    }
+    if (c === "{") {
+      pos++;
+      const obj = {}, metas = [];
+      skipWsCommentsNewlines();
+      if (peek() === "}") { pos++; return { value: obj, metas, inline: true }; }
+      for (;;) {
+        const key = parseKey();
+        skipInlineWs();
+        if (peek() !== "=") err("expected = in inline table");
+        pos++;
+        const item = parseValue();
+        for (const meta of item.metas) metas.push({ ...meta, relPath: [...key, ...meta.relPath] });
+        assignDotted(obj, [], key, item.value, true);
+        skipWsCommentsNewlines();
+        if (peek() === ",") { pos++; skipWsCommentsNewlines(); if (peek() === "}") { pos++; return { value: obj, metas, inline: true }; } continue; }
+        if (peek() === "}") { pos++; return { value: obj, metas, inline: true }; }
+        err("expected , or } in inline table");
+      }
+    }
+    let m;
+    if ((m = /^(true|false)(?![A-Za-z0-9_-])/.exec(rest))) { pos += m[0].length; return { value: m[1] === "true", metas: [] }; }
+    // Datetimes before numbers (they contain - and :).
+    const dtPatterns = [
+      [/^(\d{4})-(\d{2})-(\d{2})[Tt ](\d{2}):(\d{2}):(\d{2})(\.\d+)?([Zz]|[+-]\d{2}:\d{2})/, "offset-datetime"],
+      [/^(\d{4})-(\d{2})-(\d{2})[Tt ](\d{2}):(\d{2}):(\d{2})(\.\d+)?/, "local-datetime"],
+      [/^(\d{4})-(\d{2})-(\d{2})(?![0-9Tt])/, "local-date"],
+      [/^(\d{2}):(\d{2}):(\d{2})(\.\d+)?/, "local-time"],
+    ];
+    for (const [re, kind] of dtPatterns) {
+      m = re.exec(rest);
+      if (!m) continue;
+      if (kind === "local-time") { if (Number(m[1]) > 23 || Number(m[2]) > 59 || Number(m[3]) > 59) err("invalid time value", start); }
+      else {
+        if (!validDate(Number(m[1]), Number(m[2]), Number(m[3]))) err("invalid date value", start);
+        if (kind !== "local-date" && (Number(m[4]) > 23 || Number(m[5]) > 59 || Number(m[6]) > 59)) err("invalid time value", start);
+      }
+      pos += m[0].length;
+      return { value: m[0], metas: [{ relPath: [], kind: "datetime", datetimeKind: kind, raw: m[0] }] };
+    }
+    if ((m = /^[+-]?(inf|nan)(?![A-Za-z0-9_-])/.exec(rest))) {
+      pos += m[0].length;
+      const v = m[1] === "nan" ? "NaN" : (m[0].startsWith("-") ? "-Infinity" : "Infinity");
+      return { value: v, metas: [{ relPath: [], kind: "nonFinite", raw: m[0], value: v }] };
+    }
+    if ((m = /^0x[0-9a-fA-F](?:_?[0-9a-fA-F])*/.exec(rest)) || (m = /^0o[0-7](?:_?[0-7])*/.exec(rest)) || (m = /^0b[01](?:_?[01])*/.exec(rest))) {
+      pos += m[0].length;
+      return integerResult(BigInt(m[0].replace(/_/g, "")), m[0], start);
+    }
+    if ((m = /^[+-]?(?:0|[1-9](?:_?\d)*)(?:\.\d(?:_?\d)*)?(?:[eE][+-]?\d(?:_?\d)*)?/.exec(rest))) {
+      const raw = m[0];
+      pos += raw.length;
+      if (raw.includes(".") || /[eE]/.test(raw)) {
+        const v = Number(raw.replace(/_/g, ""));
+        if (!isFinite(v)) { const disp = v > 0 ? "Infinity" : "-Infinity"; return { value: disp, metas: [{ relPath: [], kind: "nonFinite", raw, value: disp }] }; }
+        return { value: v, metas: [] };
+      }
+      return integerResult(BigInt(raw.replace(/_/g, "")), raw, start);
+    }
+    err("expected a value (string, number, boolean, datetime, array or inline table)", start);
+  }
+  function integerResult(big, raw, at) {
+    if (big > 9223372036854775807n || big < -9223372036854775808n) err("integer out of TOML 64-bit range: " + raw, at);
+    if (big > BigInt(Number.MAX_SAFE_INTEGER) || big < BigInt(Number.MIN_SAFE_INTEGER))
+      return { value: big.toString(), metas: [{ relPath: [], kind: "bigInteger", raw }] };
+    return { value: Number(big), metas: [] };
+  }
+  function markInlineRecursive(path, value) {
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      inlineTables.add(pathKey(path));
+      for (const k of Object.keys(value)) markInlineRecursive([...path, k], value[k]);
+    } else if (Array.isArray(value)) value.forEach((v, i) => markInlineRecursive([...path, i], v));
+  }
+  function assignDotted(table, tablePath, keyParts, value, inInline) {
+    let cur = table;
+    for (let i = 0; i < keyParts.length - 1; i++) {
+      const k = keyParts[i];
+      const p = [...tablePath, ...keyParts.slice(0, i + 1)];
+      if (!own(cur, k)) { const next = {}; setOwn(cur, k, next); if (!inInline) dottedTables.add(pathKey(p)); cur = next; }
+      else {
+        const existing = cur[k];
+        if (!existing || typeof existing !== "object" || Array.isArray(existing))
+          err("key \"" + keyParts.join(".") + "\" conflicts with an existing value");
+        if (!inInline && (headerTables.has(pathKey(p)) || inlineTables.has(pathKey(p))))
+          err("dotted key \"" + keyParts.join(".") + "\" cannot extend a table defined elsewhere");
+        cur = existing;
+      }
+    }
+    const last = keyParts[keyParts.length - 1];
+    if (own(cur, last)) err("duplicate key \"" + keyParts.join(".") + "\"");
+    setOwn(cur, last, value);
+    if (!inInline) markInlineRecursive([...tablePath, ...keyParts], value);
+  }
+  function resolveHeaderParent(root, path) {
+    let cur = root;
+    for (let i = 0; i < path.length - 1; i++) {
+      const k = path[i];
+      const p = path.slice(0, i + 1);
+      if (!own(cur, k)) { const next = {}; setOwn(cur, k, next); cur = next; continue; }
+      const existing = cur[k];
+      if (Array.isArray(existing)) {
+        if (!aotArrays.has(pathKey(p)) || !existing.length) err("table header [" + path.join(".") + "] conflicts with an existing array");
+        cur = existing[existing.length - 1];
+      } else if (existing && typeof existing === "object") {
+        if (dottedTables.has(pathKey(p))) err("table header [" + path.join(".") + "] cannot redefine a dotted-key table");
+        if (inlineTables.has(pathKey(p))) err("table header [" + path.join(".") + "] cannot extend an inline table");
+        cur = existing;
+      } else err("table header [" + path.join(".") + "] conflicts with an existing value");
+    }
+    return cur;
+  }
+  const root = {};
+  let current = root, currentPath = [];
+  for (;;) {
+    skipInlineWs();
+    if (pos >= src.length) break;
+    const c = peek();
+    if (c === "\n" || c === "\r") { pos++; continue; }
+    if (c === "#") { while (peek() && peek() !== "\n") pos++; continue; }
+    if (c === "[") {
+      const isAot = src.startsWith("[[", pos);
+      pos += isAot ? 2 : 1;
+      const path = parseKey();
+      skipInlineWs();
+      if (isAot) { if (!src.startsWith("]]", pos)) err("expected ]] to close array-of-tables header"); pos += 2; }
+      else { if (peek() !== "]") err("expected ] to close table header"); pos++; }
+      expectEndOfLine();
+      const parent = resolveHeaderParent(root, path);
+      const last = path[path.length - 1];
+      if (isAot) {
+        if (!own(parent, last)) { setOwn(parent, last, []); aotArrays.add(pathKey(path)); }
+        const arr = parent[last];
+        if (!Array.isArray(arr) || !aotArrays.has(pathKey(path)))
+          err("array-of-tables [[" + path.join(".") + "]] conflicts with an existing value");
+        for (const set of [headerTables, dottedTables, inlineTables, aotArrays])
+          for (const k of [...set]) { const kp = JSON.parse(k); if (kp.length > path.length && path.every((seg, i) => kp[i] === seg)) set.delete(k); }
+        const entry = {};
+        arr.push(entry);
+        current = entry; currentPath = path;
+      } else {
+        if (!own(parent, last)) { setOwn(parent, last, {}); headerTables.add(pathKey(path)); }
+        else {
+          const existing = parent[last];
+          if (!existing || typeof existing !== "object" || Array.isArray(existing))
+            err("table [" + path.join(".") + "] conflicts with an existing value");
+          if (headerTables.has(pathKey(path))) err("duplicate table [" + path.join(".") + "]");
+          if (dottedTables.has(pathKey(path))) err("table [" + path.join(".") + "] cannot redefine a dotted-key table");
+          if (inlineTables.has(pathKey(path))) err("table [" + path.join(".") + "] cannot extend an inline table");
+          headerTables.add(pathKey(path));
+        }
+        current = parent[last]; currentPath = path;
+      }
+      continue;
+    }
+    const key = parseKey();
+    skipInlineWs();
+    if (peek() !== "=") err("expected = after key \"" + key.join(".") + "\"");
+    pos++;
+    const item = parseValue();
+    for (const meta of item.metas) {
+      const fullPath = [...currentPath, ...key, ...meta.relPath].join(".");
+      if (meta.kind === "datetime") datetimes.push({ path: fullPath, kind: meta.datetimeKind, value: meta.raw });
+      else if (meta.kind === "nonFinite") nonFinite.push({ path: fullPath, value: meta.value, raw: meta.raw });
+      else if (meta.kind === "bigInteger") bigIntegers.push({ path: fullPath, raw: meta.raw });
+    }
+    assignDotted(current, currentPath, key, item.value, false);
+    expectEndOfLine();
+  }
+  let leafCount = 0, tableCount = 0;
+  (function walk(v) {
+    if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") { tableCount++; Object.values(v).forEach(walk); }
+    else leafCount++;
+  })(root);
+  return { data: root, datetimes, nonFinite, bigIntegers, counts: { values: leafCount, tables: tableCount } };
+}
+function tomlSerializeValue(v, path) {
+  if (typeof v === "string") return JSON.stringify(v);
+  if (typeof v === "boolean") return v ? "true" : "false";
+  if (typeof v === "number") {
+    if (!isFinite(v)) throw badRequest("invalid json at " + path + " (TOML output cannot represent non-finite numbers from JSON)");
+    return String(v);
+  }
+  if (Array.isArray(v)) return "[" + v.map((x, i) => tomlSerializeValue(x, path + "[" + i + "]")).join(", ") + "]";
+  if (v && typeof v === "object")
+    return "{ " + Object.entries(v).map(([k, x]) => tomlSerializeKey(k) + " = " + tomlSerializeValue(x, path + "." + k)).join(", ") + " }";
+  throw badRequest("invalid json at " + path + " (TOML has no null; remove or replace null values)");
+}
+function tomlSerializeKey(k) { return /^[A-Za-z0-9_-]+$/.test(k) ? k : JSON.stringify(k); }
+function tomlSerializeTable(obj, path, lines) {
+  const isTable = (v) => v && typeof v === "object" && !Array.isArray(v);
+  const isAot = (v) => Array.isArray(v) && v.length > 0 && v.every(isTable);
+  for (const [k, v] of Object.entries(obj))
+    if (!isTable(v) && !isAot(v)) lines.push(tomlSerializeKey(k) + " = " + tomlSerializeValue(v, [...path, k].join(".")));
+  for (const [k, v] of Object.entries(obj)) {
+    if (isTable(v)) {
+      lines.push("", "[" + [...path, k].map(tomlSerializeKey).join(".") + "]");
+      tomlSerializeTable(v, [...path, k], lines);
+    } else if (isAot(v)) {
+      for (const entry of v) {
+        lines.push("", "[[" + [...path, k].map(tomlSerializeKey).join(".") + "]]");
+        tomlSerializeTable(entry, [...path, k], lines);
+      }
+    }
+  }
+}
+function tomlToJsonProduct(p = {}) {
+  const note = "TOML 1.0 core parser in-Worker: keyvals, [tables], [[array-of-tables]], dotted/quoted keys, basic/literal and multiline strings, " +
+    "integers (dec/hex/oct/bin, underscores), floats, booleans, datetimes, nested arrays, inline tables, comments. Datetimes return as strings and are " +
+    "inventoried in datetimes; inf/nan return as \"Infinity\"/\"-Infinity\"/\"NaN\" strings (JSON has no non-finite numbers) listed in nonFinite; integers " +
+    "beyond the JS safe range return as strings listed in bigIntegers. Inline tables may span lines and end with a trailing comma (TOML 1.1 style, lenient). " +
+    "Syntax errors are HTTP 400 with the line number, never silently dropped. Reverse: POST {json: {...}} serializes back to TOML (null is rejected, TOML has no null).";
+  const base = { product: "TOML to JSON Converter", fetchedAt: nowIso(), source: "Computed in-Worker (TOML parser, no upstream)", note };
+  const tomlRaw = p.toml !== undefined ? p.toml : (p.text !== undefined ? p.text : p.content);
+  const hasToml = tomlRaw !== undefined && tomlRaw !== null && tomlRaw !== "";
+  const hasJson = p.json !== undefined && p.json !== null && p.json !== "";
+  if (hasToml && hasJson) throw badRequest("invalid input (pass either toml or json, not both)");
+  if (hasJson) {
+    let obj = p.json;
+    if (typeof obj === "string") { try { obj = JSON.parse(obj); } catch { throw badRequest("invalid json (expected a JSON object or JSON text of an object)"); } }
+    if (!obj || typeof obj !== "object" || Array.isArray(obj))
+      throw badRequest("invalid json (expected a JSON object to serialize to TOML)");
+    const lines = [];
+    tomlSerializeTable(obj, [], lines);
+    const toml = lines.join("\n").replace(/^\n+/, "") + (lines.length ? "\n" : "");
+    return { ...base, mode: "json-to-toml", toml };
+  }
+  if (!hasToml) throw badRequest("missing toml (expected {toml: \"title = \\\"x\\\"\\n[server]\\nport = 8080\"}, aliases text/content; or {json: {...}} for the reverse)");
+  if (typeof tomlRaw !== "string") throw badRequest("invalid toml (expected TOML text)");
+  if (tomlRaw.length > 50000) throw badRequest("invalid toml (at most 50000 characters)");
+  const parsed = parseTomlDocument(tomlRaw);
+  return { ...base, mode: "toml-to-json", data: parsed.data, counts: parsed.counts,
+    datetimes: parsed.datetimes, nonFinite: parsed.nonFinite, bigIntegers: parsed.bigIntegers };
+}
+
+// 4) ULID generator/validator (pure code) - $0.001.
+const ULID_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+function ulidEncodeTime(ms) {
+  let t = BigInt(ms), out = "";
+  for (let i = 0; i < 10; i++) { out = ULID_ALPHABET[Number(t % 32n)] + out; t /= 32n; }
+  return out;
+}
+function ulidEncodeRandom(rand) {
+  let r = rand, out = "";
+  for (let i = 0; i < 16; i++) { out = ULID_ALPHABET[Number(r % 32n)] + out; r /= 32n; }
+  return out;
+}
+function ulidDecodeOne(raw) {
+  const errors = [];
+  const normalized = raw.trim().toUpperCase();
+  if (normalized.length !== 26) errors.push("length is " + normalized.length + ", expected 26 characters");
+  const badChars = [...new Set([...normalized].filter((ch) => !ULID_ALPHABET.includes(ch)))];
+  if (badChars.length) errors.push("characters outside the Crockford base32 alphabet: " + badChars.join(" ") + " (I, L, O, U are not in the alphabet)");
+  if (errors.length) return { ulid: raw, normalized, valid: false, errors };
+  if (normalized[0] > "7") return { ulid: raw, normalized, valid: false, errors: ["timestamp overflow: first character \"" + normalized[0] + "\" exceeds 7, so the 48-bit timestamp overflows"] };
+  let ms = 0n;
+  for (const ch of normalized.slice(0, 10)) ms = ms * 32n + BigInt(ULID_ALPHABET.indexOf(ch));
+  let rand = 0n;
+  for (const ch of normalized.slice(10)) rand = rand * 32n + BigInt(ULID_ALPHABET.indexOf(ch));
+  const timestampMs = Number(ms);
+  return { ulid: normalized, normalized, valid: true, errors: [],
+    timestampMs, timestampIso: new Date(timestampMs).toISOString(),
+    timePart: normalized.slice(0, 10), randomnessPart: normalized.slice(10),
+    randomnessHex: rand.toString(16).padStart(20, "0") };
+}
+function ulidProduct(p = {}) {
+  const note = "ULID: 26 Crockford base32 characters = 48-bit millisecond timestamp (10 chars, lexicographically sortable) + 80-bit randomness (16 chars) " +
+    "from crypto.getRandomValues. count>1 in one call is monotonic: same timestamp, randomness incremented by 1 per ULID, so the batch sorts in generation order. " +
+    "Validate mode {ulid} (or {ulids:[...]}, max 100) decodes timestamp and randomness; a 26-character string with characters outside the alphabet or a " +
+    "timestamp overflow returns valid:false with errors (not HTTP 400); a missing/non-string/wrong-length-type input is HTTP 400 naming the field. Lowercase input is accepted and normalized.";
+  const base = { product: "ULID Generator & Validator", fetchedAt: nowIso(), source: "Computed in-Worker (crypto.getRandomValues, no upstream)", note };
+  const validateRaw = p.ulid !== undefined ? p.ulid : (p.validate !== undefined ? p.validate : undefined);
+  if (validateRaw !== undefined || p.ulids !== undefined) {
+    if (p.ulids !== undefined) {
+      if (!Array.isArray(p.ulids) || p.ulids.length === 0 || p.ulids.length > 100 || !p.ulids.every((x) => typeof x === "string" && x.trim() !== ""))
+        throw badRequest("invalid ulids (expected an array of 1-100 ULID strings)");
+      const results = p.ulids.map(ulidDecodeOne);
+      return { ...base, mode: "validate", count: results.length, allValid: results.every((r) => r.valid), results };
+    }
+    if (typeof validateRaw !== "string" || validateRaw.trim() === "")
+      throw badRequest("invalid ulid (expected a 26-character ULID string to validate/decode)");
+    return { ...base, mode: "validate", ...ulidDecodeOne(validateRaw) };
+  }
+  let count = 1;
+  if (p.count !== undefined && p.count !== "") {
+    count = typeof p.count === "number" ? p.count : (/^\d+$/.test(String(p.count).trim()) ? Number(String(p.count).trim()) : NaN);
+    if (!Number.isInteger(count) || count < 1 || count > 100)
+      throw badRequest("invalid count (expected an integer 1-100, default 1)");
+  }
+  let timestampMs = Date.now();
+  if (p.timestamp !== undefined && p.timestamp !== null && p.timestamp !== "") {
+    const t = p.timestamp;
+    if (typeof t === "number") timestampMs = t;
+    else if (typeof t === "string" && /^\d+$/.test(t.trim())) timestampMs = Number(t.trim());
+    else if (typeof t === "string" && isFinite(Date.parse(t))) timestampMs = Date.parse(t);
+    else throw badRequest("invalid timestamp (expected epoch milliseconds or an ISO date-time string)");
+    if (!Number.isInteger(timestampMs) || timestampMs < 0 || timestampMs > 281474976710655)
+      throw badRequest("invalid timestamp (expected epoch milliseconds 0-281474976710655, the 48-bit ULID range)");
+  }
+  const randBytes = new Uint8Array(10);
+  crypto.getRandomValues(randBytes);
+  let rand = 0n;
+  for (const b of randBytes) rand = rand * 256n + BigInt(b);
+  const timePart = ulidEncodeTime(timestampMs);
+  const ulids = [];
+  for (let i = 0; i < count; i++) {
+    if (rand > (1n << 80n) - 1n) throw new Error("ULID randomness overflow within monotonic batch; retry");
+    ulids.push(timePart + ulidEncodeRandom(rand));
+    rand += 1n;
+  }
+  return { ...base, mode: "generate", ulid: ulids[0], ulids, count,
+    timestampMs, timestampIso: new Date(timestampMs).toISOString(), monotonic: true };
+}
+
+
 // Catalog driving routes + discovery + openapi for the 12 + 13 + 17 new services + 7 bundles.
 // Prices are exact atomic USDC (6 decimals) on Base, fleet payTo.
 const NEW_SERVICE_CATALOG = [
@@ -6872,7 +7670,7 @@ const NEW_SERVICE_CATALOG = [
     summary: "Status API: LensExtract service status and catalog size, or an HTTP status summary (final URL, headers, timing) for any public URL (utility micro-call)",
     description: "Status check API: with no parameters returns this service's status, version and catalog size; with ?url= it follows redirects and returns that URL's HTTP status, final URL, content type/length, server, cache headers and response time. Keywords: status api, http status checker, website status, url status, health status, uptime.",
     params: [{ name: "url", required: false, type: "string", description: "Public http(s) URL to summarize; omit for LensExtract service status" }],
-    outputExample: { ok: true, service: "lens-extract", catalogSize: 102 },
+    outputExample: { ok: true, service: "lens-extract", catalogSize: 106 },
     produce: (p) => statusProduct(p) },
   { path: "/v1/x402-discover", operationId: "x402Discover", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "x402 service discovery API: search the public HIVE402 + 402index catalogs by capability and get ranked paid endpoints with prices, price statistics and a recommendation",
@@ -7150,6 +7948,30 @@ const NEW_SERVICE_CATALOG = [
     params: [{ name: "code", required: false, type: "number", description: "HTTP status code 100-599, e.g. 404 (omit with no query for the full list)" }, { name: "query", required: false, type: "string", description: "Name/description search text, e.g. not found or redirect (alias name)" }],
     outputExample: { mode: "code", found: true, status: { code: 404, name: "Not Found", category: "4xx Client Error", cacheableByDefault: true, redirect: false } },
     produce: (p) => httpStatusCodesProduct(p) },
+  { path: "/v1/dns-lookup", operationId: "dnsLookup", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "DNS lookup API: A/AAAA/MX/TXT/NS/CNAME/SOA/PTR/SRV/CAA/DNSKEY/DS records with TTLs and parsed fields via Cloudflare DoH, IP reverse PTR included",
+    description: "DNS lookup API for deliverability, infrastructure and OSINT agents: GET ?domain=example.com (aliases name/host) returns A+AAAA+MX+TXT+NS by default, or pass type for any of A AAAA MX TXT NS CNAME SOA PTR SRV CAA DNSKEY DS (one name, comma list, or POST array). Every answer carries name, type, TTL and raw data plus parsed fields (MX priority/exchange, SRV priority/weight/port/target, SOA mname/serial/timers, CAA flags/tag/value, TXT text joined, DS/DNSKEY parts), with per-type status (NOERROR/NXDOMAIN/...), DNSSEC AD/CD flags and authority records. An IPv4/IPv6 input is reversed to in-addr.arpa/ip6.arpa and queried as PTR. Live from Cloudflare DNS-over-HTTPS, cached in-isolate honoring record TTLs. Invalid domain/type is HTTP 400 naming the field, never charged; upstream failure is an explicit error, records are never invented. Keywords: dns lookup, dns records api, mx lookup, txt record, ns lookup, ptr reverse dns, srv caa soa lookup, doh dns api.",
+    params: [{ name: "domain", required: true, type: "string", description: "Domain to query, e.g. example.com or _dmarc.example.com (aliases name/host; an IP address queries PTR reverse DNS)" }, { name: "type", required: false, type: "string", description: "Record type(s): A AAAA MX TXT NS CNAME SOA PTR SRV CAA DNSKEY DS, comma-separated or POST array (default A,AAAA,MX,TXT,NS)" }, { name: "cd", required: false, type: "boolean", description: "Set DNSSEC checking-disabled flag (default false)" }],
+    outputExample: { domain: "example.com", found: true, answerCount: 2, answers: [{ name: "example.com", type: "A", ttl: 300, data: "93.184.215.14", address: "93.184.215.14" }, { name: "example.com", type: "MX", ttl: 300, data: "10 mail.example.com.", priority: 10, exchange: "mail.example.com" }] },
+    produce: (p) => dnsLookupProduct(p) },
+  { path: "/v1/sitemap-parser", operationId: "sitemapParser", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
+    summary: "Sitemap parser API: parse sitemap.xml (fetched URL or direct XML, gzip supported) into URLs with lastmod/changefreq/priority/hreflang, index follow depth 1",
+    description: "Sitemap parser API for SEO, crawling and site-audit agents: POST {url: \"https://example.com/sitemap.xml\"} to fetch and parse a live sitemap, or {xml: \"<urlset>...\"} (aliases text/content) to parse supplied XML. Returns documentType (urlset or sitemapindex), every URL with loc, lastmod, changefreq, priority and hreflang alternates when present, counts (entries, withLastmod, distinctHosts), issues for malformed entries, and truncation flags. Sitemap indexes list child sitemaps; follow:true also fetches up to 5 children at depth 1 and aggregates their URLs. Fetched URLs are SSRF-guarded (public http/https only, redirects re-checked), gzip sitemaps (.xml.gz) are decompressed, caps: 2MB fetched, 5MB decompressed, 5000 URLs returned. Missing/invalid url or XML without a urlset/sitemapindex root is HTTP 400 naming the field, never charged. Keywords: sitemap parser, parse sitemap xml, sitemap urls, sitemapindex, seo sitemap api, extract urls from sitemap.",
+    params: [{ name: "url", required: false, type: "string", description: "Public http(s) sitemap URL to fetch and parse (one of url/xml required)" }, { name: "xml", required: false, type: "string", description: "Sitemap XML text to parse directly, up to 2000000 characters (aliases text/content)" }, { name: "follow", required: false, type: "boolean", description: "For sitemapindex: fetch up to 5 child sitemaps (depth 1) and aggregate URLs (default false)" }],
+    outputExample: { documentType: "urlset", totalCount: 2, urls: [{ loc: "https://example.com/", lastmod: "2026-12-01", changefreq: "daily", priority: 1 }] },
+    produce: (p) => sitemapParserProduct(p) },
+  { path: "/v1/toml-to-json", operationId: "tomlToJson", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "TOML to JSON converter API: tables, array-of-tables, dotted/quoted keys, multiline strings, datetimes - and JSON back to TOML",
+    description: "TOML to JSON converter API for config and migration agents: POST {toml: \"title = \\\"x\\\"\\n[server]\\nport = 8080\"} (aliases text/content, up to 50000 characters) and receive structured JSON from a TOML 1.0 core parser - [tables], [[array-of-tables]], dotted and quoted keys, basic/literal and multiline strings with escapes, integers (decimal/hex/octal/binary, underscores), floats, booleans, nested arrays, inline tables and comments. Datetimes return as strings inventoried in datetimes, inf/nan as \"Infinity\"/\"NaN\" strings listed in nonFinite, integers beyond the JS safe range as strings listed in bigIntegers. Syntax errors are HTTP 400 with the line number, never silently dropped. Inline tables may span lines (TOML 1.1 style, lenient). Reverse included: POST {json: {...}} serializes an object back to TOML (null rejected). Missing toml/json is HTTP 400 naming the field, never charged. Computed in-Worker. Keywords: toml to json, toml parser, parse toml, toml converter, json to toml, config converter api.",
+    params: [{ name: "toml", required: false, type: "string", description: "TOML text to parse, up to 50000 characters (aliases text/content; one of toml/json required)" }, { name: "json", required: false, type: "string", description: "Object (or JSON text) to serialize back to TOML instead" }],
+    outputExample: { mode: "toml-to-json", data: { title: "x", server: { port: 8080 } }, datetimes: [] },
+    produce: (p) => tomlToJsonProduct(p) },
+  { path: "/v1/ulid", operationId: "ulid", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "ULID generator/validator API: sortable 26-char Crockford base32 ids, monotonic batches up to 100, custom timestamp, decode/validate mode",
+    description: "ULID generator and validator API for event, log and database-key agents: no input returns one fresh ULID (26 Crockford base32 characters, 48-bit millisecond timestamp + 80-bit crypto randomness, lexicographically sortable); {count: 10} returns a monotonic batch (same timestamp, randomness incremented, sorts in generation order, max 100); {timestamp: 1735689600000} or an ISO date-time generates at a chosen time. Validate mode: {ulid: \"01ARZ3NDEKTSV4RRFFQ69G5FAV\"} (or {ulids: [...]}, max 100) decodes timestampMs/timestampIso and randomness hex; characters outside the alphabet (I/L/O/U) or timestamp overflow return valid:false with errors, lowercase is normalized. Invalid count/timestamp/ulid type is HTTP 400 naming the field, never charged. Computed in-Worker with crypto.getRandomValues. Keywords: ulid generator, ulid validate, ulid decode, sortable id, crockford base32 id api.",
+    params: [{ name: "count", required: false, type: "number", description: "ULIDs to generate, 1-100 (default 1, monotonic batch)" }, { name: "timestamp", required: false, type: "string", description: "Epoch milliseconds or ISO date-time to generate at (default now)" }, { name: "ulid", required: false, type: "string", description: "ULID to validate/decode instead of generating (or POST {ulids: [...]})" }],
+    outputExample: { mode: "generate", ulid: "01ARZ3NDEKTSV4RRFFQ69G5FAV", count: 1, timestampMs: 1469922850259, monotonic: true },
+    produce: (p) => ulidProduct(p) },
   { path: "/v1/screenshot", operationId: "screenshotCapture", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "Website screenshot API: capture any public web page as a PNG (base64) with width and crop options (thum.io)",
     description: "Website screenshot / thumbnail API for agents: pass a public URL (if ?url= is omitted, defaults to https://example.com and the payload is marked defaultUsed:true) and receive a real browser screenshot as base64 PNG (1200px viewport, resizable width 100-1200, crop height 100-2400), rendered by thum.io and cached 24h. Use for visual verification, link previews, archiving and QA. Keywords: screenshot api, website thumbnail, capture webpage, page preview image, browser screenshot, url to image.",
@@ -7218,7 +8040,7 @@ async function inputParams(request, url) {
 // --- MCP / A2A / llms.txt discovery (added 2026-12-13) ---
 // Dual-era MCP over Streamable HTTP at POST /mcp: legacy 2025-11-25
 // initialize handshake plus 2026-07-28 server/discover, stateless (no
-// session id). tools/list exposes all 102 paid services/bundles for free.
+// session id). tools/list exposes all 106 paid services/bundles for free.
 // tools/call follows the x402 MCP transport: without payment it returns a
 // tool result with isError:true whose structuredContent (mirrored byte-equal
 // in content[0].text) is the x402 v2 PaymentRequired challenge for the
@@ -7234,7 +8056,7 @@ async function inputParams(request, url) {
 const INDEX402_VERIFY_HASH = "fefecc6b5a5341440f9c5d3f85e2bd23058b71074718ccf8078baa6cd4224e8d";
 const MCP_PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MCP_SERVER_INFO = { name: "lens-extract-x402", title: "LensExtract x402 APIs", version: "1.0.0" };
-const MCP_INSTRUCTIONS = "LensExtract: 102 pay-per-call (95 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
+const MCP_INSTRUCTIONS = "LensExtract: 106 pay-per-call (99 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
 const b64utf8 = (s) => btoa(unescape(encodeURIComponent(s)));
 
 function handServices(env) {
@@ -7349,7 +8171,7 @@ async function processMcpMessage(msg, request, env, url) {
       return { status: 200, body: rpcResult(id, {}) };
     case "tools/call": {
       const svc = allServices(env).find((s) => s.operationId === params.name);
-      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 102 available tools.`) };
+      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 106 available tools.`) };
       const args = params.arguments && typeof params.arguments === "object" ? params.arguments : {};
       const metaPayment = params._meta && typeof params._meta === "object" ? params._meta["x402/payment"] : undefined;
       const headerPayment = request.headers.get("payment-signature") || request.headers.get("x-payment");
@@ -7417,7 +8239,7 @@ function mcpServerCard(origin) {
   return { $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
     name: "io.github.alkeke45-cpu/lens-extract-x402",
     title: "LensExtract x402 APIs",
-    description: "102 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
+    description: "106 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
     version: "1.0.0",
     websiteUrl: origin,
     repository: { url: "https://github.com/alkeke45-cpu/lens-extract-x402", source: "github" },
@@ -7433,7 +8255,7 @@ function agentCard(origin, env) {
   }));
   return {
     name: "LensExtract",
-    description: "102 pay-per-call x402 APIs for AI agents (95 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify, VIN decoding, MIME lookup, barcode validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI/JSON conversion, base64 encode/decode, HTTP status code lookup and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
+    description: "106 pay-per-call x402 APIs for AI agents (99 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify, VIN decoding, MIME lookup, barcode validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI/JSON conversion, base64 encode/decode, HTTP status code lookup, DNS lookup, sitemap parsing, TOML/JSON conversion, ULID generation/validation and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
     supportedInterfaces: [{ url: `${origin}/a2a`, protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
     url: `${origin}/a2a`, protocolVersion: "1.0", version: "1.0.0",
     provider: { organization: "LensExtract", url: origin },
@@ -7473,7 +8295,7 @@ async function handleA2a(request, env, url) {
   const catalog = services.map((s) => ({ id: s.operationId, method: s.method, path: s.path, price: s.priceDisplay, currency: "USDC", network: "eip155:8453", paidEndpoint: svcPaidUrl(url.origin, s), summary: s.summary }));
   const reply = svc
     ? `${svc.operationId}: ${svc.summary}. Price ${svc.priceDisplay} USDC on Base (eip155:8453) per call via x402, no API key. Pay ${svc.method} ${svcPaidUrl(url.origin, svc)} (call unpaid first to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header), or use MCP tools/call at ${url.origin}/mcp and retry with params._meta["x402/payment"]. Product data is returned only after payment settles.`
-    : `LensExtract offers 102 pay-per-call x402 APIs (95 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
+    : `LensExtract offers 106 pay-per-call x402 APIs (99 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
   const taskId = crypto.randomUUID();
   const contextId = message.contextId || crypto.randomUUID();
   const agentMessage = v1
@@ -7484,14 +8306,14 @@ async function handleA2a(request, env, url) {
     id: taskId, contextId, kind: "task",
     status: { state: v1 ? "TASK_STATE_COMPLETED" : "completed", message: agentMessage, timestamp: new Date().toISOString() },
     artifacts: [{ artifactId: crypto.randomUUID(), name: "lens-extract-catalog",
-      description: "102 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
+      description: "106 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
       parts: [v1 ? { data: artifactData, mediaType: "application/json" } : { kind: "data", data: artifactData }] }],
     history: [message, agentMessage],
   }));
 }
 function llmsTxt(origin, env) {
   const lines = [
-    "# LensExtract — 102 pay-per-call x402 APIs for AI agents (95 services + 7 bundles)",
+    "# LensExtract — 106 pay-per-call x402 APIs for AI agents (99 services + 7 bundles)",
     "",
     "> Web extraction, crypto/DeFi market data, weather, geo, AI and utility APIs, plus 7 bundle endpoints that combine several services into one paid call below the sum of their standalone prices. Payment is per call in USDC on Base (eip155:8453) via the x402 protocol. No API key, no account, no subscription. Prices $0.001-$0.10 per call.",
     "",
@@ -7520,6 +8342,7 @@ function llmsTxt(origin, env) {
     "- Generate text or an image: GET /v1/llm-chat?prompt=... ($0.002), GET /v1/image-generate?prompt=... ($0.01). Translate text: GET /v1/translate?text=...&target_lang=es ($0.005). Read text from an image: GET /v1/ocr?url=... ($0.01). Transcribe audio: GET /v1/transcribe?url=... ($0.02). Speak text: GET /v1/text-to-speech?text=...&lang=en ($0.01, MP3 base64). Embed text for RAG/semantic search: GET /v1/embeddings?text=... ($0.002, BGE-M3 1024-dim; POST {texts:[...]} batches up to 32). Convert a document to markdown: GET /v1/document-to-markdown?url=... ($0.005, PDF/DOCX/XLSX/HTML/CSV, max 5MB; or POST {base64, filename}). Score text tone: GET /v1/sentiment?text=... ($0.002). Extract named entities: GET /v1/entities?text=... ($0.002). Extract keywords: GET /v1/keywords?text=... ($0.002). Estimate candidate passphrase strength: POST /v1/password-strength ($0.001) scores a made-up test phrase; real account passwords are out of scope, made-up candidate phrases only; the phrase is never echoed, logged or stored. Convert units: GET /v1/unit-convert?value=100&from=km&to=mi ($0.001). Diff two texts: POST /v1/text-diff {before, after} ($0.001). Validate JSON: POST /v1/json-validate {json} ($0.001, error position + optional schema check). Render markdown: POST /v1/markdown-to-html {markdown} ($0.001, sanitized). Parse cron: GET /v1/cron-expression?expression=0%209%20*%20*%201-5 ($0.001, explanation + next runs). Hash text: POST /v1/hash-text {text, algorithms} ($0.001, sha256/sha1/sha512/md5 + optional HMAC). Convert CSV/JSON: POST /v1/csv-json {csv} or {json} ($0.001, both directions). Convert YAML/JSON: POST /v1/yaml-json {yaml} or {json} ($0.001, both directions). Validate an IBAN: GET /v1/iban-validate?iban=DE89... ($0.001, mod-97 + country length/structure). Distance between coordinates: GET /v1/geo-distance?lat1=..&lon1=..&lat2=..&lon2=.. ($0.001, haversine + bearing + midpoint). Parse/compare versions: GET /v1/semver?version=1.2.3&range=^1.0.0 ($0.001). Parse a URL: POST /v1/url-parse {url} ($0.001, password redacted). Slugify a title: POST /v1/slugify {text} ($0.001). Decode a VIN: GET /v1/vin-decode?vin=1HGCM82633A004352 ($0.001, check digit + WMI + model year). Look up a MIME type: GET /v1/mime-lookup?extension=png or ?mime=image/png ($0.001). Validate a barcode: GET /v1/barcode-validate?code=4006381333931 ($0.001, EAN/UPC/GTIN/ISBN check digit). Diff two JSON values: POST /v1/json-diff {before, after} ($0.001). Parse HTTP headers: POST /v1/http-headers-parse {headers} ($0.001, raw block or curl -i output, authorization redacted). Convert roman numerals: GET /v1/roman-numerals?number=2026 or ?roman=MMXXVI ($0.001). Convert text case: POST /v1/case-converter {text} ($0.001, camel/snake/kebab/Pascal/CONSTANT/Title and more). Convert a color: GET /v1/color-convert?color=%233b82f6 ($0.001, hex/rgb/hsl/hsv/cmyk + WCAG contrast). Validate a SWIFT/BIC: GET /v1/swift-bic-validate?bic=DEUTDEFF ($0.001, ISO 9362 structure + country/branch parse). Decode a JWT: POST /v1/jwt-decode {token} ($0.001, header/payload + expiry status, signature NOT verified). Format SQL: POST /v1/sql-formatter {sql} ($0.001, clause breaks + subquery indent, literals preserved). URL-encode/decode text: GET /v1/url-encode-decode?text=hello%20world ($0.001, component/URI/form encoding + decode). Screenshot a page: GET /v1/screenshot?url=... ($0.002).",
     "- Score or compare text: POST /v1/readability-score {text} (Flesch/Fog/SMOG), POST /v1/string-similarity {a,b} (Levenshtein/Jaro-Winkler/Dice) ($0.001 each). Format XML: POST /v1/xml-formatter {xml}. Build a markdown table from rows/objects/CSV: POST /v1/markdown-table.",
     "- Look up a license or check an SPDX expression: POST /v1/spdx-license-lookup {id} or {expression}. Convert config: POST /v1/ini-to-json {ini} (or {json} back to INI). Encode/decode base64: POST /v1/base64 {text, mode}. Explain an HTTP status: GET /v1/http-status-codes?code=404 ($0.001 each).",
+    "- Look up DNS records: GET /v1/dns-lookup?domain=example.com&type=MX ($0.001). Parse a sitemap: POST /v1/sitemap-parser {url} or {xml} ($0.002, follow:true for indexes). Convert config: POST /v1/toml-to-json {toml} (or {json} back to TOML). Generate/validate sortable ids: GET /v1/ulid?count=10 or POST {ulid} to decode ($0.001 each).",
     "- Utility micro-calls ($0.001 each): /v1/uuid, /v1/random, /v1/ip, /v1/ping, /v1/status, /v1/sun-times, /v1/public-holidays, /v1/dictionary - or all the core utilities in GET /v1/bundle/utility-pack ($0.004).",
     "",
     "## Errors (you are only charged for delivered data)",
@@ -7538,7 +8361,7 @@ function llmsTxt(origin, env) {
     "## MCP (Model Context Protocol)",
     "",
     `- Endpoint: POST ${origin}/mcp (stateless Streamable HTTP; initialize 2025-11-25 and server/discover 2026-07-28 both supported)`,
-    "- `tools/list` is free and lists all 102 tools with input schemas and exact prices.",
+    "- `tools/list` is free and lists all 106 tools with input schemas and exact prices.",
     "- Unpaid `tools/call` returns an isError result whose structuredContent is the x402 PaymentRequired challenge (price + paid endpoint, no product data). Retry with the signed payment at `params._meta[\"x402/payment\"]` to execute; the receipt returns at `result._meta[\"x402/payment-response\"]`.",
     "",
     "## A2A (Agent2Agent)",
@@ -7552,7 +8375,7 @@ function llmsTxt(origin, env) {
     `- x402 discovery: ${origin}/.well-known/x402`,
     `- Health: ${origin}/health`,
     "",
-    "## Services and bundles (102)",
+    "## Services and bundles (106)",
     "",
   ];
   for (const svc of allServices(env)) {

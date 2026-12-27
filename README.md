@@ -1,4 +1,4 @@
-# LensExtract — 106 pay-per-call x402 APIs for AI agents (99 services + 7 bundles)
+# LensExtract — 110 pay-per-call x402 APIs for AI agents (103 services + 7 bundles)
 
 **Keyless, pay-per-call micro-APIs settled in USDC on Base via the
 [x402 protocol](https://www.x402.org/) (HTTP 402). No accounts, no API keys,
@@ -108,6 +108,10 @@ discovery document; the discovery document is the source of truth.
 | `POST /v1/sitemap-parser` | $0.002 | Parse sitemap.xml by URL or direct XML (gzip supported): URLs with lastmod/changefreq/priority/hreflang; index follow depth 1. |
 | `POST /v1/toml-to-json` | $0.001 | TOML to JSON (tables, array-of-tables, dotted/quoted keys, multiline strings, datetimes) and JSON back to TOML. |
 | `GET /v1/ulid` | $0.001 | ULID generator/validator: sortable 26-char ids, monotonic batches up to 100, custom timestamp, decode mode. |
+| `GET /v1/vat-validate` | $0.002 | VAT number format + checksum validation for EU/GB/XI/CH/NO (format/checksum only, not a live VIES/registry check; format-only countries declared per call). |
+| `POST /v1/xml-to-json` | $0.001 | XML to JSON (attributes as @keys, #text, CDATA, namespaces, repeated elements as arrays; DOCTYPE rejected) and JSON back to XML. |
+| `GET /v1/emoji-lookup` | $0.001 | Emoji search/lookup over 1898 base emoji (Unicode Emoji 15.0): CLDR name, codepoints, group/subgroup, skin-tone variants. |
+| `POST /v1/json-schema-generator` | $0.001 | Infer a JSON Schema (draft 2020-12) from a sample JSON value: types, required, nested properties, merged array items, string formats. |
 | `GET /v1/screenshot` | $0.002 | Website screenshot as base64 PNG for any public URL, width/crop options (thum.io). |
 | `GET /v1/polymarket-odds` | $0.005 | Live Polymarket prediction-market odds: outcome prices, implied probabilities, decimal odds, 24h volume and liquidity. |
 | `GET /v1/phone-validate` | $0.002 | Phone validation: E.164 format, country, mobile/fixed/toll-free type and numbering-plan validity score. |
@@ -238,12 +242,12 @@ Free endpoints: `GET /health`, `GET /.well-known/x402`,
 
 ## MCP, A2A and agent discovery
 
-The same 106 services and bundles are exposed as agent-native surfaces on the same host,
+The same 110 services and bundles are exposed as agent-native surfaces on the same host,
 all keyless:
 
 - **MCP server** (Model Context Protocol, stateless Streamable HTTP):
   `POST https://lens-extract-x402.alkeke45.workers.dev/mcp` — `tools/list`
-  is free and lists all 106 tools with input schemas and exact prices. An
+  is free and lists all 110 tools with input schemas and exact prices. An
   unpaid `tools/call` returns an `isError` result whose `structuredContent`
   is the x402 v2 PaymentRequired challenge (exact atomic amount, paid
   endpoint, no product data); retry with the signed payment at
@@ -258,7 +262,7 @@ all keyless:
 
 - **A2A agent** (Agent2Agent): card at
   [`/.well-known/agent-card.json`](https://lens-extract-x402.alkeke45.workers.dev/.well-known/agent-card.json)
-  (106 skills with prices), JSON-RPC at `POST /a2a`.
+  (110 skills with prices), JSON-RPC at `POST /a2a`.
 - **llms.txt**:
   [`/llms.txt`](https://lens-extract-x402.alkeke45.workers.dev/llms.txt) —
   catalog, prices and payment steps in one agent-readable file.

@@ -70,7 +70,7 @@ function bazaarExtension() {
 function openApiDoc(origin) {
   const doc = {
     openapi: "3.1.0",
-    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, text hashing (SHA/MD5/HMAC), CSV/JSON and YAML/JSON conversion, IBAN validation, geo distance/bearing, SemVer parse/compare/range, URL parsing, slugify, VIN decoding, MIME type lookup, barcode/GTIN validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI to JSON conversion, base64 encode/decode, HTTP status code lookup, DNS lookup, sitemap parsing, TOML to JSON conversion, ULID generation/validation, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
+    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, text hashing (SHA/MD5/HMAC), CSV/JSON and YAML/JSON conversion, IBAN validation, geo distance/bearing, SemVer parse/compare/range, URL parsing, slugify, VIN decoding, MIME type lookup, barcode/GTIN validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI to JSON conversion, base64 encode/decode, HTTP status code lookup, DNS lookup, sitemap parsing, TOML to JSON conversion, ULID generation/validation, VAT number format/checksum validation, XML to JSON conversion, emoji lookup, JSON Schema generation, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
     servers: [{ url: origin }],
     paths: { "/v1/extract": { post: {
       operationId: "extract", summary: "Extract - Clean markdown/text extraction from a web page URL", tags: ["Data"],
@@ -560,6 +560,10 @@ const AGRENTING_DATA_SERVICES = {
   "sitemap-parser": { label: "Sitemap Parser", needs: "url", produce: (p) => sitemapParserProduct(p) },
   "toml-to-json": { label: "TOML to JSON Converter", needs: "toml", produce: (p) => tomlToJsonProduct(p) },
   "ulid": { label: "ULID Generator & Validator", needs: null, produce: (p) => ulidProduct(p) },
+  "vat-validate": { label: "VAT Number Validator", needs: "vat", produce: (p) => vatValidateProduct(p) },
+  "xml-to-json": { label: "XML to JSON Converter", needs: "xml", produce: (p) => xmlToJsonProduct(p) },
+  "emoji-lookup": { label: "Emoji Lookup", needs: "query", produce: (p) => emojiLookupProduct(p) },
+  "json-schema-generator": { label: "JSON Schema Generator", needs: "json", produce: (p) => jsonSchemaGeneratorProduct(p) },
   "screenshot": { label: "Website Screenshot", needs: "url", produce: (p) => screenshotProduct(p) },
   "polymarket-odds": { label: "Polymarket Odds", needs: null, produce: (p) => polymarketProduct(p) },
   "phone-validate": { label: "Phone Validation", needs: "phone", produce: (p) => phoneValidateProduct(p) },
@@ -7453,6 +7457,721 @@ function ulidProduct(p = {}) {
 }
 
 
+
+// --- Demand pack 2026-12-27: vat-validate, xml-to-json, emoji-lookup,
+// json-schema-generator ---
+// Measured demand (market-measure-20261227.md, ex-fleet): vat number
+// validate 81 calls/28 payers/16 hosts, median $0.0045; xml-to-json
+// 40/26/9, median $0.002; emoji lookup 32/24/7, median $0.005;
+// json schema generator 30/25/12, median $0.00125. All pure code /
+// embedded tables, no upstream, no external registry calls.
+
+// 1) VAT number validation (format + checksum, EU/GB/XI/CH/NO) - $0.002.
+// Format/checksum validation ONLY: this never calls VIES or any national
+// registry, so a valid result does not prove the number is registered,
+// active, or belongs to anyone. Per-country: checksum verified where a
+// published algorithm is implemented (declared in the payload per call);
+// AT/CH/CY/LV/MT and a few national sub-formats are format-only, declared.
+const VAT_COUNTRIES = {
+  AT: { name: "Austria", format: /^U\d{8}$/, formatText: "U + 8 digits" },
+  BE: { name: "Belgium", format: /^[01]\d{9}$/, formatText: "10 digits starting 0 or 1" },
+  BG: { name: "Bulgaria", format: /^\d{9,10}$/, formatText: "9 digits (legal entities) or 10 digits" },
+  HR: { name: "Croatia", format: /^\d{11}$/, formatText: "11 digits" },
+  CY: { name: "Cyprus", format: /^\d{8}[A-Z]$/, formatText: "8 digits + 1 letter" },
+  CZ: { name: "Czechia", format: /^\d{8,10}$/, formatText: "8 digits (legal entities), 9 or 10 digits" },
+  DK: { name: "Denmark", format: /^[1-9]\d{7}$/, formatText: "8 digits, first non-zero" },
+  EE: { name: "Estonia", format: /^\d{9}$/, formatText: "9 digits" },
+  FI: { name: "Finland", format: /^\d{8}$/, formatText: "8 digits" },
+  FR: { name: "France", format: /^[0-9A-Z]{2}\d{9}$/, formatText: "2-character key + 9-digit SIREN" },
+  DE: { name: "Germany", format: /^[1-9]\d{8}$/, formatText: "9 digits, first non-zero" },
+  EL: { name: "Greece", format: /^\d{9}$/, formatText: "9 digits (EL prefix, not GR)" },
+  HU: { name: "Hungary", format: /^[1-9]\d{7}$/, formatText: "8 digits, first non-zero" },
+  IE: { name: "Ireland", format: /^(\d{7}[A-W]|\d{7}[A-W][AH]|\d[A-Z*+]\d{5}[A-Z])$/, formatText: "7 digits + 1-2 letters, or legacy digit+letter+5 digits+letter" },
+  IT: { name: "Italy", format: /^\d{11}$/, formatText: "11 digits" },
+  LV: { name: "Latvia", format: /^\d{11}$/, formatText: "11 digits" },
+  LT: { name: "Lithuania", format: /^(\d{9}|\d{12})$/, formatText: "9 or 12 digits" },
+  LU: { name: "Luxembourg", format: /^\d{8}$/, formatText: "8 digits" },
+  MT: { name: "Malta", format: /^[1-9]\d{7}$/, formatText: "8 digits, first non-zero" },
+  NL: { name: "Netherlands", format: /^\d{9}B\d{2}$/, formatText: "9 digits + B + 2 digits" },
+  PL: { name: "Poland", format: /^\d{10}$/, formatText: "10 digits" },
+  PT: { name: "Portugal", format: /^[12356789]\d{8}$/, formatText: "9 digits" },
+  RO: { name: "Romania", format: /^[1-9]\d{1,9}$/, formatText: "2-10 digits, first non-zero" },
+  SK: { name: "Slovakia", format: /^\d{10}$/, formatText: "10 digits" },
+  SI: { name: "Slovenia", format: /^[1-9]\d{7}$/, formatText: "8 digits, first non-zero" },
+  ES: { name: "Spain", format: /^[A-Z]\d{7}[0-9A-Z]$/, formatText: "letter + 7 digits + control digit/letter" },
+  SE: { name: "Sweden", format: /^\d{10}01$/, formatText: "10-digit organisation number + 01" },
+  GB: { name: "United Kingdom", format: /^(\d{9}|\d{12}|GD\d{3}|HA\d{3})$/, formatText: "9 digits (12 with branch digits), or GD/HA + 3 digits" },
+  XI: { name: "Northern Ireland (UK)", format: /^(\d{9}|\d{12}|GD\d{3}|HA\d{3})$/, formatText: "9 digits (12 with branch digits), or GD/HA + 3 digits" },
+  CH: { name: "Switzerland", format: /^\d{9}$/, formatText: "CHE + 9 digits (optional MWST/TVA/IVA suffix)" },
+  NO: { name: "Norway", format: /^\d{9}$/, formatText: "9 digits (optional MVA suffix)" },
+};
+function vatDigits(s) { return [...s].map((c) => c.charCodeAt(0) - 48); }
+function vatWeightedSum(digits, weights) { return weights.reduce((a, w, i) => a + w * digits[i], 0); }
+// ISO 7064 MOD 11,10 (DE, HR): returns true when the last digit checks out.
+function vatMod1110(number) {
+  let product = 10;
+  for (const ch of number.slice(0, -1)) {
+    let sum = (Number(ch) + product) % 10;
+    if (sum === 0) sum = 10;
+    product = (2 * sum) % 11;
+  }
+  return (11 - product) % 10 === Number(number[number.length - 1]);
+}
+function vatLuhnOk(digits) {
+  let sum = 0;
+  digits.forEach((d, i) => {
+    let v = (digits.length - i) % 2 === 0 ? d * 2 : d;
+    if (v > 9) v -= 9;
+    sum += v;
+  });
+  return sum % 10 === 0;
+}
+// Returns {checked, valid, method} or {checked:false, reason}.
+function vatChecksum(country, n) {
+  const d = vatDigits(n.replace(/[^0-9]/g, ""));
+  const no = (reason) => ({ checked: false, valid: null, reason });
+  const yes = (valid, method) => ({ checked: true, valid, method });
+  switch (country) {
+    case "DE": case "HR": return yes(vatMod1110(n), "ISO 7064 MOD 11,10");
+    case "BE": return yes(97 - (Number(n.slice(0, 8)) % 97) === Number(n.slice(8)), "mod-97 (97 - first8 mod 97 = last 2 digits)");
+    case "BG": {
+      if (n.length !== 9) return no("10-digit Bulgarian numbers use a birth-date based check that is not implemented here; format only");
+      let check = vatWeightedSum(d, [1, 2, 3, 4, 5, 6, 7, 8]) % 11;
+      if (check === 10) check = vatWeightedSum(d, [3, 4, 5, 6, 7, 8, 9, 10]) % 11;
+      if (check === 10) check = 0;
+      return yes(check === d[8], "weighted mod-11 (two weight rounds)");
+    }
+    case "CZ": {
+      if (n.length !== 8) return no("9/10-digit Czech numbers are birth-number based; checksum not implemented here, format only");
+      return yes((11 - (vatWeightedSum(d, [8, 7, 6, 5, 4, 3, 2]) % 11)) % 10 === d[7], "weighted mod-11");
+    }
+    case "DK": return yes(vatWeightedSum(d, [2, 7, 6, 5, 4, 3, 2, 1]) % 11 === 0, "weighted sum divisible by 11");
+    case "EE": return yes((10 - (vatWeightedSum(d, [3, 7, 1, 3, 7, 1, 3, 7]) % 10)) % 10 === d[8], "weighted mod-10");
+    case "FI": {
+      const check = 11 - (vatWeightedSum(d, [7, 9, 10, 5, 8, 4, 2]) % 11);
+      return yes(check !== 10 && (check === 11 ? 0 : check) === d[7], "weighted mod-11");
+    }
+    case "FR": {
+      if (!/^\d{2}/.test(n)) return no("letter-key French numbers use a legacy key table not implemented here; format only");
+      const siren = Number(n.slice(2));
+      return yes((12 + 3 * (siren % 97)) % 97 === Number(n.slice(0, 2)), "key = (12 + 3*(SIREN mod 97)) mod 97");
+    }
+    case "EL": return yes((vatWeightedSum(d, [256, 128, 64, 32, 16, 8, 4, 2]) % 11) % 10 === d[8], "weighted mod-11");
+    case "HU": return yes((10 - (vatWeightedSum(d, [9, 7, 3, 1, 9, 7, 3]) % 10)) % 10 === d[7], "weighted mod-10");
+    case "IE": {
+      if (!/^\d{7}[A-W]$/.test(n)) return no("only the 7-digits+letter Irish format has its checksum implemented here; this sub-format is format only");
+      const sum = vatWeightedSum(d, [8, 7, 6, 5, 4, 3, 2]);
+      return yes("WABCDEFGHIJKLMNOPQRSTUV"[sum % 23] === n[7], "weighted mod-23 check letter");
+    }
+    case "IT": return yes(vatLuhnOk(d), "Luhn variant over 11 digits");
+    case "LT": {
+      if (n.length !== 9) return no("12-digit Lithuanian checksum not implemented here; format only");
+      let check = vatWeightedSum(d, [1, 2, 3, 4, 5, 6, 7, 8]) % 11;
+      if (check === 10) check = vatWeightedSum(d, [3, 4, 5, 6, 7, 8, 9, 1]) % 11;
+      if (check === 10) check = 0;
+      return yes(check === d[8], "weighted mod-11 (two weight rounds)");
+    }
+    case "LU": return yes(Number(n.slice(0, 6)) % 89 === Number(n.slice(6)), "first 6 digits mod 89 = last 2 digits");
+    case "NL": {
+      const check = vatWeightedSum(d, [9, 8, 7, 6, 5, 4, 3, 2]) % 11;
+      return yes(check !== 10 && check === d[8], "weighted mod-11 over first 9 digits");
+    }
+    case "PL": {
+      const check = vatWeightedSum(d, [6, 5, 7, 2, 3, 4, 5, 6, 7]) % 11;
+      return yes(check !== 10 && check === d[9], "weighted mod-11");
+    }
+    case "PT": {
+      let check = 11 - (vatWeightedSum(d, [9, 8, 7, 6, 5, 4, 3, 2]) % 11);
+      if (check >= 10) check = 0;
+      return yes(check === d[8], "weighted mod-11");
+    }
+    case "RO": {
+      const weights = [7, 5, 3, 2, 1, 7, 5, 3, 2].slice(9 - (n.length - 1));
+      return yes(((vatWeightedSum(d, weights) * 10) % 11) % 10 === d[d.length - 1], "weighted mod-11 (right-aligned weights)");
+    }
+    case "SK": return yes(Number(n) % 11 === 0, "whole number divisible by 11");
+    case "SI": {
+      const check = 11 - (vatWeightedSum(d, [8, 7, 6, 5, 4, 3, 2]) % 11);
+      return yes(check !== 10 && (check === 11 ? 0 : check) === d[7], "weighted mod-11");
+    }
+    case "ES": {
+      const initial = n[0], control = n[8];
+      if ("XYZ".includes(initial)) {
+        const num = Number(String("XYZ".indexOf(initial)) + n.slice(1, 8));
+        return yes("TRWAGMYFPDXBNJZSQVHLCKE"[num % 23] === control, "NIE mod-23 control letter");
+      }
+      const digs = vatDigits(n.slice(1, 8));
+      let sum = digs[1] + digs[3] + digs[5];
+      for (const i of [0, 2, 4, 6]) { const v = digs[i] * 2; sum += Math.floor(v / 10) + (v % 10); }
+      const checkDigit = (10 - (sum % 10)) % 10;
+      const checkLetter = "JABCDEFGHI"[checkDigit];
+      const digitOk = control === String(checkDigit), letterOk = control === checkLetter;
+      if ("ABEH".includes(initial)) return yes(digitOk, "entity control digit (initial " + initial + " requires a digit)");
+      if ("KLMNPQRSW".includes(initial)) return yes(letterOk, "entity control letter (initial " + initial + " requires a letter)");
+      return yes(digitOk || letterOk, "entity control digit or letter");
+    }
+    case "SE": return yes(vatLuhnOk(d.slice(0, 10)), "Luhn over the 10-digit organisation number");
+    case "GB": case "XI": {
+      if (/^(GD|HA)/.test(n)) {
+        const v = Number(n.slice(2));
+        return yes(n.startsWith("GD") ? v < 500 : v >= 500, "GD numbers are below 500, HA numbers 500 or above (range check, no checksum exists)");
+      }
+      const sum = vatWeightedSum(d, [8, 7, 6, 5, 4, 3, 2]) + Number(n.slice(7, 9));
+      return yes(sum % 97 === 0 || sum % 97 === 42, "weighted mod-97 (remainder 0, or 42 under the newer scheme)");
+    }
+    case "NO": {
+      const check = 11 - (vatWeightedSum(d, [3, 2, 7, 6, 5, 4, 3, 2]) % 11);
+      return yes(check !== 10 && (check === 11 ? 0 : check) === d[8], "weighted mod-11 (organisation number)");
+    }
+    default: return no("no published checksum implemented for " + country + " here; format only");
+  }
+}
+function vatValidateProduct(p = {}) {
+  const note = "Format and checksum validation only, computed in-Worker: no VIES or national registry is contacted, so valid:true means the number is well-formed for its country (and passes its checksum where one is implemented and declared in checks) - it does NOT prove the number is registered, active, or belongs to any business. Supported prefixes: all 27 EU countries plus GB, XI, CH, NO. Separators (spaces, dots, hyphens) are ignored; EL is the Greek prefix (GR accepted as alias), UK accepted as alias for GB, CHE-...-MWST/TVA/IVA and Norwegian MVA suffixes are stripped.";
+  const base = { product: "VAT Number Validator (EU/GB/CH/NO format + checksum)", fetchedAt: nowIso(),
+    source: "Computed in-Worker (per-country format rules + published checksum algorithms, no registry lookup)", note };
+  const raw = p.vat !== undefined ? p.vat : (p.vatNumber !== undefined ? p.vatNumber : (p.value !== undefined ? p.value : p.number));
+  if (typeof raw !== "string" || raw.trim() === "")
+    throw badRequest("missing vat (expected {vat: \"DE136695976\"} with country prefix, or {vat: \"136695976\", country: \"DE\"})");
+  if (raw.length > 40) throw badRequest("invalid vat (at most 40 characters including separators)");
+  let country = null;
+  if (p.country !== undefined && p.country !== null && p.country !== "") {
+    if (typeof p.country !== "string" || !/^[A-Za-z]{2,3}$/.test(p.country.trim()))
+      throw badRequest("invalid country (expected a 2-letter code like DE, FR, GB, or CHE for Switzerland)");
+    country = p.country.trim().toUpperCase();
+    if (country === "GR") country = "EL";
+    if (country === "UK") country = "GB";
+    if (country === "CHE") country = "CH";
+    if (!VAT_COUNTRIES[country])
+      throw badRequest("invalid country (supported: " + Object.keys(VAT_COUNTRIES).join(" ") + ")");
+  }
+  let cleaned = raw.toUpperCase().replace(/[\s.\-/]/g, "");
+  const issues = [];
+  let prefix = null;
+  if (cleaned.startsWith("CHE") && /^CHE\d/.test(cleaned)) { prefix = "CH"; cleaned = cleaned.slice(3); }
+  else if (/^[A-Z]{2}/.test(cleaned) && VAT_COUNTRIES[cleaned.slice(0, 2)]) { prefix = cleaned.slice(0, 2); cleaned = cleaned.slice(2); }
+  else if (/^GR\d/.test(cleaned)) { prefix = "EL"; cleaned = cleaned.slice(2); issues.push("Greek VAT numbers use the EL prefix, not GR; validated as EL"); }
+  else if (/^UK\d/.test(cleaned)) { prefix = "GB"; cleaned = cleaned.slice(2); issues.push("UK VAT numbers use the GB prefix (XI for Northern Ireland); validated as GB"); }
+  if (prefix && country && prefix !== country)
+    issues.push("prefix " + prefix + " does not match country parameter " + country + "; validated as " + prefix);
+  country = prefix || country;
+  if (!country)
+    throw badRequest("missing country (the vat value has no recognised country prefix; pass {country: \"DE\"} or prefix the number, e.g. DE136695976)");
+  if (country === "CH") cleaned = cleaned.replace(/(MWST|TVA|IVA)$/, "");
+  if (country === "NO") cleaned = cleaned.replace(/MVA$/, "");
+  const spec = VAT_COUNTRIES[country];
+  const formatValid = spec.format.test(cleaned);
+  if (!formatValid) issues.push("does not match the " + country + " format (" + spec.formatText + ")");
+  const checksum = formatValid ? vatChecksum(country, cleaned)
+    : { checked: false, valid: null, reason: "format invalid, checksum not attempted" };
+  if (checksum.checked && !checksum.valid) issues.push("checksum failed (" + checksum.method + ")");
+  const prefixText = country === "CH" ? "CHE" : country;
+  return { ...base,
+    valid: formatValid && checksum.valid !== false,
+    country, countryName: spec.name,
+    vat: prefixText + cleaned, number: cleaned,
+    formatValid, expectedFormat: spec.formatText,
+    checksumChecked: checksum.checked, checksumValid: checksum.valid,
+    checks: [
+      { name: "format", valid: formatValid, detail: spec.formatText },
+      checksum.checked
+        ? { name: "checksum", checked: true, valid: checksum.valid, detail: checksum.method }
+        : { name: "checksum", checked: false, valid: null, detail: checksum.reason },
+    ],
+    issues };
+}
+
+// 2) XML to JSON converter (and JSON back to XML) - $0.001.
+// Full in-Worker parser: elements, attributes as @name, mixed text as
+// #text, CDATA as text, comments/processing instructions counted and
+// skipped, predefined + numeric entities, namespaces kept as qualified
+// names (stripNamespaces option), repeated elements as arrays. DOCTYPE
+// is rejected outright (no DTD, no external entities - XXE impossible).
+function xmlLineAt(s, idx) { let line = 1; for (let i = 0; i < idx && i < s.length; i++) if (s[i] === "\n") line++; return line; }
+function xmlDecodeEntities(text, full, baseIdx) {
+  return text.replace(/&(#x[0-9a-fA-F]+|#\d+|[A-Za-z][A-Za-z0-9]*);/g, (m, ent, off) => {
+    if (ent[0] === "#") {
+      const cp = ent[1] === "x" ? parseInt(ent.slice(2), 16) : parseInt(ent.slice(1), 10);
+      if (!(cp === 0x9 || cp === 0xA || cp === 0xD || (cp >= 0x20 && cp <= 0xD7FF) || (cp >= 0xE000 && cp <= 0xFFFD) || (cp >= 0x10000 && cp <= 0x10FFFF)))
+        throw badRequest("invalid xml (character reference &" + ent + "; is not a valid XML character at line " + xmlLineAt(full, baseIdx + off) + ")");
+      return String.fromCodePoint(cp);
+    }
+    const map = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'" };
+    if (!(ent in map))
+      throw badRequest("invalid xml (unknown entity &" + ent + "; at line " + xmlLineAt(full, baseIdx + off) + " - only amp/lt/gt/quot/apos and numeric references are supported, DOCTYPE entities are rejected)");
+    return map[ent];
+  });
+}
+const XML_NAME_RE = /^[A-Za-z_\u00C0-\u024F][A-Za-z0-9_.\-\u00C0-\u024F]*(:[A-Za-z_\u00C0-\u024F][A-Za-z0-9_.\-\u00C0-\u024F]*)?/;
+function parseXmlDocument(xml, opts) {
+  const N = xml.length;
+  let i = 0;
+  const stats = { elements: 0, attributes: 0, maxDepth: 0, cdataSections: 0, comments: 0, processingInstructions: 0 };
+  const namespaces = {};
+  const err = (msg, idx) => badRequest("invalid xml (" + msg + " at line " + xmlLineAt(xml, idx === undefined ? i : idx) + ")");
+  function skipWs() { while (i < N && " \t\r\n".includes(xml[i])) i++; }
+  function parseElement(depth) {
+    // xml[i] === '<', not a special construct.
+    const start = i;
+    i++;
+    const nameMatch = XML_NAME_RE.exec(xml.slice(i, i + 256));
+    if (!nameMatch) throw err("expected an element name after <", start);
+    const rawName = nameMatch[0];
+    i += rawName.length;
+    stats.elements++;
+    if (stats.elements > 20000) throw err("too many elements (at most 20000)", start);
+    if (depth > 100) throw err("nesting deeper than 100 levels", start);
+    stats.maxDepth = Math.max(stats.maxDepth, depth);
+    const attrs = {};
+    let selfClose = false;
+    for (;;) {
+      const beforeWs = i;
+      skipWs();
+      if (i >= N) throw err("unterminated tag <" + rawName, start);
+      if (xml.startsWith("/>", i)) { i += 2; selfClose = true; break; }
+      if (xml[i] === ">") { i++; break; }
+      if (i === beforeWs) throw err("expected whitespace before an attribute of <" + rawName + ">", i);
+      const attrMatch = XML_NAME_RE.exec(xml.slice(i, i + 256));
+      if (!attrMatch) throw err("expected an attribute name in <" + rawName + ">", i);
+      const attrName = attrMatch[0];
+      i += attrName.length;
+      skipWs();
+      if (xml[i] !== "=") throw err("expected = after attribute " + attrName, i);
+      i++;
+      skipWs();
+      const quote = xml[i];
+      if (quote !== "\"" && quote !== "'") throw err("attribute " + attrName + " value must be quoted", i);
+      const valueStart = i + 1;
+      const valueEnd = xml.indexOf(quote, valueStart);
+      if (valueEnd < 0) throw err("unterminated value of attribute " + attrName, valueStart);
+      const rawValue = xml.slice(valueStart, valueEnd);
+      if (rawValue.includes("<")) throw err("attribute " + attrName + " value must not contain <", valueStart + rawValue.indexOf("<"));
+      const value = xmlDecodeEntities(rawValue.replace(/[\t\r\n]/g, " "), xml, valueStart);
+      i = valueEnd + 1;
+      const key = "@" + (opts.stripNamespaces && attrName.includes(":") ? attrName.split(":")[1] : attrName);
+      if (Object.prototype.hasOwnProperty.call(attrs, key)) throw err("duplicate attribute " + attrName + " on <" + rawName + ">", start);
+      Object.defineProperty(attrs, key, { value: opts.coerce ? xmlCoerce(value) : value, enumerable: true, writable: true, configurable: true });
+      stats.attributes++;
+      if (attrName === "xmlns" || attrName.startsWith("xmlns:")) namespaces[attrName === "xmlns" ? "" : attrName.slice(6)] = value;
+    }
+    const name = opts.stripNamespaces && rawName.includes(":") ? rawName.split(":")[1] : rawName;
+    if (selfClose) return { name, value: xmlElementValue(attrs, {}, [], opts) };
+    const children = {};
+    const textParts = [];
+    for (;;) {
+      if (i >= N) throw err("unterminated element <" + rawName + "> (no closing tag)", start);
+      if (xml.startsWith("</", i)) {
+        const closeStart = i;
+        i += 2;
+        const closeMatch = XML_NAME_RE.exec(xml.slice(i, i + 256));
+        if (!closeMatch) throw err("expected an element name after </", closeStart);
+        i += closeMatch[0].length;
+        skipWs();
+        if (xml[i] !== ">") throw err("expected > to close </" + closeMatch[0], i);
+        i++;
+        if (closeMatch[0] !== rawName)
+          throw err("mismatched closing tag </" + closeMatch[0] + "> for <" + rawName + "> opened at line " + xmlLineAt(xml, start), closeStart);
+        break;
+      }
+      if (xml.startsWith("<!--", i)) {
+        const end = xml.indexOf("-->", i + 4);
+        if (end < 0) throw err("unterminated comment", i);
+        if (xml.slice(i + 4, end).includes("--")) throw err("comment must not contain --", i);
+        stats.comments++;
+        i = end + 3;
+        continue;
+      }
+      if (xml.startsWith("<![CDATA[", i)) {
+        const end = xml.indexOf("]]>", i + 9);
+        if (end < 0) throw err("unterminated CDATA section", i);
+        textParts.push(xml.slice(i + 9, end));
+        stats.cdataSections++;
+        i = end + 3;
+        continue;
+      }
+      if (xml.startsWith("<?", i)) {
+        const end = xml.indexOf("?>", i + 2);
+        if (end < 0) throw err("unterminated processing instruction", i);
+        stats.processingInstructions++;
+        i = end + 2;
+        continue;
+      }
+      if (/^<!DOCTYPE/i.test(xml.slice(i, i + 9)))
+        throw err("DOCTYPE is rejected (no DTD or entity declarations; this prevents XXE/billion-laughs)", i);
+      if (xml.startsWith("<!", i)) throw err("unsupported markup declaration", i);
+      if (xml[i] === "<") {
+        const child = parseElement(depth + 1);
+        const setChild = (v) => Object.defineProperty(children, child.name, { value: v, enumerable: true, writable: true, configurable: true });
+        if (Object.prototype.hasOwnProperty.call(children, child.name)) {
+          if (Array.isArray(children[child.name])) children[child.name].push(child.value);
+          else setChild([children[child.name], child.value]);
+        } else setChild(opts.forceArray ? [child.value] : child.value);
+        continue;
+      }
+      const textStart = i;
+      let j = xml.indexOf("<", i);
+      if (j < 0) j = N;
+      const rawText = xml.slice(i, j);
+      if (rawText.includes("]]>")) throw err("text must not contain ]]>", textStart + rawText.indexOf("]]>"));
+      const bare = rawText.search(/&(?!(#x[0-9a-fA-F]+|#\d+|[A-Za-z][A-Za-z0-9]*);)/);
+      if (bare >= 0) throw err("bare & in text (use &amp;)", textStart + bare);
+      textParts.push(xmlDecodeEntities(rawText, xml, textStart));
+      i = j;
+    }
+    return { name, value: xmlElementValue(attrs, children, textParts, opts) };
+  }
+  // Prolog/misc before the root element.
+  let root = null;
+  for (;;) {
+    skipWs();
+    if (i >= N) break;
+    if (xml.startsWith("<?", i)) {
+      const end = xml.indexOf("?>", i + 2);
+      if (end < 0) throw err("unterminated processing instruction / XML declaration", i);
+      stats.processingInstructions++;
+      i = end + 2;
+      continue;
+    }
+    if (xml.startsWith("<!--", i)) {
+      const end = xml.indexOf("-->", i + 4);
+      if (end < 0) throw err("unterminated comment", i);
+      stats.comments++;
+      i = end + 3;
+      continue;
+    }
+    if (/^<!DOCTYPE/i.test(xml.slice(i, i + 9)))
+      throw err("DOCTYPE is rejected (no DTD or entity declarations; this prevents XXE/billion-laughs)", i);
+    if (xml[i] === "<" && !xml.startsWith("</", i) && !xml.startsWith("<!", i)) {
+      if (root) throw err("multiple root elements (second root starts here)", i);
+      root = parseElement(1);
+      continue;
+    }
+    throw err(root ? "content after the root element" : "expected a root element", i);
+  }
+  if (!root) throw badRequest("invalid xml (no root element found)");
+  return { root, stats, namespaces };
+}
+function xmlCoerce(text) {
+  const t = text.trim();
+  if (t === "true") return true;
+  if (t === "false") return false;
+  if (t === "null") return null;
+  if (/^-?(0|[1-9]\d*)$/.test(t) && Number.isSafeInteger(Number(t))) return Number(t);
+  if (/^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(t) && /[.eE]/.test(t) && Number.isFinite(Number(t))) return Number(t);
+  return text;
+}
+function xmlElementValue(attrs, children, textParts, opts) {
+  const text = textParts.join("").trim();
+  const hasAttrs = Object.keys(attrs).length > 0;
+  const hasChildren = Object.keys(children).length > 0;
+  if (!hasAttrs && !hasChildren) {
+    if (text === "") return null;
+    return opts.coerce ? xmlCoerce(text) : text;
+  }
+  const out = { ...attrs, ...children };
+  if (text !== "") out["#text"] = opts.coerce ? xmlCoerce(text) : text;
+  return out;
+}
+function xmlEscapeText(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function xmlEscapeAttr(s) { return xmlEscapeText(s).replace(/"/g, "&quot;").replace(/\n/g, "&#10;").replace(/\r/g, "&#13;").replace(/\t/g, "&#9;"); }
+function jsonToXmlElement(name, value, depth) {
+  if (depth > 100) throw badRequest("invalid json (nesting deeper than 100 levels)");
+  if (!/^[A-Za-z_][A-Za-z0-9_.\-]*(:[A-Za-z_][A-Za-z0-9_.\-]*)?$/.test(name))
+    throw badRequest("invalid json (key \"" + name.slice(0, 40) + "\" is not a valid XML element name)");
+  if (value === null || value === undefined) return "<" + name + "/>";
+  if (typeof value !== "object") return "<" + name + ">" + xmlEscapeText(String(value)) + "</" + name + ">";
+  if (Array.isArray(value)) return value.map((v) => jsonToXmlElement(name, v, depth)).join("");
+  let attrs = "", inner = "";
+  for (const [k, v] of Object.entries(value)) {
+    if (k.startsWith("@")) {
+      const attrName = k.slice(1);
+      if (!/^[A-Za-z_][A-Za-z0-9_.\-]*(:[A-Za-z_][A-Za-z0-9_.\-]*)?$/.test(attrName))
+        throw badRequest("invalid json (key \"" + k.slice(0, 40) + "\" is not a valid XML attribute name)");
+      if (v !== null && typeof v === "object") throw badRequest("invalid json (attribute " + k + " must be a scalar)");
+      attrs += " " + attrName + "=\"" + xmlEscapeAttr(v === null ? "" : String(v)) + "\"";
+    } else if (k === "#text") {
+      if (v !== null && typeof v === "object") throw badRequest("invalid json (#text must be a scalar)");
+      inner += xmlEscapeText(v === null ? "" : String(v));
+    } else inner += jsonToXmlElement(k, v, depth + 1);
+  }
+  return inner === "" ? "<" + name + attrs + "/>" : "<" + name + attrs + ">" + inner + "</" + name + ">";
+}
+function xmlToJsonProduct(p = {}) {
+  const note = "XML to JSON mapping: attributes become \"@name\" keys, mixed text becomes \"#text\", repeated child elements become arrays, an empty element becomes null, element text stays a string unless coerce:true (numbers/booleans/null converted). CDATA becomes text; comments and processing instructions are counted in counts and skipped; namespace prefixes are kept in names unless stripNamespaces:true (xmlns declarations are reported in namespaces and kept as @xmlns attributes). DOCTYPE is rejected (no DTD/external entities, XXE-safe). Errors are HTTP 400 with the line number. Reverse: POST {json: {root: {...}}} serializes back to XML (@attributes and #text honoured; arrays repeat the element). Caps: 200000 characters, depth 100, 20000 elements.";
+  const base = { product: "XML to JSON Converter", fetchedAt: nowIso(),
+    source: "Computed in-Worker (XML parser, no upstream)", note };
+  const xmlRaw = p.xml !== undefined ? p.xml : (p.text !== undefined ? p.text : p.content);
+  const hasXml = xmlRaw !== undefined && xmlRaw !== null && xmlRaw !== "";
+  const hasJson = p.json !== undefined && p.json !== null && p.json !== "";
+  if (hasXml && hasJson) throw badRequest("invalid input (pass either xml or json, not both)");
+  if (hasJson) {
+    let obj = p.json;
+    if (typeof obj === "string") { try { obj = JSON.parse(obj); } catch { throw badRequest("invalid json (expected a JSON object or JSON text of an object)"); } }
+    if (!obj || typeof obj !== "object" || Array.isArray(obj))
+      throw badRequest("invalid json (expected an object like {\"root\": {\"item\": [1, 2]}} to serialize to XML)");
+    let rootName = null, rootValue = null;
+    const keys = Object.keys(obj);
+    if (typeof p.root === "string" && p.root !== "") { rootName = p.root; rootValue = obj; }
+    else if (keys.length === 1) { rootName = keys[0]; rootValue = obj[keys[0]]; }
+    else throw badRequest("invalid json (expected exactly one root key, or pass root: \"name\" to wrap the object)");
+    const decl = p.declaration === false || p.declaration === "false" ? "" : "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
+    return { ...base, mode: "json-to-xml", root: rootName, xml: decl + jsonToXmlElement(rootName, rootValue, 1) };
+  }
+  if (!hasXml) throw badRequest("missing xml (expected {xml: \"<root><item id=\\\"1\\\">hi</item></root>\"}, aliases text/content; or {json: {...}} for the reverse)");
+  if (typeof xmlRaw !== "string") throw badRequest("invalid xml (expected XML text)");
+  if (xmlRaw.length > 200000) throw badRequest("invalid xml (at most 200000 characters)");
+  const boolOpt = (name) => {
+    const v = p[name];
+    if (v === undefined || v === null || v === "") return false;
+    if (v === true || v === "true") return true;
+    if (v === false || v === "false") return false;
+    throw badRequest("invalid " + name + " (expected true or false)");
+  };
+  const opts = { coerce: boolOpt("coerce"), stripNamespaces: boolOpt("stripNamespaces"), forceArray: boolOpt("forceArray") };
+  const { root, stats, namespaces } = parseXmlDocument(xmlRaw, opts);
+  return { ...base, mode: "xml-to-json", root: root.name, data: { [root.name]: root.value },
+    counts: stats, namespaces };
+}
+
+// 3) Emoji lookup (embedded Unicode Emoji 15.0 table) - $0.001.
+// 1898 base emoji (fully-qualified set; the 1875 skin-tone variants are
+// derived from the 316 modifier bases, not stored). Names are the Unicode
+// CLDR short names, groups/subgroups the Unicode emoji ordering groups.
+// Emoji added after 15.0 (15.1/16.0) are not in the table - declared.
+const EMOJI_GROUPS = ["Smileys & Emotion", "People & Body", "Animals & Nature", "Food & Drink", "Travel & Places", "Activities", "Objects", "Symbols", "Flags"];
+const EMOJI_SUBGROUPS = ["face-smiling", "face-affection", "face-tongue", "face-hand", "face-neutral-skeptical", "face-sleepy", "face-unwell", "face-hat", "face-glasses", "face-concerned", "face-negative", "face-costume", "cat-face", "monkey-face", "heart", "emotion", "hand-fingers-open", "hand-fingers-partial", "hand-single-finger", "hand-fingers-closed", "hands", "hand-prop", "body-parts", "person", "person-gesture", "person-role", "person-fantasy", "person-activity", "person-sport", "person-resting", "family", "person-symbol", "animal-mammal", "animal-bird", "animal-amphibian", "animal-reptile", "animal-marine", "animal-bug", "plant-flower", "plant-other", "food-fruit", "food-vegetable", "food-prepared", "food-asian", "food-marine", "food-sweet", "drink", "dishware", "place-map", "place-geographic", "place-building", "place-religious", "place-other", "transport-ground", "transport-water", "transport-air", "hotel", "time", "sky & weather", "event", "award-medal", "sport", "game", "arts & crafts", "clothing", "sound", "music", "musical-instrument", "phone", "computer", "light & video", "book-paper", "money", "mail", "writing", "office", "lock", "tool", "science", "medical", "household", "other-object", "transport-sign", "warning", "arrow", "religion", "zodiac", "av-symbol", "gender", "math", "punctuation", "currency", "other-symbol", "keycap", "alphanum", "geometric", "flag", "country-flag", "subdivision-flag"];
+const EMOJI_DATA = "1F600|grinning face|0|0\n1F603|grinning face with big eyes|0|0\n1F604|grinning face with smiling eyes|0|0\n1F601|beaming face with smiling eyes|0|0\n1F606|grinning squinting face|0|0\n1F605|grinning face with sweat|0|0\n1F923|rolling on the floor laughing|0|0\n1F602|face with tears of joy|0|0\n1F642|slightly smiling face|0|0\n1F643|upside-down face|0|0\n1FAE0|melting face|0|0\n1F609|winking face|0|0\n1F60A|smiling face with smiling eyes|0|0\n1F607|smiling face with halo|0|0\n1F970|smiling face with hearts|0|1\n1F60D|smiling face with heart-eyes|0|1\n1F929|star-struck|0|1\n1F618|face blowing a kiss|0|1\n1F617|kissing face|0|1\n263A FE0F|smiling face|0|1\n1F61A|kissing face with closed eyes|0|1\n1F619|kissing face with smiling eyes|0|1\n1F972|smiling face with tear|0|1\n1F60B|face savoring food|0|2\n1F61B|face with tongue|0|2\n1F61C|winking face with tongue|0|2\n1F92A|zany face|0|2\n1F61D|squinting face with tongue|0|2\n1F911|money-mouth face|0|2\n1F917|smiling face with open hands|0|3\n1F92D|face with hand over mouth|0|3\n1FAE2|face with open eyes and hand over mouth|0|3\n1FAE3|face with peeking eye|0|3\n1F92B|shushing face|0|3\n1F914|thinking face|0|3\n1FAE1|saluting face|0|3\n1F910|zipper-mouth face|0|4\n1F928|face with raised eyebrow|0|4\n1F610|neutral face|0|4\n1F611|expressionless face|0|4\n1F636|face without mouth|0|4\n1FAE5|dotted line face|0|4\n1F636 200D 1F32B FE0F|face in clouds|0|4\n1F60F|smirking face|0|4\n1F612|unamused face|0|4\n1F644|face with rolling eyes|0|4\n1F62C|grimacing face|0|4\n1F62E 200D 1F4A8|face exhaling|0|4\n1F925|lying face|0|4\n1FAE8|shaking face|0|4\n1F642 200D 2194 FE0F|head shaking horizontally|0|4\n1F642 200D 2195 FE0F|head shaking vertically|0|4\n1F60C|relieved face|0|5\n1F614|pensive face|0|5\n1F62A|sleepy face|0|5\n1F924|drooling face|0|5\n1F634|sleeping face|0|5\n1F637|face with medical mask|0|6\n1F912|face with thermometer|0|6\n1F915|face with head-bandage|0|6\n1F922|nauseated face|0|6\n1F92E|face vomiting|0|6\n1F927|sneezing face|0|6\n1F975|hot face|0|6\n1F976|cold face|0|6\n1F974|woozy face|0|6\n1F635|face with crossed-out eyes|0|6\n1F635 200D 1F4AB|face with spiral eyes|0|6\n1F92F|exploding head|0|6\n1F920|cowboy hat face|0|7\n1F973|partying face|0|7\n1F978|disguised face|0|7\n1F60E|smiling face with sunglasses|0|8\n1F913|nerd face|0|8\n1F9D0|face with monocle|0|8\n1F615|confused face|0|9\n1FAE4|face with diagonal mouth|0|9\n1F61F|worried face|0|9\n1F641|slightly frowning face|0|9\n2639 FE0F|frowning face|0|9\n1F62E|face with open mouth|0|9\n1F62F|hushed face|0|9\n1F632|astonished face|0|9\n1F633|flushed face|0|9\n1F97A|pleading face|0|9\n1F979|face holding back tears|0|9\n1F626|frowning face with open mouth|0|9\n1F627|anguished face|0|9\n1F628|fearful face|0|9\n1F630|anxious face with sweat|0|9\n1F625|sad but relieved face|0|9\n1F622|crying face|0|9\n1F62D|loudly crying face|0|9\n1F631|face screaming in fear|0|9\n1F616|confounded face|0|9\n1F623|persevering face|0|9\n1F61E|disappointed face|0|9\n1F613|downcast face with sweat|0|9\n1F629|weary face|0|9\n1F62B|tired face|0|9\n1F971|yawning face|0|9\n1F624|face with steam from nose|0|10\n1F621|enraged face|0|10\n1F620|angry face|0|10\n1F92C|face with symbols on mouth|0|10\n1F608|smiling face with horns|0|10\n1F47F|angry face with horns|0|10\n1F480|skull|0|10\n2620 FE0F|skull and crossbones|0|10\n1F4A9|pile of poo|0|11\n1F921|clown face|0|11\n1F479|ogre|0|11\n1F47A|goblin|0|11\n1F47B|ghost|0|11\n1F47D|alien|0|11\n1F47E|alien monster|0|11\n1F916|robot|0|11\n1F63A|grinning cat|0|12\n1F638|grinning cat with smiling eyes|0|12\n1F639|cat with tears of joy|0|12\n1F63B|smiling cat with heart-eyes|0|12\n1F63C|cat with wry smile|0|12\n1F63D|kissing cat|0|12\n1F640|weary cat|0|12\n1F63F|crying cat|0|12\n1F63E|pouting cat|0|12\n1F648|see-no-evil monkey|0|13\n1F649|hear-no-evil monkey|0|13\n1F64A|speak-no-evil monkey|0|13\n1F48C|love letter|0|14\n1F498|heart with arrow|0|14\n1F49D|heart with ribbon|0|14\n1F496|sparkling heart|0|14\n1F497|growing heart|0|14\n1F493|beating heart|0|14\n1F49E|revolving hearts|0|14\n1F495|two hearts|0|14\n1F49F|heart decoration|0|14\n2763 FE0F|heart exclamation|0|14\n1F494|broken heart|0|14\n2764 FE0F 200D 1F525|heart on fire|0|14\n2764 FE0F 200D 1FA79|mending heart|0|14\n2764 FE0F|red heart|0|14\n1FA77|pink heart|0|14\n1F9E1|orange heart|0|14\n1F49B|yellow heart|0|14\n1F49A|green heart|0|14\n1F499|blue heart|0|14\n1FA75|light blue heart|0|14\n1F49C|purple heart|0|14\n1F90E|brown heart|0|14\n1F5A4|black heart|0|14\n1FA76|grey heart|0|14\n1F90D|white heart|0|14\n1F48B|kiss mark|0|15\n1F4AF|hundred points|0|15\n1F4A2|anger symbol|0|15\n1F4A5|collision|0|15\n1F4AB|dizzy|0|15\n1F4A6|sweat droplets|0|15\n1F4A8|dashing away|0|15\n1F573 FE0F|hole|0|15\n1F4AC|speech balloon|0|15\n1F441 FE0F 200D 1F5E8 FE0F|eye in speech bubble|0|15\n1F5E8 FE0F|left speech bubble|0|15\n1F5EF FE0F|right anger bubble|0|15\n1F4AD|thought balloon|0|15\n1F4A4|ZZZ|0|15\n1F44B|waving hand|1|16\n1F91A|raised back of hand|1|16\n1F590 FE0F|hand with fingers splayed|1|16\n270B|raised hand|1|16\n1F596|vulcan salute|1|16\n1FAF1|rightwards hand|1|16\n1FAF2|leftwards hand|1|16\n1FAF3|palm down hand|1|16\n1FAF4|palm up hand|1|16\n1FAF7|leftwards pushing hand|1|16\n1FAF8|rightwards pushing hand|1|16\n1F44C|OK hand|1|17\n1F90C|pinched fingers|1|17\n1F90F|pinching hand|1|17\n270C FE0F|victory hand|1|17\n1F91E|crossed fingers|1|17\n1FAF0|hand with index finger and thumb crossed|1|17\n1F91F|love-you gesture|1|17\n1F918|sign of the horns|1|17\n1F919|call me hand|1|17\n1F448|backhand index pointing left|1|18\n1F449|backhand index pointing right|1|18\n1F446|backhand index pointing up|1|18\n1F595|middle finger|1|18\n1F447|backhand index pointing down|1|18\n261D FE0F|index pointing up|1|18\n1FAF5|index pointing at the viewer|1|18\n1F44D|thumbs up|1|19\n1F44E|thumbs down|1|19\n270A|raised fist|1|19\n1F44A|oncoming fist|1|19\n1F91B|left-facing fist|1|19\n1F91C|right-facing fist|1|19\n1F44F|clapping hands|1|20\n1F64C|raising hands|1|20\n1FAF6|heart hands|1|20\n1F450|open hands|1|20\n1F932|palms up together|1|20\n1F91D|handshake|1|20\n1F64F|folded hands|1|20\n270D FE0F|writing hand|1|21\n1F485|nail polish|1|21\n1F933|selfie|1|21\n1F4AA|flexed biceps|1|22\n1F9BE|mechanical arm|1|22\n1F9BF|mechanical leg|1|22\n1F9B5|leg|1|22\n1F9B6|foot|1|22\n1F442|ear|1|22\n1F9BB|ear with hearing aid|1|22\n1F443|nose|1|22\n1F9E0|brain|1|22\n1FAC0|anatomical heart|1|22\n1FAC1|lungs|1|22\n1F9B7|tooth|1|22\n1F9B4|bone|1|22\n1F440|eyes|1|22\n1F441 FE0F|eye|1|22\n1F445|tongue|1|22\n1F444|mouth|1|22\n1FAE6|biting lip|1|22\n1F476|baby|1|23\n1F9D2|child|1|23\n1F466|boy|1|23\n1F467|girl|1|23\n1F9D1|person|1|23\n1F471|person: blond hair|1|23\n1F468|man|1|23\n1F9D4|person: beard|1|23\n1F9D4 200D 2642 FE0F|man: beard|1|23\n1F9D4 200D 2640 FE0F|woman: beard|1|23\n1F468 200D 1F9B0|man: red hair|1|23\n1F468 200D 1F9B1|man: curly hair|1|23\n1F468 200D 1F9B3|man: white hair|1|23\n1F468 200D 1F9B2|man: bald|1|23\n1F469|woman|1|23\n1F469 200D 1F9B0|woman: red hair|1|23\n1F9D1 200D 1F9B0|person: red hair|1|23\n1F469 200D 1F9B1|woman: curly hair|1|23\n1F9D1 200D 1F9B1|person: curly hair|1|23\n1F469 200D 1F9B3|woman: white hair|1|23\n1F9D1 200D 1F9B3|person: white hair|1|23\n1F469 200D 1F9B2|woman: bald|1|23\n1F9D1 200D 1F9B2|person: bald|1|23\n1F471 200D 2640 FE0F|woman: blond hair|1|23\n1F471 200D 2642 FE0F|man: blond hair|1|23\n1F9D3|older person|1|23\n1F474|old man|1|23\n1F475|old woman|1|23\n1F64D|person frowning|1|24\n1F64D 200D 2642 FE0F|man frowning|1|24\n1F64D 200D 2640 FE0F|woman frowning|1|24\n1F64E|person pouting|1|24\n1F64E 200D 2642 FE0F|man pouting|1|24\n1F64E 200D 2640 FE0F|woman pouting|1|24\n1F645|person gesturing NO|1|24\n1F645 200D 2642 FE0F|man gesturing NO|1|24\n1F645 200D 2640 FE0F|woman gesturing NO|1|24\n1F646|person gesturing OK|1|24\n1F646 200D 2642 FE0F|man gesturing OK|1|24\n1F646 200D 2640 FE0F|woman gesturing OK|1|24\n1F481|person tipping hand|1|24\n1F481 200D 2642 FE0F|man tipping hand|1|24\n1F481 200D 2640 FE0F|woman tipping hand|1|24\n1F64B|person raising hand|1|24\n1F64B 200D 2642 FE0F|man raising hand|1|24\n1F64B 200D 2640 FE0F|woman raising hand|1|24\n1F9CF|deaf person|1|24\n1F9CF 200D 2642 FE0F|deaf man|1|24\n1F9CF 200D 2640 FE0F|deaf woman|1|24\n1F647|person bowing|1|24\n1F647 200D 2642 FE0F|man bowing|1|24\n1F647 200D 2640 FE0F|woman bowing|1|24\n1F926|person facepalming|1|24\n1F926 200D 2642 FE0F|man facepalming|1|24\n1F926 200D 2640 FE0F|woman facepalming|1|24\n1F937|person shrugging|1|24\n1F937 200D 2642 FE0F|man shrugging|1|24\n1F937 200D 2640 FE0F|woman shrugging|1|24\n1F9D1 200D 2695 FE0F|health worker|1|25\n1F468 200D 2695 FE0F|man health worker|1|25\n1F469 200D 2695 FE0F|woman health worker|1|25\n1F9D1 200D 1F393|student|1|25\n1F468 200D 1F393|man student|1|25\n1F469 200D 1F393|woman student|1|25\n1F9D1 200D 1F3EB|teacher|1|25\n1F468 200D 1F3EB|man teacher|1|25\n1F469 200D 1F3EB|woman teacher|1|25\n1F9D1 200D 2696 FE0F|judge|1|25\n1F468 200D 2696 FE0F|man judge|1|25\n1F469 200D 2696 FE0F|woman judge|1|25\n1F9D1 200D 1F33E|farmer|1|25\n1F468 200D 1F33E|man farmer|1|25\n1F469 200D 1F33E|woman farmer|1|25\n1F9D1 200D 1F373|cook|1|25\n1F468 200D 1F373|man cook|1|25\n1F469 200D 1F373|woman cook|1|25\n1F9D1 200D 1F527|mechanic|1|25\n1F468 200D 1F527|man mechanic|1|25\n1F469 200D 1F527|woman mechanic|1|25\n1F9D1 200D 1F3ED|factory worker|1|25\n1F468 200D 1F3ED|man factory worker|1|25\n1F469 200D 1F3ED|woman factory worker|1|25\n1F9D1 200D 1F4BC|office worker|1|25\n1F468 200D 1F4BC|man office worker|1|25\n1F469 200D 1F4BC|woman office worker|1|25\n1F9D1 200D 1F52C|scientist|1|25\n1F468 200D 1F52C|man scientist|1|25\n1F469 200D 1F52C|woman scientist|1|25\n1F9D1 200D 1F4BB|technologist|1|25\n1F468 200D 1F4BB|man technologist|1|25\n1F469 200D 1F4BB|woman technologist|1|25\n1F9D1 200D 1F3A4|singer|1|25\n1F468 200D 1F3A4|man singer|1|25\n1F469 200D 1F3A4|woman singer|1|25\n1F9D1 200D 1F3A8|artist|1|25\n1F468 200D 1F3A8|man artist|1|25\n1F469 200D 1F3A8|woman artist|1|25\n1F9D1 200D 2708 FE0F|pilot|1|25\n1F468 200D 2708 FE0F|man pilot|1|25\n1F469 200D 2708 FE0F|woman pilot|1|25\n1F9D1 200D 1F680|astronaut|1|25\n1F468 200D 1F680|man astronaut|1|25\n1F469 200D 1F680|woman astronaut|1|25\n1F9D1 200D 1F692|firefighter|1|25\n1F468 200D 1F692|man firefighter|1|25\n1F469 200D 1F692|woman firefighter|1|25\n1F46E|police officer|1|25\n1F46E 200D 2642 FE0F|man police officer|1|25\n1F46E 200D 2640 FE0F|woman police officer|1|25\n1F575 FE0F|detective|1|25\n1F575 FE0F 200D 2642 FE0F|man detective|1|25\n1F575 FE0F 200D 2640 FE0F|woman detective|1|25\n1F482|guard|1|25\n1F482 200D 2642 FE0F|man guard|1|25\n1F482 200D 2640 FE0F|woman guard|1|25\n1F977|ninja|1|25\n1F477|construction worker|1|25\n1F477 200D 2642 FE0F|man construction worker|1|25\n1F477 200D 2640 FE0F|woman construction worker|1|25\n1FAC5|person with crown|1|25\n1F934|prince|1|25\n1F478|princess|1|25\n1F473|person wearing turban|1|25\n1F473 200D 2642 FE0F|man wearing turban|1|25\n1F473 200D 2640 FE0F|woman wearing turban|1|25\n1F472|person with skullcap|1|25\n1F9D5|woman with headscarf|1|25\n1F935|person in tuxedo|1|25\n1F935 200D 2642 FE0F|man in tuxedo|1|25\n1F935 200D 2640 FE0F|woman in tuxedo|1|25\n1F470|person with veil|1|25\n1F470 200D 2642 FE0F|man with veil|1|25\n1F470 200D 2640 FE0F|woman with veil|1|25\n1F930|pregnant woman|1|25\n1FAC3|pregnant man|1|25\n1FAC4|pregnant person|1|25\n1F931|breast-feeding|1|25\n1F469 200D 1F37C|woman feeding baby|1|25\n1F468 200D 1F37C|man feeding baby|1|25\n1F9D1 200D 1F37C|person feeding baby|1|25\n1F47C|baby angel|1|26\n1F385|Santa Claus|1|26\n1F936|Mrs. Claus|1|26\n1F9D1 200D 1F384|mx claus|1|26\n1F9B8|superhero|1|26\n1F9B8 200D 2642 FE0F|man superhero|1|26\n1F9B8 200D 2640 FE0F|woman superhero|1|26\n1F9B9|supervillain|1|26\n1F9B9 200D 2642 FE0F|man supervillain|1|26\n1F9B9 200D 2640 FE0F|woman supervillain|1|26\n1F9D9|mage|1|26\n1F9D9 200D 2642 FE0F|man mage|1|26\n1F9D9 200D 2640 FE0F|woman mage|1|26\n1F9DA|fairy|1|26\n1F9DA 200D 2642 FE0F|man fairy|1|26\n1F9DA 200D 2640 FE0F|woman fairy|1|26\n1F9DB|vampire|1|26\n1F9DB 200D 2642 FE0F|man vampire|1|26\n1F9DB 200D 2640 FE0F|woman vampire|1|26\n1F9DC|merperson|1|26\n1F9DC 200D 2642 FE0F|merman|1|26\n1F9DC 200D 2640 FE0F|mermaid|1|26\n1F9DD|elf|1|26\n1F9DD 200D 2642 FE0F|man elf|1|26\n1F9DD 200D 2640 FE0F|woman elf|1|26\n1F9DE|genie|1|26\n1F9DE 200D 2642 FE0F|man genie|1|26\n1F9DE 200D 2640 FE0F|woman genie|1|26\n1F9DF|zombie|1|26\n1F9DF 200D 2642 FE0F|man zombie|1|26\n1F9DF 200D 2640 FE0F|woman zombie|1|26\n1F9CC|troll|1|26\n1F486|person getting massage|1|27\n1F486 200D 2642 FE0F|man getting massage|1|27\n1F486 200D 2640 FE0F|woman getting massage|1|27\n1F487|person getting haircut|1|27\n1F487 200D 2642 FE0F|man getting haircut|1|27\n1F487 200D 2640 FE0F|woman getting haircut|1|27\n1F6B6|person walking|1|27\n1F6B6 200D 2642 FE0F|man walking|1|27\n1F6B6 200D 2640 FE0F|woman walking|1|27\n1F6B6 200D 27A1 FE0F|person walking facing right|1|27\n1F6B6 200D 2640 FE0F 200D 27A1 FE0F|woman walking facing right|1|27\n1F6B6 200D 2642 FE0F 200D 27A1 FE0F|man walking facing right|1|27\n1F9CD|person standing|1|27\n1F9CD 200D 2642 FE0F|man standing|1|27\n1F9CD 200D 2640 FE0F|woman standing|1|27\n1F9CE|person kneeling|1|27\n1F9CE 200D 2642 FE0F|man kneeling|1|27\n1F9CE 200D 2640 FE0F|woman kneeling|1|27\n1F9CE 200D 27A1 FE0F|person kneeling facing right|1|27\n1F9CE 200D 2640 FE0F 200D 27A1 FE0F|woman kneeling facing right|1|27\n1F9CE 200D 2642 FE0F 200D 27A1 FE0F|man kneeling facing right|1|27\n1F9D1 200D 1F9AF|person with white cane|1|27\n1F9D1 200D 1F9AF 200D 27A1 FE0F|person with white cane facing right|1|27\n1F468 200D 1F9AF|man with white cane|1|27\n1F468 200D 1F9AF 200D 27A1 FE0F|man with white cane facing right|1|27\n1F469 200D 1F9AF|woman with white cane|1|27\n1F469 200D 1F9AF 200D 27A1 FE0F|woman with white cane facing right|1|27\n1F9D1 200D 1F9BC|person in motorized wheelchair|1|27\n1F9D1 200D 1F9BC 200D 27A1 FE0F|person in motorized wheelchair facing right|1|27\n1F468 200D 1F9BC|man in motorized wheelchair|1|27\n1F468 200D 1F9BC 200D 27A1 FE0F|man in motorized wheelchair facing right|1|27\n1F469 200D 1F9BC|woman in motorized wheelchair|1|27\n1F469 200D 1F9BC 200D 27A1 FE0F|woman in motorized wheelchair facing right|1|27\n1F9D1 200D 1F9BD|person in manual wheelchair|1|27\n1F9D1 200D 1F9BD 200D 27A1 FE0F|person in manual wheelchair facing right|1|27\n1F468 200D 1F9BD|man in manual wheelchair|1|27\n1F468 200D 1F9BD 200D 27A1 FE0F|man in manual wheelchair facing right|1|27\n1F469 200D 1F9BD|woman in manual wheelchair|1|27\n1F469 200D 1F9BD 200D 27A1 FE0F|woman in manual wheelchair facing right|1|27\n1F3C3|person running|1|27\n1F3C3 200D 2642 FE0F|man running|1|27\n1F3C3 200D 2640 FE0F|woman running|1|27\n1F3C3 200D 27A1 FE0F|person running facing right|1|27\n1F3C3 200D 2640 FE0F 200D 27A1 FE0F|woman running facing right|1|27\n1F3C3 200D 2642 FE0F 200D 27A1 FE0F|man running facing right|1|27\n1F483|woman dancing|1|27\n1F57A|man dancing|1|27\n1F574 FE0F|person in suit levitating|1|27\n1F46F|people with bunny ears|1|27\n1F46F 200D 2642 FE0F|men with bunny ears|1|27\n1F46F 200D 2640 FE0F|women with bunny ears|1|27\n1F9D6|person in steamy room|1|27\n1F9D6 200D 2642 FE0F|man in steamy room|1|27\n1F9D6 200D 2640 FE0F|woman in steamy room|1|27\n1F9D7|person climbing|1|27\n1F9D7 200D 2642 FE0F|man climbing|1|27\n1F9D7 200D 2640 FE0F|woman climbing|1|27\n1F93A|person fencing|1|28\n1F3C7|horse racing|1|28\n26F7 FE0F|skier|1|28\n1F3C2|snowboarder|1|28\n1F3CC FE0F|person golfing|1|28\n1F3CC FE0F 200D 2642 FE0F|man golfing|1|28\n1F3CC FE0F 200D 2640 FE0F|woman golfing|1|28\n1F3C4|person surfing|1|28\n1F3C4 200D 2642 FE0F|man surfing|1|28\n1F3C4 200D 2640 FE0F|woman surfing|1|28\n1F6A3|person rowing boat|1|28\n1F6A3 200D 2642 FE0F|man rowing boat|1|28\n1F6A3 200D 2640 FE0F|woman rowing boat|1|28\n1F3CA|person swimming|1|28\n1F3CA 200D 2642 FE0F|man swimming|1|28\n1F3CA 200D 2640 FE0F|woman swimming|1|28\n26F9 FE0F|person bouncing ball|1|28\n26F9 FE0F 200D 2642 FE0F|man bouncing ball|1|28\n26F9 FE0F 200D 2640 FE0F|woman bouncing ball|1|28\n1F3CB FE0F|person lifting weights|1|28\n1F3CB FE0F 200D 2642 FE0F|man lifting weights|1|28\n1F3CB FE0F 200D 2640 FE0F|woman lifting weights|1|28\n1F6B4|person biking|1|28\n1F6B4 200D 2642 FE0F|man biking|1|28\n1F6B4 200D 2640 FE0F|woman biking|1|28\n1F6B5|person mountain biking|1|28\n1F6B5 200D 2642 FE0F|man mountain biking|1|28\n1F6B5 200D 2640 FE0F|woman mountain biking|1|28\n1F938|person cartwheeling|1|28\n1F938 200D 2642 FE0F|man cartwheeling|1|28\n1F938 200D 2640 FE0F|woman cartwheeling|1|28\n1F93C|people wrestling|1|28\n1F93C 200D 2642 FE0F|men wrestling|1|28\n1F93C 200D 2640 FE0F|women wrestling|1|28\n1F93D|person playing water polo|1|28\n1F93D 200D 2642 FE0F|man playing water polo|1|28\n1F93D 200D 2640 FE0F|woman playing water polo|1|28\n1F93E|person playing handball|1|28\n1F93E 200D 2642 FE0F|man playing handball|1|28\n1F93E 200D 2640 FE0F|woman playing handball|1|28\n1F939|person juggling|1|28\n1F939 200D 2642 FE0F|man juggling|1|28\n1F939 200D 2640 FE0F|woman juggling|1|28\n1F9D8|person in lotus position|1|29\n1F9D8 200D 2642 FE0F|man in lotus position|1|29\n1F9D8 200D 2640 FE0F|woman in lotus position|1|29\n1F6C0|person taking bath|1|29\n1F6CC|person in bed|1|29\n1F9D1 200D 1F91D 200D 1F9D1|people holding hands|1|30\n1F46D|women holding hands|1|30\n1F46B|woman and man holding hands|1|30\n1F46C|men holding hands|1|30\n1F48F|kiss|1|30\n1F469 200D 2764 FE0F 200D 1F48B 200D 1F468|kiss: woman, man|1|30\n1F468 200D 2764 FE0F 200D 1F48B 200D 1F468|kiss: man, man|1|30\n1F469 200D 2764 FE0F 200D 1F48B 200D 1F469|kiss: woman, woman|1|30\n1F491|couple with heart|1|30\n1F469 200D 2764 FE0F 200D 1F468|couple with heart: woman, man|1|30\n1F468 200D 2764 FE0F 200D 1F468|couple with heart: man, man|1|30\n1F469 200D 2764 FE0F 200D 1F469|couple with heart: woman, woman|1|30\n1F468 200D 1F469 200D 1F466|family: man, woman, boy|1|30\n1F468 200D 1F469 200D 1F467|family: man, woman, girl|1|30\n1F468 200D 1F469 200D 1F467 200D 1F466|family: man, woman, girl, boy|1|30\n1F468 200D 1F469 200D 1F466 200D 1F466|family: man, woman, boy, boy|1|30\n1F468 200D 1F469 200D 1F467 200D 1F467|family: man, woman, girl, girl|1|30\n1F468 200D 1F468 200D 1F466|family: man, man, boy|1|30\n1F468 200D 1F468 200D 1F467|family: man, man, girl|1|30\n1F468 200D 1F468 200D 1F467 200D 1F466|family: man, man, girl, boy|1|30\n1F468 200D 1F468 200D 1F466 200D 1F466|family: man, man, boy, boy|1|30\n1F468 200D 1F468 200D 1F467 200D 1F467|family: man, man, girl, girl|1|30\n1F469 200D 1F469 200D 1F466|family: woman, woman, boy|1|30\n1F469 200D 1F469 200D 1F467|family: woman, woman, girl|1|30\n1F469 200D 1F469 200D 1F467 200D 1F466|family: woman, woman, girl, boy|1|30\n1F469 200D 1F469 200D 1F466 200D 1F466|family: woman, woman, boy, boy|1|30\n1F469 200D 1F469 200D 1F467 200D 1F467|family: woman, woman, girl, girl|1|30\n1F468 200D 1F466|family: man, boy|1|30\n1F468 200D 1F466 200D 1F466|family: man, boy, boy|1|30\n1F468 200D 1F467|family: man, girl|1|30\n1F468 200D 1F467 200D 1F466|family: man, girl, boy|1|30\n1F468 200D 1F467 200D 1F467|family: man, girl, girl|1|30\n1F469 200D 1F466|family: woman, boy|1|30\n1F469 200D 1F466 200D 1F466|family: woman, boy, boy|1|30\n1F469 200D 1F467|family: woman, girl|1|30\n1F469 200D 1F467 200D 1F466|family: woman, girl, boy|1|30\n1F469 200D 1F467 200D 1F467|family: woman, girl, girl|1|30\n1F5E3 FE0F|speaking head|1|31\n1F464|bust in silhouette|1|31\n1F465|busts in silhouette|1|31\n1FAC2|people hugging|1|31\n1F46A|family|1|31\n1F9D1 200D 1F9D1 200D 1F9D2|family: adult, adult, child|1|31\n1F9D1 200D 1F9D1 200D 1F9D2 200D 1F9D2|family: adult, adult, child, child|1|31\n1F9D1 200D 1F9D2|family: adult, child|1|31\n1F9D1 200D 1F9D2 200D 1F9D2|family: adult, child, child|1|31\n1F463|footprints|1|31\n1F435|monkey face|2|32\n1F412|monkey|2|32\n1F98D|gorilla|2|32\n1F9A7|orangutan|2|32\n1F436|dog face|2|32\n1F415|dog|2|32\n1F9AE|guide dog|2|32\n1F415 200D 1F9BA|service dog|2|32\n1F429|poodle|2|32\n1F43A|wolf|2|32\n1F98A|fox|2|32\n1F99D|raccoon|2|32\n1F431|cat face|2|32\n1F408|cat|2|32\n1F408 200D 2B1B|black cat|2|32\n1F981|lion|2|32\n1F42F|tiger face|2|32\n1F405|tiger|2|32\n1F406|leopard|2|32\n1F434|horse face|2|32\n1FACE|moose|2|32\n1FACF|donkey|2|32\n1F40E|horse|2|32\n1F984|unicorn|2|32\n1F993|zebra|2|32\n1F98C|deer|2|32\n1F9AC|bison|2|32\n1F42E|cow face|2|32\n1F402|ox|2|32\n1F403|water buffalo|2|32\n1F404|cow|2|32\n1F437|pig face|2|32\n1F416|pig|2|32\n1F417|boar|2|32\n1F43D|pig nose|2|32\n1F40F|ram|2|32\n1F411|ewe|2|32\n1F410|goat|2|32\n1F42A|camel|2|32\n1F42B|two-hump camel|2|32\n1F999|llama|2|32\n1F992|giraffe|2|32\n1F418|elephant|2|32\n1F9A3|mammoth|2|32\n1F98F|rhinoceros|2|32\n1F99B|hippopotamus|2|32\n1F42D|mouse face|2|32\n1F401|mouse|2|32\n1F400|rat|2|32\n1F439|hamster|2|32\n1F430|rabbit face|2|32\n1F407|rabbit|2|32\n1F43F FE0F|chipmunk|2|32\n1F9AB|beaver|2|32\n1F994|hedgehog|2|32\n1F987|bat|2|32\n1F43B|bear|2|32\n1F43B 200D 2744 FE0F|polar bear|2|32\n1F428|koala|2|32\n1F43C|panda|2|32\n1F9A5|sloth|2|32\n1F9A6|otter|2|32\n1F9A8|skunk|2|32\n1F998|kangaroo|2|32\n1F9A1|badger|2|32\n1F43E|paw prints|2|32\n1F983|turkey|2|33\n1F414|chicken|2|33\n1F413|rooster|2|33\n1F423|hatching chick|2|33\n1F424|baby chick|2|33\n1F425|front-facing baby chick|2|33\n1F426|bird|2|33\n1F427|penguin|2|33\n1F54A FE0F|dove|2|33\n1F985|eagle|2|33\n1F986|duck|2|33\n1F9A2|swan|2|33\n1F989|owl|2|33\n1F9A4|dodo|2|33\n1FAB6|feather|2|33\n1F9A9|flamingo|2|33\n1F99A|peacock|2|33\n1F99C|parrot|2|33\n1FABD|wing|2|33\n1F426 200D 2B1B|black bird|2|33\n1FABF|goose|2|33\n1F426 200D 1F525|phoenix|2|33\n1F438|frog|2|34\n1F40A|crocodile|2|35\n1F422|turtle|2|35\n1F98E|lizard|2|35\n1F40D|snake|2|35\n1F432|dragon face|2|35\n1F409|dragon|2|35\n1F995|sauropod|2|35\n1F996|T-Rex|2|35\n1F433|spouting whale|2|36\n1F40B|whale|2|36\n1F42C|dolphin|2|36\n1F9AD|seal|2|36\n1F41F|fish|2|36\n1F420|tropical fish|2|36\n1F421|blowfish|2|36\n1F988|shark|2|36\n1F419|octopus|2|36\n1F41A|spiral shell|2|36\n1FAB8|coral|2|36\n1FABC|jellyfish|2|36\n1F40C|snail|2|37\n1F98B|butterfly|2|37\n1F41B|bug|2|37\n1F41C|ant|2|37\n1F41D|honeybee|2|37\n1FAB2|beetle|2|37\n1F41E|lady beetle|2|37\n1F997|cricket|2|37\n1FAB3|cockroach|2|37\n1F577 FE0F|spider|2|37\n1F578 FE0F|spider web|2|37\n1F982|scorpion|2|37\n1F99F|mosquito|2|37\n1FAB0|fly|2|37\n1FAB1|worm|2|37\n1F9A0|microbe|2|37\n1F490|bouquet|2|38\n1F338|cherry blossom|2|38\n1F4AE|white flower|2|38\n1FAB7|lotus|2|38\n1F3F5 FE0F|rosette|2|38\n1F339|rose|2|38\n1F940|wilted flower|2|38\n1F33A|hibiscus|2|38\n1F33B|sunflower|2|38\n1F33C|blossom|2|38\n1F337|tulip|2|38\n1FABB|hyacinth|2|38\n1F331|seedling|2|39\n1FAB4|potted plant|2|39\n1F332|evergreen tree|2|39\n1F333|deciduous tree|2|39\n1F334|palm tree|2|39\n1F335|cactus|2|39\n1F33E|sheaf of rice|2|39\n1F33F|herb|2|39\n2618 FE0F|shamrock|2|39\n1F340|four leaf clover|2|39\n1F341|maple leaf|2|39\n1F342|fallen leaf|2|39\n1F343|leaf fluttering in wind|2|39\n1FAB9|empty nest|2|39\n1FABA|nest with eggs|2|39\n1F344|mushroom|2|39\n1F347|grapes|3|40\n1F348|melon|3|40\n1F349|watermelon|3|40\n1F34A|tangerine|3|40\n1F34B|lemon|3|40\n1F34B 200D 1F7E9|lime|3|40\n1F34C|banana|3|40\n1F34D|pineapple|3|40\n1F96D|mango|3|40\n1F34E|red apple|3|40\n1F34F|green apple|3|40\n1F350|pear|3|40\n1F351|peach|3|40\n1F352|cherries|3|40\n1F353|strawberry|3|40\n1FAD0|blueberries|3|40\n1F95D|kiwi fruit|3|40\n1F345|tomato|3|40\n1FAD2|olive|3|40\n1F965|coconut|3|40\n1F951|avocado|3|41\n1F346|eggplant|3|41\n1F954|potato|3|41\n1F955|carrot|3|41\n1F33D|ear of corn|3|41\n1F336 FE0F|hot pepper|3|41\n1FAD1|bell pepper|3|41\n1F952|cucumber|3|41\n1F96C|leafy green|3|41\n1F966|broccoli|3|41\n1F9C4|garlic|3|41\n1F9C5|onion|3|41\n1F95C|peanuts|3|41\n1FAD8|beans|3|41\n1F330|chestnut|3|41\n1FADA|ginger root|3|41\n1FADB|pea pod|3|41\n1F344 200D 1F7EB|brown mushroom|3|41\n1F35E|bread|3|42\n1F950|croissant|3|42\n1F956|baguette bread|3|42\n1FAD3|flatbread|3|42\n1F968|pretzel|3|42\n1F96F|bagel|3|42\n1F95E|pancakes|3|42\n1F9C7|waffle|3|42\n1F9C0|cheese wedge|3|42\n1F356|meat on bone|3|42\n1F357|poultry leg|3|42\n1F969|cut of meat|3|42\n1F953|bacon|3|42\n1F354|hamburger|3|42\n1F35F|french fries|3|42\n1F355|pizza|3|42\n1F32D|hot dog|3|42\n1F96A|sandwich|3|42\n1F32E|taco|3|42\n1F32F|burrito|3|42\n1FAD4|tamale|3|42\n1F959|stuffed flatbread|3|42\n1F9C6|falafel|3|42\n1F95A|egg|3|42\n1F373|cooking|3|42\n1F958|shallow pan of food|3|42\n1F372|pot of food|3|42\n1FAD5|fondue|3|42\n1F963|bowl with spoon|3|42\n1F957|green salad|3|42\n1F37F|popcorn|3|42\n1F9C8|butter|3|42\n1F9C2|salt|3|42\n1F96B|canned food|3|42\n1F371|bento box|3|43\n1F358|rice cracker|3|43\n1F359|rice ball|3|43\n1F35A|cooked rice|3|43\n1F35B|curry rice|3|43\n1F35C|steaming bowl|3|43\n1F35D|spaghetti|3|43\n1F360|roasted sweet potato|3|43\n1F362|oden|3|43\n1F363|sushi|3|43\n1F364|fried shrimp|3|43\n1F365|fish cake with swirl|3|43\n1F96E|moon cake|3|43\n1F361|dango|3|43\n1F95F|dumpling|3|43\n1F960|fortune cookie|3|43\n1F961|takeout box|3|43\n1F980|crab|3|44\n1F99E|lobster|3|44\n1F990|shrimp|3|44\n1F991|squid|3|44\n1F9AA|oyster|3|44\n1F366|soft ice cream|3|45\n1F367|shaved ice|3|45\n1F368|ice cream|3|45\n1F369|doughnut|3|45\n1F36A|cookie|3|45\n1F382|birthday cake|3|45\n1F370|shortcake|3|45\n1F9C1|cupcake|3|45\n1F967|pie|3|45\n1F36B|chocolate bar|3|45\n1F36C|candy|3|45\n1F36D|lollipop|3|45\n1F36E|custard|3|45\n1F36F|honey pot|3|45\n1F37C|baby bottle|3|46\n1F95B|glass of milk|3|46\n2615|hot beverage|3|46\n1FAD6|teapot|3|46\n1F375|teacup without handle|3|46\n1F376|sake|3|46\n1F37E|bottle with popping cork|3|46\n1F377|wine glass|3|46\n1F378|cocktail glass|3|46\n1F379|tropical drink|3|46\n1F37A|beer mug|3|46\n1F37B|clinking beer mugs|3|46\n1F942|clinking glasses|3|46\n1F943|tumbler glass|3|46\n1FAD7|pouring liquid|3|46\n1F964|cup with straw|3|46\n1F9CB|bubble tea|3|46\n1F9C3|beverage box|3|46\n1F9C9|mate|3|46\n1F9CA|ice|3|46\n1F962|chopsticks|3|47\n1F37D FE0F|fork and knife with plate|3|47\n1F374|fork and knife|3|47\n1F944|spoon|3|47\n1F52A|kitchen knife|3|47\n1FAD9|jar|3|47\n1F3FA|amphora|3|47\n1F30D|globe showing Europe-Africa|4|48\n1F30E|globe showing Americas|4|48\n1F30F|globe showing Asia-Australia|4|48\n1F310|globe with meridians|4|48\n1F5FA FE0F|world map|4|48\n1F5FE|map of Japan|4|48\n1F9ED|compass|4|48\n1F3D4 FE0F|snow-capped mountain|4|49\n26F0 FE0F|mountain|4|49\n1F30B|volcano|4|49\n1F5FB|mount fuji|4|49\n1F3D5 FE0F|camping|4|49\n1F3D6 FE0F|beach with umbrella|4|49\n1F3DC FE0F|desert|4|49\n1F3DD FE0F|desert island|4|49\n1F3DE FE0F|national park|4|49\n1F3DF FE0F|stadium|4|50\n1F3DB FE0F|classical building|4|50\n1F3D7 FE0F|building construction|4|50\n1F9F1|brick|4|50\n1FAA8|rock|4|50\n1FAB5|wood|4|50\n1F6D6|hut|4|50\n1F3D8 FE0F|houses|4|50\n1F3DA FE0F|derelict house|4|50\n1F3E0|house|4|50\n1F3E1|house with garden|4|50\n1F3E2|office building|4|50\n1F3E3|Japanese post office|4|50\n1F3E4|post office|4|50\n1F3E5|hospital|4|50\n1F3E6|bank|4|50\n1F3E8|hotel|4|50\n1F3E9|love hotel|4|50\n1F3EA|convenience store|4|50\n1F3EB|school|4|50\n1F3EC|department store|4|50\n1F3ED|factory|4|50\n1F3EF|Japanese castle|4|50\n1F3F0|castle|4|50\n1F492|wedding|4|50\n1F5FC|Tokyo tower|4|50\n1F5FD|Statue of Liberty|4|50\n26EA|church|4|51\n1F54C|mosque|4|51\n1F6D5|hindu temple|4|51\n1F54D|synagogue|4|51\n26E9 FE0F|shinto shrine|4|51\n1F54B|kaaba|4|51\n26F2|fountain|4|52\n26FA|tent|4|52\n1F301|foggy|4|52\n1F303|night with stars|4|52\n1F3D9 FE0F|cityscape|4|52\n1F304|sunrise over mountains|4|52\n1F305|sunrise|4|52\n1F306|cityscape at dusk|4|52\n1F307|sunset|4|52\n1F309|bridge at night|4|52\n2668 FE0F|hot springs|4|52\n1F3A0|carousel horse|4|52\n1F6DD|playground slide|4|52\n1F3A1|ferris wheel|4|52\n1F3A2|roller coaster|4|52\n1F488|barber pole|4|52\n1F3AA|circus tent|4|52\n1F682|locomotive|4|53\n1F683|railway car|4|53\n1F684|high-speed train|4|53\n1F685|bullet train|4|53\n1F686|train|4|53\n1F687|metro|4|53\n1F688|light rail|4|53\n1F689|station|4|53\n1F68A|tram|4|53\n1F69D|monorail|4|53\n1F69E|mountain railway|4|53\n1F68B|tram car|4|53\n1F68C|bus|4|53\n1F68D|oncoming bus|4|53\n1F68E|trolleybus|4|53\n1F690|minibus|4|53\n1F691|ambulance|4|53\n1F692|fire engine|4|53\n1F693|police car|4|53\n1F694|oncoming police car|4|53\n1F695|taxi|4|53\n1F696|oncoming taxi|4|53\n1F697|automobile|4|53\n1F698|oncoming automobile|4|53\n1F699|sport utility vehicle|4|53\n1F6FB|pickup truck|4|53\n1F69A|delivery truck|4|53\n1F69B|articulated lorry|4|53\n1F69C|tractor|4|53\n1F3CE FE0F|racing car|4|53\n1F3CD FE0F|motorcycle|4|53\n1F6F5|motor scooter|4|53\n1F9BD|manual wheelchair|4|53\n1F9BC|motorized wheelchair|4|53\n1F6FA|auto rickshaw|4|53\n1F6B2|bicycle|4|53\n1F6F4|kick scooter|4|53\n1F6F9|skateboard|4|53\n1F6FC|roller skate|4|53\n1F68F|bus stop|4|53\n1F6E3 FE0F|motorway|4|53\n1F6E4 FE0F|railway track|4|53\n1F6E2 FE0F|oil drum|4|53\n26FD|fuel pump|4|53\n1F6DE|wheel|4|53\n1F6A8|police car light|4|53\n1F6A5|horizontal traffic light|4|53\n1F6A6|vertical traffic light|4|53\n1F6D1|stop sign|4|53\n1F6A7|construction|4|53\n2693|anchor|4|54\n1F6DF|ring buoy|4|54\n26F5|sailboat|4|54\n1F6F6|canoe|4|54\n1F6A4|speedboat|4|54\n1F6F3 FE0F|passenger ship|4|54\n26F4 FE0F|ferry|4|54\n1F6E5 FE0F|motor boat|4|54\n1F6A2|ship|4|54\n2708 FE0F|airplane|4|55\n1F6E9 FE0F|small airplane|4|55\n1F6EB|airplane departure|4|55\n1F6EC|airplane arrival|4|55\n1FA82|parachute|4|55\n1F4BA|seat|4|55\n1F681|helicopter|4|55\n1F69F|suspension railway|4|55\n1F6A0|mountain cableway|4|55\n1F6A1|aerial tramway|4|55\n1F6F0 FE0F|satellite|4|55\n1F680|rocket|4|55\n1F6F8|flying saucer|4|55\n1F6CE FE0F|bellhop bell|4|56\n1F9F3|luggage|4|56\n231B|hourglass done|4|57\n23F3|hourglass not done|4|57\n231A|watch|4|57\n23F0|alarm clock|4|57\n23F1 FE0F|stopwatch|4|57\n23F2 FE0F|timer clock|4|57\n1F570 FE0F|mantelpiece clock|4|57\n1F55B|twelve o\u2019clock|4|57\n1F567|twelve-thirty|4|57\n1F550|one o\u2019clock|4|57\n1F55C|one-thirty|4|57\n1F551|two o\u2019clock|4|57\n1F55D|two-thirty|4|57\n1F552|three o\u2019clock|4|57\n1F55E|three-thirty|4|57\n1F553|four o\u2019clock|4|57\n1F55F|four-thirty|4|57\n1F554|five o\u2019clock|4|57\n1F560|five-thirty|4|57\n1F555|six o\u2019clock|4|57\n1F561|six-thirty|4|57\n1F556|seven o\u2019clock|4|57\n1F562|seven-thirty|4|57\n1F557|eight o\u2019clock|4|57\n1F563|eight-thirty|4|57\n1F558|nine o\u2019clock|4|57\n1F564|nine-thirty|4|57\n1F559|ten o\u2019clock|4|57\n1F565|ten-thirty|4|57\n1F55A|eleven o\u2019clock|4|57\n1F566|eleven-thirty|4|57\n1F311|new moon|4|58\n1F312|waxing crescent moon|4|58\n1F313|first quarter moon|4|58\n1F314|waxing gibbous moon|4|58\n1F315|full moon|4|58\n1F316|waning gibbous moon|4|58\n1F317|last quarter moon|4|58\n1F318|waning crescent moon|4|58\n1F319|crescent moon|4|58\n1F31A|new moon face|4|58\n1F31B|first quarter moon face|4|58\n1F31C|last quarter moon face|4|58\n1F321 FE0F|thermometer|4|58\n2600 FE0F|sun|4|58\n1F31D|full moon face|4|58\n1F31E|sun with face|4|58\n1FA90|ringed planet|4|58\n2B50|star|4|58\n1F31F|glowing star|4|58\n1F320|shooting star|4|58\n1F30C|milky way|4|58\n2601 FE0F|cloud|4|58\n26C5|sun behind cloud|4|58\n26C8 FE0F|cloud with lightning and rain|4|58\n1F324 FE0F|sun behind small cloud|4|58\n1F325 FE0F|sun behind large cloud|4|58\n1F326 FE0F|sun behind rain cloud|4|58\n1F327 FE0F|cloud with rain|4|58\n1F328 FE0F|cloud with snow|4|58\n1F329 FE0F|cloud with lightning|4|58\n1F32A FE0F|tornado|4|58\n1F32B FE0F|fog|4|58\n1F32C FE0F|wind face|4|58\n1F300|cyclone|4|58\n1F308|rainbow|4|58\n1F302|closed umbrella|4|58\n2602 FE0F|umbrella|4|58\n2614|umbrella with rain drops|4|58\n26F1 FE0F|umbrella on ground|4|58\n26A1|high voltage|4|58\n2744 FE0F|snowflake|4|58\n2603 FE0F|snowman|4|58\n26C4|snowman without snow|4|58\n2604 FE0F|comet|4|58\n1F525|fire|4|58\n1F4A7|droplet|4|58\n1F30A|water wave|4|58\n1F383|jack-o-lantern|5|59\n1F384|Christmas tree|5|59\n1F386|fireworks|5|59\n1F387|sparkler|5|59\n1F9E8|firecracker|5|59\n2728|sparkles|5|59\n1F388|balloon|5|59\n1F389|party popper|5|59\n1F38A|confetti ball|5|59\n1F38B|tanabata tree|5|59\n1F38D|pine decoration|5|59\n1F38E|Japanese dolls|5|59\n1F38F|carp streamer|5|59\n1F390|wind chime|5|59\n1F391|moon viewing ceremony|5|59\n1F9E7|red envelope|5|59\n1F380|ribbon|5|59\n1F381|wrapped gift|5|59\n1F397 FE0F|reminder ribbon|5|59\n1F39F FE0F|admission tickets|5|59\n1F3AB|ticket|5|59\n1F396 FE0F|military medal|5|60\n1F3C6|trophy|5|60\n1F3C5|sports medal|5|60\n1F947|1st place medal|5|60\n1F948|2nd place medal|5|60\n1F949|3rd place medal|5|60\n26BD|soccer ball|5|61\n26BE|baseball|5|61\n1F94E|softball|5|61\n1F3C0|basketball|5|61\n1F3D0|volleyball|5|61\n1F3C8|american football|5|61\n1F3C9|rugby football|5|61\n1F3BE|tennis|5|61\n1F94F|flying disc|5|61\n1F3B3|bowling|5|61\n1F3CF|cricket game|5|61\n1F3D1|field hockey|5|61\n1F3D2|ice hockey|5|61\n1F94D|lacrosse|5|61\n1F3D3|ping pong|5|61\n1F3F8|badminton|5|61\n1F94A|boxing glove|5|61\n1F94B|martial arts uniform|5|61\n1F945|goal net|5|61\n26F3|flag in hole|5|61\n26F8 FE0F|ice skate|5|61\n1F3A3|fishing pole|5|61\n1F93F|diving mask|5|61\n1F3BD|running shirt|5|61\n1F3BF|skis|5|61\n1F6F7|sled|5|61\n1F94C|curling stone|5|61\n1F3AF|bullseye|5|62\n1FA80|yo-yo|5|62\n1FA81|kite|5|62\n1F52B|water pistol|5|62\n1F3B1|pool 8 ball|5|62\n1F52E|crystal ball|5|62\n1FA84|magic wand|5|62\n1F3AE|video game|5|62\n1F579 FE0F|joystick|5|62\n1F3B0|slot machine|5|62\n1F3B2|game die|5|62\n1F9E9|puzzle piece|5|62\n1F9F8|teddy bear|5|62\n1FA85|pi\u00f1ata|5|62\n1FAA9|mirror ball|5|62\n1FA86|nesting dolls|5|62\n2660 FE0F|spade suit|5|62\n2665 FE0F|heart suit|5|62\n2666 FE0F|diamond suit|5|62\n2663 FE0F|club suit|5|62\n265F FE0F|chess pawn|5|62\n1F0CF|joker|5|62\n1F004|mahjong red dragon|5|62\n1F3B4|flower playing cards|5|62\n1F3AD|performing arts|5|63\n1F5BC FE0F|framed picture|5|63\n1F3A8|artist palette|5|63\n1F9F5|thread|5|63\n1FAA1|sewing needle|5|63\n1F9F6|yarn|5|63\n1FAA2|knot|5|63\n1F453|glasses|6|64\n1F576 FE0F|sunglasses|6|64\n1F97D|goggles|6|64\n1F97C|lab coat|6|64\n1F9BA|safety vest|6|64\n1F454|necktie|6|64\n1F455|t-shirt|6|64\n1F456|jeans|6|64\n1F9E3|scarf|6|64\n1F9E4|gloves|6|64\n1F9E5|coat|6|64\n1F9E6|socks|6|64\n1F457|dress|6|64\n1F458|kimono|6|64\n1F97B|sari|6|64\n1FA71|one-piece swimsuit|6|64\n1FA72|briefs|6|64\n1FA73|shorts|6|64\n1F459|bikini|6|64\n1F45A|woman\u2019s clothes|6|64\n1FAAD|folding hand fan|6|64\n1F45B|purse|6|64\n1F45C|handbag|6|64\n1F45D|clutch bag|6|64\n1F6CD FE0F|shopping bags|6|64\n1F392|backpack|6|64\n1FA74|thong sandal|6|64\n1F45E|man\u2019s shoe|6|64\n1F45F|running shoe|6|64\n1F97E|hiking boot|6|64\n1F97F|flat shoe|6|64\n1F460|high-heeled shoe|6|64\n1F461|woman\u2019s sandal|6|64\n1FA70|ballet shoes|6|64\n1F462|woman\u2019s boot|6|64\n1FAAE|hair pick|6|64\n1F451|crown|6|64\n1F452|woman\u2019s hat|6|64\n1F3A9|top hat|6|64\n1F393|graduation cap|6|64\n1F9E2|billed cap|6|64\n1FA96|military helmet|6|64\n26D1 FE0F|rescue worker\u2019s helmet|6|64\n1F4FF|prayer beads|6|64\n1F484|lipstick|6|64\n1F48D|ring|6|64\n1F48E|gem stone|6|64\n1F507|muted speaker|6|65\n1F508|speaker low volume|6|65\n1F509|speaker medium volume|6|65\n1F50A|speaker high volume|6|65\n1F4E2|loudspeaker|6|65\n1F4E3|megaphone|6|65\n1F4EF|postal horn|6|65\n1F514|bell|6|65\n1F515|bell with slash|6|65\n1F3BC|musical score|6|66\n1F3B5|musical note|6|66\n1F3B6|musical notes|6|66\n1F399 FE0F|studio microphone|6|66\n1F39A FE0F|level slider|6|66\n1F39B FE0F|control knobs|6|66\n1F3A4|microphone|6|66\n1F3A7|headphone|6|66\n1F4FB|radio|6|66\n1F3B7|saxophone|6|67\n1FA97|accordion|6|67\n1F3B8|guitar|6|67\n1F3B9|musical keyboard|6|67\n1F3BA|trumpet|6|67\n1F3BB|violin|6|67\n1FA95|banjo|6|67\n1F941|drum|6|67\n1FA98|long drum|6|67\n1FA87|maracas|6|67\n1FA88|flute|6|67\n1F4F1|mobile phone|6|68\n1F4F2|mobile phone with arrow|6|68\n260E FE0F|telephone|6|68\n1F4DE|telephone receiver|6|68\n1F4DF|pager|6|68\n1F4E0|fax machine|6|68\n1F50B|battery|6|69\n1FAAB|low battery|6|69\n1F50C|electric plug|6|69\n1F4BB|laptop|6|69\n1F5A5 FE0F|desktop computer|6|69\n1F5A8 FE0F|printer|6|69\n2328 FE0F|keyboard|6|69\n1F5B1 FE0F|computer mouse|6|69\n1F5B2 FE0F|trackball|6|69\n1F4BD|computer disk|6|69\n1F4BE|floppy disk|6|69\n1F4BF|optical disk|6|69\n1F4C0|dvd|6|69\n1F9EE|abacus|6|69\n1F3A5|movie camera|6|70\n1F39E FE0F|film frames|6|70\n1F4FD FE0F|film projector|6|70\n1F3AC|clapper board|6|70\n1F4FA|television|6|70\n1F4F7|camera|6|70\n1F4F8|camera with flash|6|70\n1F4F9|video camera|6|70\n1F4FC|videocassette|6|70\n1F50D|magnifying glass tilted left|6|70\n1F50E|magnifying glass tilted right|6|70\n1F56F FE0F|candle|6|70\n1F4A1|light bulb|6|70\n1F526|flashlight|6|70\n1F3EE|red paper lantern|6|70\n1FA94|diya lamp|6|70\n1F4D4|notebook with decorative cover|6|71\n1F4D5|closed book|6|71\n1F4D6|open book|6|71\n1F4D7|green book|6|71\n1F4D8|blue book|6|71\n1F4D9|orange book|6|71\n1F4DA|books|6|71\n1F4D3|notebook|6|71\n1F4D2|ledger|6|71\n1F4C3|page with curl|6|71\n1F4DC|scroll|6|71\n1F4C4|page facing up|6|71\n1F4F0|newspaper|6|71\n1F5DE FE0F|rolled-up newspaper|6|71\n1F4D1|bookmark tabs|6|71\n1F516|bookmark|6|71\n1F3F7 FE0F|label|6|71\n1F4B0|money bag|6|72\n1FA99|coin|6|72\n1F4B4|yen banknote|6|72\n1F4B5|dollar banknote|6|72\n1F4B6|euro banknote|6|72\n1F4B7|pound banknote|6|72\n1F4B8|money with wings|6|72\n1F4B3|credit card|6|72\n1F9FE|receipt|6|72\n1F4B9|chart increasing with yen|6|72\n2709 FE0F|envelope|6|73\n1F4E7|e-mail|6|73\n1F4E8|incoming envelope|6|73\n1F4E9|envelope with arrow|6|73\n1F4E4|outbox tray|6|73\n1F4E5|inbox tray|6|73\n1F4E6|package|6|73\n1F4EB|closed mailbox with raised flag|6|73\n1F4EA|closed mailbox with lowered flag|6|73\n1F4EC|open mailbox with raised flag|6|73\n1F4ED|open mailbox with lowered flag|6|73\n1F4EE|postbox|6|73\n1F5F3 FE0F|ballot box with ballot|6|73\n270F FE0F|pencil|6|74\n2712 FE0F|black nib|6|74\n1F58B FE0F|fountain pen|6|74\n1F58A FE0F|pen|6|74\n1F58C FE0F|paintbrush|6|74\n1F58D FE0F|crayon|6|74\n1F4DD|memo|6|74\n1F4BC|briefcase|6|75\n1F4C1|file folder|6|75\n1F4C2|open file folder|6|75\n1F5C2 FE0F|card index dividers|6|75\n1F4C5|calendar|6|75\n1F4C6|tear-off calendar|6|75\n1F5D2 FE0F|spiral notepad|6|75\n1F5D3 FE0F|spiral calendar|6|75\n1F4C7|card index|6|75\n1F4C8|chart increasing|6|75\n1F4C9|chart decreasing|6|75\n1F4CA|bar chart|6|75\n1F4CB|clipboard|6|75\n1F4CC|pushpin|6|75\n1F4CD|round pushpin|6|75\n1F4CE|paperclip|6|75\n1F587 FE0F|linked paperclips|6|75\n1F4CF|straight ruler|6|75\n1F4D0|triangular ruler|6|75\n2702 FE0F|scissors|6|75\n1F5C3 FE0F|card file box|6|75\n1F5C4 FE0F|file cabinet|6|75\n1F5D1 FE0F|wastebasket|6|75\n1F512|locked|6|76\n1F513|unlocked|6|76\n1F50F|locked with pen|6|76\n1F510|locked with key|6|76\n1F511|key|6|76\n1F5DD FE0F|old key|6|76\n1F528|hammer|6|77\n1FA93|axe|6|77\n26CF FE0F|pick|6|77\n2692 FE0F|hammer and pick|6|77\n1F6E0 FE0F|hammer and wrench|6|77\n1F5E1 FE0F|dagger|6|77\n2694 FE0F|crossed swords|6|77\n1F4A3|bomb|6|77\n1FA83|boomerang|6|77\n1F3F9|bow and arrow|6|77\n1F6E1 FE0F|shield|6|77\n1FA9A|carpentry saw|6|77\n1F527|wrench|6|77\n1FA9B|screwdriver|6|77\n1F529|nut and bolt|6|77\n2699 FE0F|gear|6|77\n1F5DC FE0F|clamp|6|77\n2696 FE0F|balance scale|6|77\n1F9AF|white cane|6|77\n1F517|link|6|77\n26D3 FE0F 200D 1F4A5|broken chain|6|77\n26D3 FE0F|chains|6|77\n1FA9D|hook|6|77\n1F9F0|toolbox|6|77\n1F9F2|magnet|6|77\n1FA9C|ladder|6|77\n2697 FE0F|alembic|6|78\n1F9EA|test tube|6|78\n1F9EB|petri dish|6|78\n1F9EC|dna|6|78\n1F52C|microscope|6|78\n1F52D|telescope|6|78\n1F4E1|satellite antenna|6|78\n1F489|syringe|6|79\n1FA78|drop of blood|6|79\n1F48A|pill|6|79\n1FA79|adhesive bandage|6|79\n1FA7C|crutch|6|79\n1FA7A|stethoscope|6|79\n1FA7B|x-ray|6|79\n1F6AA|door|6|80\n1F6D7|elevator|6|80\n1FA9E|mirror|6|80\n1FA9F|window|6|80\n1F6CF FE0F|bed|6|80\n1F6CB FE0F|couch and lamp|6|80\n1FA91|chair|6|80\n1F6BD|toilet|6|80\n1FAA0|plunger|6|80\n1F6BF|shower|6|80\n1F6C1|bathtub|6|80\n1FAA4|mouse trap|6|80\n1FA92|razor|6|80\n1F9F4|lotion bottle|6|80\n1F9F7|safety pin|6|80\n1F9F9|broom|6|80\n1F9FA|basket|6|80\n1F9FB|roll of paper|6|80\n1FAA3|bucket|6|80\n1F9FC|soap|6|80\n1FAE7|bubbles|6|80\n1FAA5|toothbrush|6|80\n1F9FD|sponge|6|80\n1F9EF|fire extinguisher|6|80\n1F6D2|shopping cart|6|80\n1F6AC|cigarette|6|81\n26B0 FE0F|coffin|6|81\n1FAA6|headstone|6|81\n26B1 FE0F|funeral urn|6|81\n1F9FF|nazar amulet|6|81\n1FAAC|hamsa|6|81\n1F5FF|moai|6|81\n1FAA7|placard|6|81\n1FAAA|identification card|6|81\n1F3E7|ATM sign|7|82\n1F6AE|litter in bin sign|7|82\n1F6B0|potable water|7|82\n267F|wheelchair symbol|7|82\n1F6B9|men\u2019s room|7|82\n1F6BA|women\u2019s room|7|82\n1F6BB|restroom|7|82\n1F6BC|baby symbol|7|82\n1F6BE|water closet|7|82\n1F6C2|passport control|7|82\n1F6C3|customs|7|82\n1F6C4|baggage claim|7|82\n1F6C5|left luggage|7|82\n26A0 FE0F|warning|7|83\n1F6B8|children crossing|7|83\n26D4|no entry|7|83\n1F6AB|prohibited|7|83\n1F6B3|no bicycles|7|83\n1F6AD|no smoking|7|83\n1F6AF|no littering|7|83\n1F6B1|non-potable water|7|83\n1F6B7|no pedestrians|7|83\n1F4F5|no mobile phones|7|83\n1F51E|no one under eighteen|7|83\n2622 FE0F|radioactive|7|83\n2623 FE0F|biohazard|7|83\n2B06 FE0F|up arrow|7|84\n2197 FE0F|up-right arrow|7|84\n27A1 FE0F|right arrow|7|84\n2198 FE0F|down-right arrow|7|84\n2B07 FE0F|down arrow|7|84\n2199 FE0F|down-left arrow|7|84\n2B05 FE0F|left arrow|7|84\n2196 FE0F|up-left arrow|7|84\n2195 FE0F|up-down arrow|7|84\n2194 FE0F|left-right arrow|7|84\n21A9 FE0F|right arrow curving left|7|84\n21AA FE0F|left arrow curving right|7|84\n2934 FE0F|right arrow curving up|7|84\n2935 FE0F|right arrow curving down|7|84\n1F503|clockwise vertical arrows|7|84\n1F504|counterclockwise arrows button|7|84\n1F519|BACK arrow|7|84\n1F51A|END arrow|7|84\n1F51B|ON! arrow|7|84\n1F51C|SOON arrow|7|84\n1F51D|TOP arrow|7|84\n1F6D0|place of worship|7|85\n269B FE0F|atom symbol|7|85\n1F549 FE0F|om|7|85\n2721 FE0F|star of David|7|85\n2638 FE0F|wheel of dharma|7|85\n262F FE0F|yin yang|7|85\n271D FE0F|latin cross|7|85\n2626 FE0F|orthodox cross|7|85\n262A FE0F|star and crescent|7|85\n262E FE0F|peace symbol|7|85\n1F54E|menorah|7|85\n1F52F|dotted six-pointed star|7|85\n1FAAF|khanda|7|85\n2648|Aries|7|86\n2649|Taurus|7|86\n264A|Gemini|7|86\n264B|Cancer|7|86\n264C|Leo|7|86\n264D|Virgo|7|86\n264E|Libra|7|86\n264F|Scorpio|7|86\n2650|Sagittarius|7|86\n2651|Capricorn|7|86\n2652|Aquarius|7|86\n2653|Pisces|7|86\n26CE|Ophiuchus|7|86\n1F500|shuffle tracks button|7|87\n1F501|repeat button|7|87\n1F502|repeat single button|7|87\n25B6 FE0F|play button|7|87\n23E9|fast-forward button|7|87\n23ED FE0F|next track button|7|87\n23EF FE0F|play or pause button|7|87\n25C0 FE0F|reverse button|7|87\n23EA|fast reverse button|7|87\n23EE FE0F|last track button|7|87\n1F53C|upwards button|7|87\n23EB|fast up button|7|87\n1F53D|downwards button|7|87\n23EC|fast down button|7|87\n23F8 FE0F|pause button|7|87\n23F9 FE0F|stop button|7|87\n23FA FE0F|record button|7|87\n23CF FE0F|eject button|7|87\n1F3A6|cinema|7|87\n1F505|dim button|7|87\n1F506|bright button|7|87\n1F4F6|antenna bars|7|87\n1F6DC|wireless|7|87\n1F4F3|vibration mode|7|87\n1F4F4|mobile phone off|7|87\n2640 FE0F|female sign|7|88\n2642 FE0F|male sign|7|88\n26A7 FE0F|transgender symbol|7|88\n2716 FE0F|multiply|7|89\n2795|plus|7|89\n2796|minus|7|89\n2797|divide|7|89\n1F7F0|heavy equals sign|7|89\n267E FE0F|infinity|7|89\n203C FE0F|double exclamation mark|7|90\n2049 FE0F|exclamation question mark|7|90\n2753|red question mark|7|90\n2754|white question mark|7|90\n2755|white exclamation mark|7|90\n2757|red exclamation mark|7|90\n3030 FE0F|wavy dash|7|90\n1F4B1|currency exchange|7|91\n1F4B2|heavy dollar sign|7|91\n2695 FE0F|medical symbol|7|92\n267B FE0F|recycling symbol|7|92\n269C FE0F|fleur-de-lis|7|92\n1F531|trident emblem|7|92\n1F4DB|name badge|7|92\n1F530|Japanese symbol for beginner|7|92\n2B55|hollow red circle|7|92\n2705|check mark button|7|92\n2611 FE0F|check box with check|7|92\n2714 FE0F|check mark|7|92\n274C|cross mark|7|92\n274E|cross mark button|7|92\n27B0|curly loop|7|92\n27BF|double curly loop|7|92\n303D FE0F|part alternation mark|7|92\n2733 FE0F|eight-spoked asterisk|7|92\n2734 FE0F|eight-pointed star|7|92\n2747 FE0F|sparkle|7|92\n00A9 FE0F|copyright|7|92\n00AE FE0F|registered|7|92\n2122 FE0F|trade mark|7|92\n0023 FE0F 20E3|keycap: #|7|93\n002A FE0F 20E3|keycap: *|7|93\n0030 FE0F 20E3|keycap: 0|7|93\n0031 FE0F 20E3|keycap: 1|7|93\n0032 FE0F 20E3|keycap: 2|7|93\n0033 FE0F 20E3|keycap: 3|7|93\n0034 FE0F 20E3|keycap: 4|7|93\n0035 FE0F 20E3|keycap: 5|7|93\n0036 FE0F 20E3|keycap: 6|7|93\n0037 FE0F 20E3|keycap: 7|7|93\n0038 FE0F 20E3|keycap: 8|7|93\n0039 FE0F 20E3|keycap: 9|7|93\n1F51F|keycap: 10|7|93\n1F520|input latin uppercase|7|94\n1F521|input latin lowercase|7|94\n1F522|input numbers|7|94\n1F523|input symbols|7|94\n1F524|input latin letters|7|94\n1F170 FE0F|A button (blood type)|7|94\n1F18E|AB button (blood type)|7|94\n1F171 FE0F|B button (blood type)|7|94\n1F191|CL button|7|94\n1F192|COOL button|7|94\n1F193|FREE button|7|94\n2139 FE0F|information|7|94\n1F194|ID button|7|94\n24C2 FE0F|circled M|7|94\n1F195|NEW button|7|94\n1F196|NG button|7|94\n1F17E FE0F|O button (blood type)|7|94\n1F197|OK button|7|94\n1F17F FE0F|P button|7|94\n1F198|SOS button|7|94\n1F199|UP! button|7|94\n1F19A|VS button|7|94\n1F201|Japanese \u201chere\u201d button|7|94\n1F202 FE0F|Japanese \u201cservice charge\u201d button|7|94\n1F237 FE0F|Japanese \u201cmonthly amount\u201d button|7|94\n1F236|Japanese \u201cnot free of charge\u201d button|7|94\n1F22F|Japanese \u201creserved\u201d button|7|94\n1F250|Japanese \u201cbargain\u201d button|7|94\n1F239|Japanese \u201cdiscount\u201d button|7|94\n1F21A|Japanese \u201cfree of charge\u201d button|7|94\n1F232|Japanese \u201cprohibited\u201d button|7|94\n1F251|Japanese \u201cacceptable\u201d button|7|94\n1F238|Japanese \u201capplication\u201d button|7|94\n1F234|Japanese \u201cpassing grade\u201d button|7|94\n1F233|Japanese \u201cvacancy\u201d button|7|94\n3297 FE0F|Japanese \u201ccongratulations\u201d button|7|94\n3299 FE0F|Japanese \u201csecret\u201d button|7|94\n1F23A|Japanese \u201copen for business\u201d button|7|94\n1F235|Japanese \u201cno vacancy\u201d button|7|94\n1F534|red circle|7|95\n1F7E0|orange circle|7|95\n1F7E1|yellow circle|7|95\n1F7E2|green circle|7|95\n1F535|blue circle|7|95\n1F7E3|purple circle|7|95\n1F7E4|brown circle|7|95\n26AB|black circle|7|95\n26AA|white circle|7|95\n1F7E5|red square|7|95\n1F7E7|orange square|7|95\n1F7E8|yellow square|7|95\n1F7E9|green square|7|95\n1F7E6|blue square|7|95\n1F7EA|purple square|7|95\n1F7EB|brown square|7|95\n2B1B|black large square|7|95\n2B1C|white large square|7|95\n25FC FE0F|black medium square|7|95\n25FB FE0F|white medium square|7|95\n25FE|black medium-small square|7|95\n25FD|white medium-small square|7|95\n25AA FE0F|black small square|7|95\n25AB FE0F|white small square|7|95\n1F536|large orange diamond|7|95\n1F537|large blue diamond|7|95\n1F538|small orange diamond|7|95\n1F539|small blue diamond|7|95\n1F53A|red triangle pointed up|7|95\n1F53B|red triangle pointed down|7|95\n1F4A0|diamond with a dot|7|95\n1F518|radio button|7|95\n1F533|white square button|7|95\n1F532|black square button|7|95\n1F3C1|chequered flag|8|96\n1F6A9|triangular flag|8|96\n1F38C|crossed flags|8|96\n1F3F4|black flag|8|96\n1F3F3 FE0F|white flag|8|96\n1F3F3 FE0F 200D 1F308|rainbow flag|8|96\n1F3F3 FE0F 200D 26A7 FE0F|transgender flag|8|96\n1F3F4 200D 2620 FE0F|pirate flag|8|96\n1F1E6 1F1E8|flag: Ascension Island|8|97\n1F1E6 1F1E9|flag: Andorra|8|97\n1F1E6 1F1EA|flag: United Arab Emirates|8|97\n1F1E6 1F1EB|flag: Afghanistan|8|97\n1F1E6 1F1EC|flag: Antigua & Barbuda|8|97\n1F1E6 1F1EE|flag: Anguilla|8|97\n1F1E6 1F1F1|flag: Albania|8|97\n1F1E6 1F1F2|flag: Armenia|8|97\n1F1E6 1F1F4|flag: Angola|8|97\n1F1E6 1F1F6|flag: Antarctica|8|97\n1F1E6 1F1F7|flag: Argentina|8|97\n1F1E6 1F1F8|flag: American Samoa|8|97\n1F1E6 1F1F9|flag: Austria|8|97\n1F1E6 1F1FA|flag: Australia|8|97\n1F1E6 1F1FC|flag: Aruba|8|97\n1F1E6 1F1FD|flag: \u00c5land Islands|8|97\n1F1E6 1F1FF|flag: Azerbaijan|8|97\n1F1E7 1F1E6|flag: Bosnia & Herzegovina|8|97\n1F1E7 1F1E7|flag: Barbados|8|97\n1F1E7 1F1E9|flag: Bangladesh|8|97\n1F1E7 1F1EA|flag: Belgium|8|97\n1F1E7 1F1EB|flag: Burkina Faso|8|97\n1F1E7 1F1EC|flag: Bulgaria|8|97\n1F1E7 1F1ED|flag: Bahrain|8|97\n1F1E7 1F1EE|flag: Burundi|8|97\n1F1E7 1F1EF|flag: Benin|8|97\n1F1E7 1F1F1|flag: St. Barth\u00e9lemy|8|97\n1F1E7 1F1F2|flag: Bermuda|8|97\n1F1E7 1F1F3|flag: Brunei|8|97\n1F1E7 1F1F4|flag: Bolivia|8|97\n1F1E7 1F1F6|flag: Caribbean Netherlands|8|97\n1F1E7 1F1F7|flag: Brazil|8|97\n1F1E7 1F1F8|flag: Bahamas|8|97\n1F1E7 1F1F9|flag: Bhutan|8|97\n1F1E7 1F1FB|flag: Bouvet Island|8|97\n1F1E7 1F1FC|flag: Botswana|8|97\n1F1E7 1F1FE|flag: Belarus|8|97\n1F1E7 1F1FF|flag: Belize|8|97\n1F1E8 1F1E6|flag: Canada|8|97\n1F1E8 1F1E8|flag: Cocos (Keeling) Islands|8|97\n1F1E8 1F1E9|flag: Congo - Kinshasa|8|97\n1F1E8 1F1EB|flag: Central African Republic|8|97\n1F1E8 1F1EC|flag: Congo - Brazzaville|8|97\n1F1E8 1F1ED|flag: Switzerland|8|97\n1F1E8 1F1EE|flag: C\u00f4te d\u2019Ivoire|8|97\n1F1E8 1F1F0|flag: Cook Islands|8|97\n1F1E8 1F1F1|flag: Chile|8|97\n1F1E8 1F1F2|flag: Cameroon|8|97\n1F1E8 1F1F3|flag: China|8|97\n1F1E8 1F1F4|flag: Colombia|8|97\n1F1E8 1F1F5|flag: Clipperton Island|8|97\n1F1E8 1F1F7|flag: Costa Rica|8|97\n1F1E8 1F1FA|flag: Cuba|8|97\n1F1E8 1F1FB|flag: Cape Verde|8|97\n1F1E8 1F1FC|flag: Cura\u00e7ao|8|97\n1F1E8 1F1FD|flag: Christmas Island|8|97\n1F1E8 1F1FE|flag: Cyprus|8|97\n1F1E8 1F1FF|flag: Czechia|8|97\n1F1E9 1F1EA|flag: Germany|8|97\n1F1E9 1F1EC|flag: Diego Garcia|8|97\n1F1E9 1F1EF|flag: Djibouti|8|97\n1F1E9 1F1F0|flag: Denmark|8|97\n1F1E9 1F1F2|flag: Dominica|8|97\n1F1E9 1F1F4|flag: Dominican Republic|8|97\n1F1E9 1F1FF|flag: Algeria|8|97\n1F1EA 1F1E6|flag: Ceuta & Melilla|8|97\n1F1EA 1F1E8|flag: Ecuador|8|97\n1F1EA 1F1EA|flag: Estonia|8|97\n1F1EA 1F1EC|flag: Egypt|8|97\n1F1EA 1F1ED|flag: Western Sahara|8|97\n1F1EA 1F1F7|flag: Eritrea|8|97\n1F1EA 1F1F8|flag: Spain|8|97\n1F1EA 1F1F9|flag: Ethiopia|8|97\n1F1EA 1F1FA|flag: European Union|8|97\n1F1EB 1F1EE|flag: Finland|8|97\n1F1EB 1F1EF|flag: Fiji|8|97\n1F1EB 1F1F0|flag: Falkland Islands|8|97\n1F1EB 1F1F2|flag: Micronesia|8|97\n1F1EB 1F1F4|flag: Faroe Islands|8|97\n1F1EB 1F1F7|flag: France|8|97\n1F1EC 1F1E6|flag: Gabon|8|97\n1F1EC 1F1E7|flag: United Kingdom|8|97\n1F1EC 1F1E9|flag: Grenada|8|97\n1F1EC 1F1EA|flag: Georgia|8|97\n1F1EC 1F1EB|flag: French Guiana|8|97\n1F1EC 1F1EC|flag: Guernsey|8|97\n1F1EC 1F1ED|flag: Ghana|8|97\n1F1EC 1F1EE|flag: Gibraltar|8|97\n1F1EC 1F1F1|flag: Greenland|8|97\n1F1EC 1F1F2|flag: Gambia|8|97\n1F1EC 1F1F3|flag: Guinea|8|97\n1F1EC 1F1F5|flag: Guadeloupe|8|97\n1F1EC 1F1F6|flag: Equatorial Guinea|8|97\n1F1EC 1F1F7|flag: Greece|8|97\n1F1EC 1F1F8|flag: South Georgia & South Sandwich Islands|8|97\n1F1EC 1F1F9|flag: Guatemala|8|97\n1F1EC 1F1FA|flag: Guam|8|97\n1F1EC 1F1FC|flag: Guinea-Bissau|8|97\n1F1EC 1F1FE|flag: Guyana|8|97\n1F1ED 1F1F0|flag: Hong Kong SAR China|8|97\n1F1ED 1F1F2|flag: Heard & McDonald Islands|8|97\n1F1ED 1F1F3|flag: Honduras|8|97\n1F1ED 1F1F7|flag: Croatia|8|97\n1F1ED 1F1F9|flag: Haiti|8|97\n1F1ED 1F1FA|flag: Hungary|8|97\n1F1EE 1F1E8|flag: Canary Islands|8|97\n1F1EE 1F1E9|flag: Indonesia|8|97\n1F1EE 1F1EA|flag: Ireland|8|97\n1F1EE 1F1F1|flag: Israel|8|97\n1F1EE 1F1F2|flag: Isle of Man|8|97\n1F1EE 1F1F3|flag: India|8|97\n1F1EE 1F1F4|flag: British Indian Ocean Territory|8|97\n1F1EE 1F1F6|flag: Iraq|8|97\n1F1EE 1F1F7|flag: Iran|8|97\n1F1EE 1F1F8|flag: Iceland|8|97\n1F1EE 1F1F9|flag: Italy|8|97\n1F1EF 1F1EA|flag: Jersey|8|97\n1F1EF 1F1F2|flag: Jamaica|8|97\n1F1EF 1F1F4|flag: Jordan|8|97\n1F1EF 1F1F5|flag: Japan|8|97\n1F1F0 1F1EA|flag: Kenya|8|97\n1F1F0 1F1EC|flag: Kyrgyzstan|8|97\n1F1F0 1F1ED|flag: Cambodia|8|97\n1F1F0 1F1EE|flag: Kiribati|8|97\n1F1F0 1F1F2|flag: Comoros|8|97\n1F1F0 1F1F3|flag: St. Kitts & Nevis|8|97\n1F1F0 1F1F5|flag: North Korea|8|97\n1F1F0 1F1F7|flag: South Korea|8|97\n1F1F0 1F1FC|flag: Kuwait|8|97\n1F1F0 1F1FE|flag: Cayman Islands|8|97\n1F1F0 1F1FF|flag: Kazakhstan|8|97\n1F1F1 1F1E6|flag: Laos|8|97\n1F1F1 1F1E7|flag: Lebanon|8|97\n1F1F1 1F1E8|flag: St. Lucia|8|97\n1F1F1 1F1EE|flag: Liechtenstein|8|97\n1F1F1 1F1F0|flag: Sri Lanka|8|97\n1F1F1 1F1F7|flag: Liberia|8|97\n1F1F1 1F1F8|flag: Lesotho|8|97\n1F1F1 1F1F9|flag: Lithuania|8|97\n1F1F1 1F1FA|flag: Luxembourg|8|97\n1F1F1 1F1FB|flag: Latvia|8|97\n1F1F1 1F1FE|flag: Libya|8|97\n1F1F2 1F1E6|flag: Morocco|8|97\n1F1F2 1F1E8|flag: Monaco|8|97\n1F1F2 1F1E9|flag: Moldova|8|97\n1F1F2 1F1EA|flag: Montenegro|8|97\n1F1F2 1F1EB|flag: St. Martin|8|97\n1F1F2 1F1EC|flag: Madagascar|8|97\n1F1F2 1F1ED|flag: Marshall Islands|8|97\n1F1F2 1F1F0|flag: North Macedonia|8|97\n1F1F2 1F1F1|flag: Mali|8|97\n1F1F2 1F1F2|flag: Myanmar (Burma)|8|97\n1F1F2 1F1F3|flag: Mongolia|8|97\n1F1F2 1F1F4|flag: Macao SAR China|8|97\n1F1F2 1F1F5|flag: Northern Mariana Islands|8|97\n1F1F2 1F1F6|flag: Martinique|8|97\n1F1F2 1F1F7|flag: Mauritania|8|97\n1F1F2 1F1F8|flag: Montserrat|8|97\n1F1F2 1F1F9|flag: Malta|8|97\n1F1F2 1F1FA|flag: Mauritius|8|97\n1F1F2 1F1FB|flag: Maldives|8|97\n1F1F2 1F1FC|flag: Malawi|8|97\n1F1F2 1F1FD|flag: Mexico|8|97\n1F1F2 1F1FE|flag: Malaysia|8|97\n1F1F2 1F1FF|flag: Mozambique|8|97\n1F1F3 1F1E6|flag: Namibia|8|97\n1F1F3 1F1E8|flag: New Caledonia|8|97\n1F1F3 1F1EA|flag: Niger|8|97\n1F1F3 1F1EB|flag: Norfolk Island|8|97\n1F1F3 1F1EC|flag: Nigeria|8|97\n1F1F3 1F1EE|flag: Nicaragua|8|97\n1F1F3 1F1F1|flag: Netherlands|8|97\n1F1F3 1F1F4|flag: Norway|8|97\n1F1F3 1F1F5|flag: Nepal|8|97\n1F1F3 1F1F7|flag: Nauru|8|97\n1F1F3 1F1FA|flag: Niue|8|97\n1F1F3 1F1FF|flag: New Zealand|8|97\n1F1F4 1F1F2|flag: Oman|8|97\n1F1F5 1F1E6|flag: Panama|8|97\n1F1F5 1F1EA|flag: Peru|8|97\n1F1F5 1F1EB|flag: French Polynesia|8|97\n1F1F5 1F1EC|flag: Papua New Guinea|8|97\n1F1F5 1F1ED|flag: Philippines|8|97\n1F1F5 1F1F0|flag: Pakistan|8|97\n1F1F5 1F1F1|flag: Poland|8|97\n1F1F5 1F1F2|flag: St. Pierre & Miquelon|8|97\n1F1F5 1F1F3|flag: Pitcairn Islands|8|97\n1F1F5 1F1F7|flag: Puerto Rico|8|97\n1F1F5 1F1F8|flag: Palestinian Territories|8|97\n1F1F5 1F1F9|flag: Portugal|8|97\n1F1F5 1F1FC|flag: Palau|8|97\n1F1F5 1F1FE|flag: Paraguay|8|97\n1F1F6 1F1E6|flag: Qatar|8|97\n1F1F7 1F1EA|flag: R\u00e9union|8|97\n1F1F7 1F1F4|flag: Romania|8|97\n1F1F7 1F1F8|flag: Serbia|8|97\n1F1F7 1F1FA|flag: Russia|8|97\n1F1F7 1F1FC|flag: Rwanda|8|97\n1F1F8 1F1E6|flag: Saudi Arabia|8|97\n1F1F8 1F1E7|flag: Solomon Islands|8|97\n1F1F8 1F1E8|flag: Seychelles|8|97\n1F1F8 1F1E9|flag: Sudan|8|97\n1F1F8 1F1EA|flag: Sweden|8|97\n1F1F8 1F1EC|flag: Singapore|8|97\n1F1F8 1F1ED|flag: St. Helena|8|97\n1F1F8 1F1EE|flag: Slovenia|8|97\n1F1F8 1F1EF|flag: Svalbard & Jan Mayen|8|97\n1F1F8 1F1F0|flag: Slovakia|8|97\n1F1F8 1F1F1|flag: Sierra Leone|8|97\n1F1F8 1F1F2|flag: San Marino|8|97\n1F1F8 1F1F3|flag: Senegal|8|97\n1F1F8 1F1F4|flag: Somalia|8|97\n1F1F8 1F1F7|flag: Suriname|8|97\n1F1F8 1F1F8|flag: South Sudan|8|97\n1F1F8 1F1F9|flag: S\u00e3o Tom\u00e9 & Pr\u00edncipe|8|97\n1F1F8 1F1FB|flag: El Salvador|8|97\n1F1F8 1F1FD|flag: Sint Maarten|8|97\n1F1F8 1F1FE|flag: Syria|8|97\n1F1F8 1F1FF|flag: Eswatini|8|97\n1F1F9 1F1E6|flag: Tristan da Cunha|8|97\n1F1F9 1F1E8|flag: Turks & Caicos Islands|8|97\n1F1F9 1F1E9|flag: Chad|8|97\n1F1F9 1F1EB|flag: French Southern Territories|8|97\n1F1F9 1F1EC|flag: Togo|8|97\n1F1F9 1F1ED|flag: Thailand|8|97\n1F1F9 1F1EF|flag: Tajikistan|8|97\n1F1F9 1F1F0|flag: Tokelau|8|97\n1F1F9 1F1F1|flag: Timor-Leste|8|97\n1F1F9 1F1F2|flag: Turkmenistan|8|97\n1F1F9 1F1F3|flag: Tunisia|8|97\n1F1F9 1F1F4|flag: Tonga|8|97\n1F1F9 1F1F7|flag: T\u00fcrkiye|8|97\n1F1F9 1F1F9|flag: Trinidad & Tobago|8|97\n1F1F9 1F1FB|flag: Tuvalu|8|97\n1F1F9 1F1FC|flag: Taiwan|8|97\n1F1F9 1F1FF|flag: Tanzania|8|97\n1F1FA 1F1E6|flag: Ukraine|8|97\n1F1FA 1F1EC|flag: Uganda|8|97\n1F1FA 1F1F2|flag: U.S. Outlying Islands|8|97\n1F1FA 1F1F3|flag: United Nations|8|97\n1F1FA 1F1F8|flag: United States|8|97\n1F1FA 1F1FE|flag: Uruguay|8|97\n1F1FA 1F1FF|flag: Uzbekistan|8|97\n1F1FB 1F1E6|flag: Vatican City|8|97\n1F1FB 1F1E8|flag: St. Vincent & Grenadines|8|97\n1F1FB 1F1EA|flag: Venezuela|8|97\n1F1FB 1F1EC|flag: British Virgin Islands|8|97\n1F1FB 1F1EE|flag: U.S. Virgin Islands|8|97\n1F1FB 1F1F3|flag: Vietnam|8|97\n1F1FB 1F1FA|flag: Vanuatu|8|97\n1F1FC 1F1EB|flag: Wallis & Futuna|8|97\n1F1FC 1F1F8|flag: Samoa|8|97\n1F1FD 1F1F0|flag: Kosovo|8|97\n1F1FE 1F1EA|flag: Yemen|8|97\n1F1FE 1F1F9|flag: Mayotte|8|97\n1F1FF 1F1E6|flag: South Africa|8|97\n1F1FF 1F1F2|flag: Zambia|8|97\n1F1FF 1F1FC|flag: Zimbabwe|8|97\n1F3F4 E0067 E0062 E0065 E006E E0067 E007F|flag: England|8|98\n1F3F4 E0067 E0062 E0073 E0063 E0074 E007F|flag: Scotland|8|98\n1F3F4 E0067 E0062 E0077 E006C E0073 E007F|flag: Wales|8|98";
+const EMOJI_SKIN_BASES = new Set(["1F385", "1F3C2", "1F3C3", "1F3C3 200D 2640 FE0F", "1F3C3 200D 2640 FE0F 200D 27A1 FE0F", "1F3C3 200D 2642 FE0F", "1F3C3 200D 2642 FE0F 200D 27A1 FE0F", "1F3C3 200D 27A1 FE0F", "1F3C4", "1F3C4 200D 2640 FE0F", "1F3C4 200D 2642 FE0F", "1F3C7", "1F3CA", "1F3CA 200D 2640 FE0F", "1F3CA 200D 2642 FE0F", "1F3CB FE0F", "1F3CB FE0F 200D 2640 FE0F", "1F3CB FE0F 200D 2642 FE0F", "1F3CC FE0F", "1F3CC FE0F 200D 2640 FE0F", "1F3CC FE0F 200D 2642 FE0F", "1F442", "1F443", "1F446", "1F447", "1F448", "1F449", "1F44A", "1F44B", "1F44C", "1F44D", "1F44E", "1F44F", "1F450", "1F466", "1F467", "1F468", "1F468 200D 1F33E", "1F468 200D 1F373", "1F468 200D 1F37C", "1F468 200D 1F393", "1F468 200D 1F3A4", "1F468 200D 1F3A8", "1F468 200D 1F3EB", "1F468 200D 1F3ED", "1F468 200D 1F4BB", "1F468 200D 1F4BC", "1F468 200D 1F527", "1F468 200D 1F52C", "1F468 200D 1F680", "1F468 200D 1F692", "1F468 200D 1F9AF", "1F468 200D 1F9AF 200D 27A1 FE0F", "1F468 200D 1F9B0", "1F468 200D 1F9B1", "1F468 200D 1F9B2", "1F468 200D 1F9B3", "1F468 200D 1F9BC", "1F468 200D 1F9BC 200D 27A1 FE0F", "1F468 200D 1F9BD", "1F468 200D 1F9BD 200D 27A1 FE0F", "1F468 200D 2695 FE0F", "1F468 200D 2696 FE0F", "1F468 200D 2708 FE0F", "1F469", "1F469 200D 1F33E", "1F469 200D 1F373", "1F469 200D 1F37C", "1F469 200D 1F393", "1F469 200D 1F3A4", "1F469 200D 1F3A8", "1F469 200D 1F3EB", "1F469 200D 1F3ED", "1F469 200D 1F4BB", "1F469 200D 1F4BC", "1F469 200D 1F527", "1F469 200D 1F52C", "1F469 200D 1F680", "1F469 200D 1F692", "1F469 200D 1F9AF", "1F469 200D 1F9AF 200D 27A1 FE0F", "1F469 200D 1F9B0", "1F469 200D 1F9B1", "1F469 200D 1F9B2", "1F469 200D 1F9B3", "1F469 200D 1F9BC", "1F469 200D 1F9BC 200D 27A1 FE0F", "1F469 200D 1F9BD", "1F469 200D 1F9BD 200D 27A1 FE0F", "1F469 200D 2695 FE0F", "1F469 200D 2696 FE0F", "1F469 200D 2708 FE0F", "1F46B", "1F46C", "1F46D", "1F46E", "1F46E 200D 2640 FE0F", "1F46E 200D 2642 FE0F", "1F470", "1F470 200D 2640 FE0F", "1F470 200D 2642 FE0F", "1F471", "1F471 200D 2640 FE0F", "1F471 200D 2642 FE0F", "1F472", "1F473", "1F473 200D 2640 FE0F", "1F473 200D 2642 FE0F", "1F474", "1F475", "1F476", "1F477", "1F477 200D 2640 FE0F", "1F477 200D 2642 FE0F", "1F478", "1F47C", "1F481", "1F481 200D 2640 FE0F", "1F481 200D 2642 FE0F", "1F482", "1F482 200D 2640 FE0F", "1F482 200D 2642 FE0F", "1F483", "1F485", "1F486", "1F486 200D 2640 FE0F", "1F486 200D 2642 FE0F", "1F487", "1F487 200D 2640 FE0F", "1F487 200D 2642 FE0F", "1F48F", "1F491", "1F4AA", "1F574 FE0F", "1F575 FE0F", "1F575 FE0F 200D 2640 FE0F", "1F575 FE0F 200D 2642 FE0F", "1F57A", "1F590 FE0F", "1F595", "1F596", "1F645", "1F645 200D 2640 FE0F", "1F645 200D 2642 FE0F", "1F646", "1F646 200D 2640 FE0F", "1F646 200D 2642 FE0F", "1F647", "1F647 200D 2640 FE0F", "1F647 200D 2642 FE0F", "1F64B", "1F64B 200D 2640 FE0F", "1F64B 200D 2642 FE0F", "1F64C", "1F64D", "1F64D 200D 2640 FE0F", "1F64D 200D 2642 FE0F", "1F64E", "1F64E 200D 2640 FE0F", "1F64E 200D 2642 FE0F", "1F64F", "1F6A3", "1F6A3 200D 2640 FE0F", "1F6A3 200D 2642 FE0F", "1F6B4", "1F6B4 200D 2640 FE0F", "1F6B4 200D 2642 FE0F", "1F6B5", "1F6B5 200D 2640 FE0F", "1F6B5 200D 2642 FE0F", "1F6B6", "1F6B6 200D 2640 FE0F", "1F6B6 200D 2640 FE0F 200D 27A1 FE0F", "1F6B6 200D 2642 FE0F", "1F6B6 200D 2642 FE0F 200D 27A1 FE0F", "1F6B6 200D 27A1 FE0F", "1F6C0", "1F6CC", "1F90C", "1F90F", "1F918", "1F919", "1F91A", "1F91B", "1F91C", "1F91D", "1F91E", "1F91F", "1F926", "1F926 200D 2640 FE0F", "1F926 200D 2642 FE0F", "1F930", "1F931", "1F932", "1F933", "1F934", "1F935", "1F935 200D 2640 FE0F", "1F935 200D 2642 FE0F", "1F936", "1F937", "1F937 200D 2640 FE0F", "1F937 200D 2642 FE0F", "1F938", "1F938 200D 2640 FE0F", "1F938 200D 2642 FE0F", "1F939", "1F939 200D 2640 FE0F", "1F939 200D 2642 FE0F", "1F93D", "1F93D 200D 2640 FE0F", "1F93D 200D 2642 FE0F", "1F93E", "1F93E 200D 2640 FE0F", "1F93E 200D 2642 FE0F", "1F977", "1F9B5", "1F9B6", "1F9B8", "1F9B8 200D 2640 FE0F", "1F9B8 200D 2642 FE0F", "1F9B9", "1F9B9 200D 2640 FE0F", "1F9B9 200D 2642 FE0F", "1F9BB", "1F9CD", "1F9CD 200D 2640 FE0F", "1F9CD 200D 2642 FE0F", "1F9CE", "1F9CE 200D 2640 FE0F", "1F9CE 200D 2640 FE0F 200D 27A1 FE0F", "1F9CE 200D 2642 FE0F", "1F9CE 200D 2642 FE0F 200D 27A1 FE0F", "1F9CE 200D 27A1 FE0F", "1F9CF", "1F9CF 200D 2640 FE0F", "1F9CF 200D 2642 FE0F", "1F9D1", "1F9D1 200D 1F33E", "1F9D1 200D 1F373", "1F9D1 200D 1F37C", "1F9D1 200D 1F384", "1F9D1 200D 1F393", "1F9D1 200D 1F3A4", "1F9D1 200D 1F3A8", "1F9D1 200D 1F3EB", "1F9D1 200D 1F3ED", "1F9D1 200D 1F4BB", "1F9D1 200D 1F4BC", "1F9D1 200D 1F527", "1F9D1 200D 1F52C", "1F9D1 200D 1F680", "1F9D1 200D 1F692", "1F9D1 200D 1F9AF", "1F9D1 200D 1F9AF 200D 27A1 FE0F", "1F9D1 200D 1F9B0", "1F9D1 200D 1F9B1", "1F9D1 200D 1F9B2", "1F9D1 200D 1F9B3", "1F9D1 200D 1F9BC", "1F9D1 200D 1F9BC 200D 27A1 FE0F", "1F9D1 200D 1F9BD", "1F9D1 200D 1F9BD 200D 27A1 FE0F", "1F9D1 200D 2695 FE0F", "1F9D1 200D 2696 FE0F", "1F9D1 200D 2708 FE0F", "1F9D2", "1F9D3", "1F9D4", "1F9D4 200D 2640 FE0F", "1F9D4 200D 2642 FE0F", "1F9D5", "1F9D6", "1F9D6 200D 2640 FE0F", "1F9D6 200D 2642 FE0F", "1F9D7", "1F9D7 200D 2640 FE0F", "1F9D7 200D 2642 FE0F", "1F9D8", "1F9D8 200D 2640 FE0F", "1F9D8 200D 2642 FE0F", "1F9D9", "1F9D9 200D 2640 FE0F", "1F9D9 200D 2642 FE0F", "1F9DA", "1F9DA 200D 2640 FE0F", "1F9DA 200D 2642 FE0F", "1F9DB", "1F9DB 200D 2640 FE0F", "1F9DB 200D 2642 FE0F", "1F9DC", "1F9DC 200D 2640 FE0F", "1F9DC 200D 2642 FE0F", "1F9DD", "1F9DD 200D 2640 FE0F", "1F9DD 200D 2642 FE0F", "1FAC3", "1FAC4", "1FAC5", "1FAF0", "1FAF1", "1FAF2", "1FAF3", "1FAF4", "1FAF5", "1FAF6", "1FAF7", "1FAF8", "261D FE0F", "26F9 FE0F", "26F9 FE0F 200D 2640 FE0F", "26F9 FE0F 200D 2642 FE0F", "270A", "270B", "270C FE0F", "270D FE0F"]);
+const EMOJI_SKIN_TONES = [
+  ["1F3FB", "light skin tone"], ["1F3FC", "medium-light skin tone"],
+  ["1F3FD", "medium skin tone"], ["1F3FE", "medium-dark skin tone"],
+  ["1F3FF", "dark skin tone"],
+];
+let EMOJI_TABLE = null;
+function emojiTable() {
+  if (EMOJI_TABLE) return EMOJI_TABLE;
+  EMOJI_TABLE = EMOJI_DATA.split("\n").map((line) => {
+    const [cps, name, g, s] = line.split("|");
+    const codepoints = cps.split(" ");
+    return { codepoints, name, group: EMOJI_GROUPS[Number(g)], subgroup: EMOJI_SUBGROUPS[Number(s)],
+      char: String.fromCodePoint(...codepoints.map((c) => parseInt(c, 16))) };
+  });
+  return EMOJI_TABLE;
+}
+function emojiEntryOut(entry) {
+  const out = { emoji: entry.char, name: entry.name,
+    codepoints: entry.codepoints.map((c) => "U+" + c),
+    group: entry.group, subgroup: entry.subgroup,
+    keywords: entry.name.replace(/[:&,]/g, " ").split(/\s+/).filter(Boolean) };
+  if (EMOJI_SKIN_BASES.has(entry.codepoints.join(" "))) {
+    out.skinToneVariants = EMOJI_SKIN_TONES.map(([mod, label]) => {
+      const rest = entry.codepoints.slice(1);
+      if (rest[0] === "FE0F") rest.shift();
+      const cps = [entry.codepoints[0], mod, ...rest];
+      return { emoji: String.fromCodePoint(...cps.map((c) => parseInt(c, 16))),
+        name: entry.name + ": " + label, codepoints: cps.map((c) => "U+" + c) };
+    });
+  }
+  return out;
+}
+function emojiLookupProduct(p = {}) {
+  const note = "Embedded table of 1898 base emoji from Unicode Emoji 15.0 (fully-qualified set) with CLDR short names and Unicode group/subgroup; the 1875 skin-tone variants of the 316 modifier bases are derived and returned as skinToneVariants. Emoji added in Unicode 15.1/16.0 are not in the table. Search by name/keyword with {query}, or look up a symbol with {emoji}, or a codepoint with {codepoint: \"U+1F600\"}.";
+  const base = { product: "Emoji Lookup", fetchedAt: nowIso(),
+    source: "Computed in-Worker (embedded Unicode Emoji 15.0 table, no upstream)", note,
+    tableSize: 1898, unicodeEmojiVersion: "15.0" };
+  const table = emojiTable();
+  const symbolRaw = p.emoji !== undefined ? p.emoji : (p.symbol !== undefined ? p.symbol : undefined);
+  const codepointRaw = p.codepoint !== undefined ? p.codepoint : (p.code !== undefined ? p.code : undefined);
+  const queryRaw = p.query !== undefined ? p.query : (p.q !== undefined ? p.q : (p.name !== undefined ? p.name : p.keyword));
+  if (symbolRaw !== undefined || codepointRaw !== undefined) {
+    let cps;
+    if (symbolRaw !== undefined) {
+      if (typeof symbolRaw !== "string" || symbolRaw.trim() === "")
+        throw badRequest("invalid emoji (expected an emoji symbol string, e.g. {emoji: \"🚀\"})");
+      cps = [...symbolRaw.trim()].map((ch) => ch.codePointAt(0).toString(16).toUpperCase().padStart(4, "0"));
+    } else {
+      if (typeof codepointRaw !== "string" || codepointRaw.trim() === "")
+        throw badRequest("invalid codepoint (expected e.g. {codepoint: \"U+1F600\"} or \"1F600\")");
+      cps = codepointRaw.trim().toUpperCase().split(/[\s,]+/).map((t) => t.replace(/^U\+/, ""));
+      if (!cps.every((c) => /^[0-9A-F]{4,6}$/.test(c) && parseInt(c, 16) <= 0x10FFFF))
+        throw badRequest("invalid codepoint (expected hex codepoints like U+1F600, space-separated for sequences)");
+      cps = cps.map((c) => c.padStart(4, "0"));
+    }
+    const key = cps.join(" ");
+    const exact = table.find((e) => e.codepoints.join(" ") === key);
+    if (exact) return { ...base, mode: "symbol", found: true, ...emojiEntryOut(exact) };
+    // Skin-tone variant of a known base?
+    const skinIdx = cps.findIndex((c) => EMOJI_SKIN_TONES.some(([m]) => m === c));
+    if (skinIdx > 0) {
+      const stripped = cps.filter((_, i) => i !== skinIdx);
+      const label = EMOJI_SKIN_TONES.find(([m]) => m === cps[skinIdx])[1];
+      const baseEntry = table.find((e) => e.codepoints.join(" ") === stripped.join(" "))
+        || table.find((e) => e.codepoints.join(" ") === [stripped[0], "FE0F", ...stripped.slice(1)].join(" "));
+      if (baseEntry) {
+        const out = emojiEntryOut(baseEntry);
+        return { ...base, mode: "symbol", found: true, emoji: String.fromCodePoint(...cps.map((c) => parseInt(c, 16))),
+          name: baseEntry.name + ": " + label, codepoints: cps.map((c) => "U+" + c),
+          group: baseEntry.group, subgroup: baseEntry.subgroup, keywords: out.keywords,
+          baseEmoji: baseEntry.char, baseName: baseEntry.name, skinTone: label };
+      }
+    }
+    // Without variation selector?
+    const noVs = cps.filter((c) => c !== "FE0F");
+    const vsEntry = table.find((e) => e.codepoints.filter((c) => c !== "FE0F").join(" ") === noVs.join(" "));
+    if (vsEntry) return { ...base, mode: "symbol", found: true, ...emojiEntryOut(vsEntry),
+      note: note + " Matched ignoring the U+FE0F variation selector." };
+    const components = cps.filter((c) => c !== "200D" && c !== "FE0F").map((c) => {
+      const e = table.find((x) => x.codepoints.join(" ") === c);
+      return { codepoint: "U+" + c, emoji: String.fromCodePoint(parseInt(c, 16)), name: e ? e.name : null };
+    });
+    return { ...base, mode: "symbol", found: false,
+      emoji: String.fromCodePoint(...cps.map((c) => parseInt(c, 16))),
+      codepoints: cps.map((c) => "U+" + c), components,
+      issues: ["not in the embedded Unicode Emoji 15.0 base table (it may be a newer emoji, a non-emoji symbol, or an unqualified sequence)"] };
+  }
+  if (queryRaw === undefined || queryRaw === null || (typeof queryRaw === "string" && queryRaw.trim() === ""))
+    throw badRequest("missing query (expected {query: \"rocket\"} to search by name/keyword, {emoji: \"🚀\"} for a symbol, or {codepoint: \"U+1F600\"})");
+  if (typeof queryRaw !== "string") throw badRequest("invalid query (expected a search string)");
+  if (queryRaw.length > 100) throw badRequest("invalid query (at most 100 characters)");
+  let limit = 10;
+  if (p.limit !== undefined && p.limit !== "") {
+    limit = typeof p.limit === "number" ? p.limit : (/^\d+$/.test(String(p.limit).trim()) ? Number(String(p.limit).trim()) : NaN);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50)
+      throw badRequest("invalid limit (expected an integer 1-50, default 10)");
+  }
+  const q = queryRaw.trim().toLowerCase();
+  const tokens = q.split(/[^a-z0-9]+/).filter(Boolean);
+  const scored = [];
+  for (const entry of table) {
+    const name = entry.name.toLowerCase();
+    let score = -1;
+    if (name === q) score = 100;
+    else if (name.startsWith(q)) score = 80;
+    else if (tokens.length && tokens.every((t) => name.split(/[^a-z0-9]+/).includes(t))) score = 60;
+    else if (tokens.length && tokens.every((t) => name.includes(t))) score = 40;
+    else if (name.includes(q)) score = 20;
+    if (score >= 0) scored.push({ entry, score });
+  }
+  scored.sort((a, b) => b.score - a.score || a.entry.name.length - b.entry.name.length);
+  return { ...base, mode: "search", query: queryRaw.trim(),
+    totalMatches: scored.length,
+    results: scored.slice(0, limit).map(({ entry }) => emojiEntryOut(entry)) };
+}
+
+// 4) JSON Schema generator (draft 2020-12, inferred from a sample) - $0.001.
+function jsonSchemaFormat(s) {
+  if (/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(s)) return "email";
+  if (/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(s)) return "uuid";
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/.test(s) && Number.isFinite(Date.parse(s))) return "date-time";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    const [y, m, d] = s.split("-").map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    if (dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d) return "date";
+    return null;
+  }
+  const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(s);
+  if (ipv4 && ipv4.slice(1).every((o) => Number(o) <= 255 && String(Number(o)) === o)) return "ipv4";
+  if (/^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(s)) {
+    try { const u = new URL(s); if (u.hostname.includes(".")) return "uri"; } catch { /* not a uri */ }
+  }
+  return null;
+}
+function jsonSchemaMerge(a, b, opts) {
+  if (JSON.stringify(a) === JSON.stringify(b)) return a;
+  const typesOf = (s) => s.anyOf ? s.anyOf : [s];
+  const aTypes = typesOf(a), bTypes = typesOf(b);
+  const merged = [];
+  for (const s of [...aTypes, ...bTypes]) {
+    const idx = merged.findIndex((m) => m.type === s.type && (s.type === "object" || s.type === "array" || s.type === "string" || s.type === "number" || s.type === "integer"));
+    if (idx < 0) { merged.push(s); continue; }
+    const m = merged[idx];
+    if (s.type === "object") {
+      const props = { ...m.properties };
+      for (const [k, v] of Object.entries(s.properties || {}))
+        props[k] = k in props ? jsonSchemaMerge(props[k], v, opts) : v;
+      const required = (m.required || []).filter((k) => (s.required || []).includes(k));
+      const out = { type: "object", properties: props };
+      if (required.length) out.required = required;
+      if (opts.additionalPropertiesFalse) out.additionalProperties = false;
+      merged[idx] = out;
+    } else if (s.type === "array") {
+      merged[idx] = m.items && s.items ? { type: "array", items: jsonSchemaMerge(m.items, s.items, opts) }
+        : { type: "array", ...(m.items || s.items ? { items: m.items || s.items } : {}) };
+    } else if (s.type === "string") {
+      const out = { type: "string" };
+      if (m.format && m.format === s.format) out.format = m.format;
+      if (opts.enum) {
+        const values = [...new Set([...(m.enum || []), ...(s.enum || [])])];
+        if (values.length && values.length <= 20) out.enum = values;
+      }
+      merged[idx] = out;
+    } else if ((m.type === "integer" && s.type === "number") || (m.type === "number" && s.type === "integer")) {
+      merged[idx] = { type: "number" };
+    }
+    // integer+integer / number+number / boolean / null: keep existing.
+  }
+  // integer is subsumed by number when both appear as separate variants.
+  const hasNumber = merged.some((m) => m.type === "number");
+  const final = hasNumber ? merged.filter((m) => m.type !== "integer") : merged;
+  return final.length === 1 ? final[0] : { anyOf: final };
+}
+function jsonSchemaInfer(value, depth, state, opts) {
+  if (depth > 50) throw badRequest("invalid json (nesting deeper than 50 levels)");
+  if (++state.nodes > 20000) throw badRequest("invalid json (more than 20000 values)");
+  if (value === null) return { type: "null" };
+  if (typeof value === "boolean") return { type: "boolean" };
+  if (typeof value === "number") return { type: Number.isInteger(value) ? "integer" : "number" };
+  if (typeof value === "string") {
+    const out = { type: "string" };
+    if (opts.formats) { const f = jsonSchemaFormat(value); if (f) out.format = f; }
+    if (opts.enum) out.enum = [value];
+    return out;
+  }
+  if (Array.isArray(value)) {
+    if (!value.length) return { type: "array" };
+    let items = jsonSchemaInfer(value[0], depth + 1, state, opts);
+    for (let i = 1; i < value.length; i++)
+      items = jsonSchemaMerge(items, jsonSchemaInfer(value[i], depth + 1, state, opts), opts);
+    return { type: "array", items };
+  }
+  const properties = {};
+  for (const [k, v] of Object.entries(value)) properties[k] = jsonSchemaInfer(v, depth + 1, state, opts);
+  const out = { type: "object", properties };
+  const keys = Object.keys(value);
+  if (keys.length) out.required = keys;
+  if (opts.additionalPropertiesFalse) out.additionalProperties = false;
+  return out;
+}
+function jsonSchemaGeneratorProduct(p = {}) {
+  const note = "Infers a JSON Schema (draft 2020-12) from one sample value: types, nested properties, required = keys present in every merged object (array items are merged, so a key missing from some items is not required), unified array items, and string formats (email, date-time, date, uri, uuid, ipv4) detected conservatively - a format is only kept when every merged string matches it. enum values are only included with enum:true (distinct strings, capped at 20 per field). The schema describes the sample, not a contract: fields absent from the sample are absent from the schema. Caps: 200000 characters of JSON text, depth 50, 20000 values.";
+  const base = { product: "JSON Schema Generator", fetchedAt: nowIso(),
+    source: "Computed in-Worker (schema inference, no upstream)", note };
+  const raw = p.json !== undefined ? p.json : (p.sample !== undefined ? p.sample : (p.data !== undefined ? p.data : p.value));
+  if (raw === undefined || raw === null || raw === "")
+    throw badRequest("missing json (expected {json: {\"id\": 1, \"email\": \"a@example.com\"}} or JSON text of a sample value)");
+  let value = raw;
+  if (typeof raw === "string") {
+    if (raw.length > 200000) throw badRequest("invalid json (at most 200000 characters)");
+    try { value = JSON.parse(raw); } catch (e) { throw badRequest("invalid json (JSON text does not parse: " + e.message.slice(0, 120) + ")"); }
+  }
+  const boolOpt = (name, dflt) => {
+    const v = p[name];
+    if (v === undefined || v === null || v === "") return dflt;
+    if (v === true || v === "true") return true;
+    if (v === false || v === "false") return false;
+    throw badRequest("invalid " + name + " (expected true or false)");
+  };
+  const opts = { formats: boolOpt("formats", true), enum: boolOpt("enum", false),
+    additionalPropertiesFalse: boolOpt("additionalProperties", true) === false };
+  const state = { nodes: 0 };
+  const inferred = jsonSchemaInfer(value, 1, state, opts);
+  const schema = { $schema: "https://json-schema.org/draft/2020-12/schema" };
+  if (typeof p.title === "string" && p.title.trim() !== "") schema.title = p.title.trim().slice(0, 200);
+  Object.assign(schema, inferred);
+  return { ...base, schema, draft: "2020-12", valuesInspected: state.nodes };
+}
+
+
 // Catalog driving routes + discovery + openapi for the 12 + 13 + 17 new services + 7 bundles.
 // Prices are exact atomic USDC (6 decimals) on Base, fleet payTo.
 const NEW_SERVICE_CATALOG = [
@@ -7670,7 +8389,7 @@ const NEW_SERVICE_CATALOG = [
     summary: "Status API: LensExtract service status and catalog size, or an HTTP status summary (final URL, headers, timing) for any public URL (utility micro-call)",
     description: "Status check API: with no parameters returns this service's status, version and catalog size; with ?url= it follows redirects and returns that URL's HTTP status, final URL, content type/length, server, cache headers and response time. Keywords: status api, http status checker, website status, url status, health status, uptime.",
     params: [{ name: "url", required: false, type: "string", description: "Public http(s) URL to summarize; omit for LensExtract service status" }],
-    outputExample: { ok: true, service: "lens-extract", catalogSize: 106 },
+    outputExample: { ok: true, service: "lens-extract", catalogSize: 110 },
     produce: (p) => statusProduct(p) },
   { path: "/v1/x402-discover", operationId: "x402Discover", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "x402 service discovery API: search the public HIVE402 + 402index catalogs by capability and get ranked paid endpoints with prices, price statistics and a recommendation",
@@ -7972,6 +8691,30 @@ const NEW_SERVICE_CATALOG = [
     params: [{ name: "count", required: false, type: "number", description: "ULIDs to generate, 1-100 (default 1, monotonic batch)" }, { name: "timestamp", required: false, type: "string", description: "Epoch milliseconds or ISO date-time to generate at (default now)" }, { name: "ulid", required: false, type: "string", description: "ULID to validate/decode instead of generating (or POST {ulids: [...]})" }],
     outputExample: { mode: "generate", ulid: "01ARZ3NDEKTSV4RRFFQ69G5FAV", count: 1, timestampMs: 1469922850259, monotonic: true },
     produce: (p) => ulidProduct(p) },
+  { path: "/v1/vat-validate", operationId: "vatValidate", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
+    summary: "VAT number validation API: EU/GB/XI/CH/NO format + checksum validation (not a live registry/VIES check)",
+    description: "VAT number validator API for invoicing, checkout and B2B onboarding agents: GET ?vat=DE136695976 (or POST {vat, country}) validates the national format for all 27 EU countries plus GB, XI, CH and NO, and verifies the published checksum where one is implemented (declared per call in checks: DE/FR/IT/ES/NL/BE/PL/SE/AT-format-only/DK/FI/IE/PT/CZ/HU/RO/GB and more; AT/CH/CY/LV/MT are format-only, stated in the payload). Separators are ignored, EL/GR and GB/UK aliases handled, CHE-...-MWST and Norwegian MVA suffixes stripped. IMPORTANT: format/checksum validation only - no VIES or national registry is contacted, so valid:true does not prove the number is registered, active, or belongs to any business. Missing vat or an unsupported country is HTTP 400 naming the field, never charged; a malformed number returns valid:false with issues. Computed in-Worker. Keywords: vat validation, vat number check, eu vat validator, vat checksum, vies alternative format check, gstin vat api.",
+    params: [{ name: "vat", required: true, type: "string", description: "VAT number with country prefix, e.g. DE136695976 (aliases vatNumber/value/number; separators ignored)" }, { name: "country", required: false, type: "string", description: "2-letter country code (DE, FR, GB, EL, CHE...) when vat has no prefix" }],
+    outputExample: { valid: true, country: "DE", vat: "DE136695976", formatValid: true, checksumChecked: true, checksumValid: true, issues: [] },
+    produce: (p) => vatValidateProduct(p) },
+  { path: "/v1/xml-to-json", operationId: "xmlToJson", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "XML to JSON converter API: attributes as @keys, #text, CDATA, namespaces, repeated elements as arrays - and JSON back to XML",
+    description: "XML to JSON converter API for feed, config and integration agents: POST {xml: \"<catalog><book id=\\\"1\\\">...\"} (aliases text/content, up to 200000 characters) and receive structured JSON - attributes as \"@name\" keys, mixed text as \"#text\", repeated child elements as arrays, empty elements as null, CDATA as text, comments/processing instructions counted and skipped, namespace prefixes kept (stripNamespaces:true for local names, xmlns declarations reported). Text stays a string unless coerce:true converts numbers/booleans/null; forceArray:true wraps every child in an array. DOCTYPE is rejected (no DTD or external entities, XXE-safe). Syntax errors are HTTP 400 with the line number, never silently dropped. Reverse included: POST {json: {root: {...}}} serializes back to XML (@attributes, #text, arrays repeat elements). Missing xml/json is HTTP 400 naming the field, never charged. Computed in-Worker. Keywords: xml to json, xml parser api, convert xml, xml2json, json to xml, xml converter.",
+    params: [{ name: "xml", required: false, type: "string", description: "XML text to convert, up to 200000 characters (aliases text/content; one of xml/json required)" }, { name: "json", required: false, type: "string", description: "Object (or JSON text) with one root key to serialize back to XML" }, { name: "coerce", required: false, type: "boolean", description: "Convert numeric/boolean/null text and attribute values (default false)" }, { name: "stripNamespaces", required: false, type: "boolean", description: "Use local element/attribute names without namespace prefixes (default false)" }, { name: "forceArray", required: false, type: "boolean", description: "Wrap every child element value in an array (default false)" }],
+    outputExample: { mode: "xml-to-json", root: "catalog", data: { catalog: { "@count": "2", book: [{ "@id": "1", title: "A" }] } } },
+    produce: (p) => xmlToJsonProduct(p) },
+  { path: "/v1/emoji-lookup", operationId: "emojiLookup", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Emoji lookup API: search 1898 emoji by name/keyword or look up a symbol/codepoint - CLDR name, codepoints, group, skin-tone variants",
+    description: "Emoji lookup API for content, chat and localization agents: GET ?query=rocket searches by name/keyword, ?emoji=\uD83D\uDE80 looks up a symbol, ?codepoint=U+1F600 a codepoint. Returns the CLDR short name, codepoints, Unicode group/subgroup, keywords, and the 5 skin-tone variants for the 316 modifier bases (skin-tone symbols resolve to base + tone). Embedded table: 1898 base emoji from Unicode Emoji 15.0 fully-qualified set (skin-tone variants derived, not stored); emoji added in Unicode 15.1/16.0 are not in the table and return found:false with a codepoint breakdown. Missing query/emoji/codepoint or a bad limit is HTTP 400 naming the field, never charged. Computed in-Worker. Keywords: emoji lookup, emoji search, emoji name, emoji codepoint, unicode emoji api, find emoji.",
+    params: [{ name: "query", required: false, type: "string", description: "Name/keyword search, e.g. rocket or smiling cat (aliases q/name/keyword)" }, { name: "emoji", required: false, type: "string", description: "Emoji symbol to look up (alias symbol)" }, { name: "codepoint", required: false, type: "string", description: "Hex codepoint(s), e.g. U+1F600 (alias code)" }, { name: "limit", required: false, type: "number", description: "Search results to return, 1-50 (default 10)" }],
+    outputExample: { mode: "search", query: "rocket", totalMatches: 1, results: [{ emoji: "\uD83D\uDE80", name: "rocket", codepoints: ["U+1F680"], group: "Travel & Places", subgroup: "transport-air" }] },
+    produce: (p) => emojiLookupProduct(p) },
+  { path: "/v1/json-schema-generator", operationId: "jsonSchemaGenerator", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "JSON Schema generator API: infer a draft 2020-12 schema (types, required, nested properties, formats) from a sample JSON value",
+    description: "JSON Schema generator API for API-design, validation and codegen agents: POST {json: {\"id\": 1, \"email\": \"a@example.com\"}} (object, array, primitive, or JSON text; aliases sample/data/value) and receive an inferred JSON Schema draft 2020-12 - types (integer vs number), nested properties, required keys (present in every merged object; array items are merged so optional keys drop out of required), unified array items with anyOf for mixed types, and conservative string formats (email, date-time, date, uri, uuid, ipv4 - kept only when every merged string matches). enum values only with enum:true (distinct strings, max 20 per field); additionalProperties:false adds that keyword to every object. The schema describes the sample, not a contract. Missing/invalid json is HTTP 400 naming the field, never charged. Computed in-Worker. Keywords: json schema generator, infer schema, json to schema, schema from json, draft 2020-12 generator.",
+    params: [{ name: "json", required: true, type: "string", description: "Sample JSON value: object/array/primitive or JSON text (aliases sample/data/value)" }, { name: "enum", required: false, type: "boolean", description: "Include enum of distinct string values per field (default false)" }, { name: "formats", required: false, type: "boolean", description: "Detect string formats email/date-time/date/uri/uuid/ipv4 (default true)" }, { name: "additionalProperties", required: false, type: "boolean", description: "Pass false to emit additionalProperties:false on every object (default true = keyword omitted)" }, { name: "title", required: false, type: "string", description: "Optional schema title" }],
+    outputExample: { schema: { $schema: "https://json-schema.org/draft/2020-12/schema", type: "object", properties: { id: { type: "integer" }, email: { type: "string", format: "email" } }, required: ["id", "email"] }, draft: "2020-12" },
+    produce: (p) => jsonSchemaGeneratorProduct(p) },
   { path: "/v1/screenshot", operationId: "screenshotCapture", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "Website screenshot API: capture any public web page as a PNG (base64) with width and crop options (thum.io)",
     description: "Website screenshot / thumbnail API for agents: pass a public URL (if ?url= is omitted, defaults to https://example.com and the payload is marked defaultUsed:true) and receive a real browser screenshot as base64 PNG (1200px viewport, resizable width 100-1200, crop height 100-2400), rendered by thum.io and cached 24h. Use for visual verification, link previews, archiving and QA. Keywords: screenshot api, website thumbnail, capture webpage, page preview image, browser screenshot, url to image.",
@@ -8040,7 +8783,7 @@ async function inputParams(request, url) {
 // --- MCP / A2A / llms.txt discovery (added 2026-12-13) ---
 // Dual-era MCP over Streamable HTTP at POST /mcp: legacy 2025-11-25
 // initialize handshake plus 2026-07-28 server/discover, stateless (no
-// session id). tools/list exposes all 106 paid services/bundles for free.
+// session id). tools/list exposes all 110 paid services/bundles for free.
 // tools/call follows the x402 MCP transport: without payment it returns a
 // tool result with isError:true whose structuredContent (mirrored byte-equal
 // in content[0].text) is the x402 v2 PaymentRequired challenge for the
@@ -8056,7 +8799,7 @@ async function inputParams(request, url) {
 const INDEX402_VERIFY_HASH = "fefecc6b5a5341440f9c5d3f85e2bd23058b71074718ccf8078baa6cd4224e8d";
 const MCP_PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MCP_SERVER_INFO = { name: "lens-extract-x402", title: "LensExtract x402 APIs", version: "1.0.0" };
-const MCP_INSTRUCTIONS = "LensExtract: 106 pay-per-call (99 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
+const MCP_INSTRUCTIONS = "LensExtract: 110 pay-per-call (103 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
 const b64utf8 = (s) => btoa(unescape(encodeURIComponent(s)));
 
 function handServices(env) {
@@ -8171,7 +8914,7 @@ async function processMcpMessage(msg, request, env, url) {
       return { status: 200, body: rpcResult(id, {}) };
     case "tools/call": {
       const svc = allServices(env).find((s) => s.operationId === params.name);
-      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 106 available tools.`) };
+      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 110 available tools.`) };
       const args = params.arguments && typeof params.arguments === "object" ? params.arguments : {};
       const metaPayment = params._meta && typeof params._meta === "object" ? params._meta["x402/payment"] : undefined;
       const headerPayment = request.headers.get("payment-signature") || request.headers.get("x-payment");
@@ -8239,7 +8982,7 @@ function mcpServerCard(origin) {
   return { $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
     name: "io.github.alkeke45-cpu/lens-extract-x402",
     title: "LensExtract x402 APIs",
-    description: "106 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
+    description: "110 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
     version: "1.0.0",
     websiteUrl: origin,
     repository: { url: "https://github.com/alkeke45-cpu/lens-extract-x402", source: "github" },
@@ -8255,7 +8998,7 @@ function agentCard(origin, env) {
   }));
   return {
     name: "LensExtract",
-    description: "106 pay-per-call x402 APIs for AI agents (99 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify, VIN decoding, MIME lookup, barcode validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI/JSON conversion, base64 encode/decode, HTTP status code lookup, DNS lookup, sitemap parsing, TOML/JSON conversion, ULID generation/validation and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
+    description: "110 pay-per-call x402 APIs for AI agents (103 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify, VIN decoding, MIME lookup, barcode validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI/JSON conversion, base64 encode/decode, HTTP status code lookup, DNS lookup, sitemap parsing, TOML/JSON conversion, ULID generation/validation, VAT number validation (format/checksum, not a registry check), XML/JSON conversion, emoji lookup, JSON Schema generation and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
     supportedInterfaces: [{ url: `${origin}/a2a`, protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
     url: `${origin}/a2a`, protocolVersion: "1.0", version: "1.0.0",
     provider: { organization: "LensExtract", url: origin },
@@ -8295,7 +9038,7 @@ async function handleA2a(request, env, url) {
   const catalog = services.map((s) => ({ id: s.operationId, method: s.method, path: s.path, price: s.priceDisplay, currency: "USDC", network: "eip155:8453", paidEndpoint: svcPaidUrl(url.origin, s), summary: s.summary }));
   const reply = svc
     ? `${svc.operationId}: ${svc.summary}. Price ${svc.priceDisplay} USDC on Base (eip155:8453) per call via x402, no API key. Pay ${svc.method} ${svcPaidUrl(url.origin, svc)} (call unpaid first to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header), or use MCP tools/call at ${url.origin}/mcp and retry with params._meta["x402/payment"]. Product data is returned only after payment settles.`
-    : `LensExtract offers 106 pay-per-call x402 APIs (99 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
+    : `LensExtract offers 110 pay-per-call x402 APIs (103 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
   const taskId = crypto.randomUUID();
   const contextId = message.contextId || crypto.randomUUID();
   const agentMessage = v1
@@ -8306,14 +9049,14 @@ async function handleA2a(request, env, url) {
     id: taskId, contextId, kind: "task",
     status: { state: v1 ? "TASK_STATE_COMPLETED" : "completed", message: agentMessage, timestamp: new Date().toISOString() },
     artifacts: [{ artifactId: crypto.randomUUID(), name: "lens-extract-catalog",
-      description: "106 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
+      description: "110 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
       parts: [v1 ? { data: artifactData, mediaType: "application/json" } : { kind: "data", data: artifactData }] }],
     history: [message, agentMessage],
   }));
 }
 function llmsTxt(origin, env) {
   const lines = [
-    "# LensExtract — 106 pay-per-call x402 APIs for AI agents (99 services + 7 bundles)",
+    "# LensExtract — 110 pay-per-call x402 APIs for AI agents (103 services + 7 bundles)",
     "",
     "> Web extraction, crypto/DeFi market data, weather, geo, AI and utility APIs, plus 7 bundle endpoints that combine several services into one paid call below the sum of their standalone prices. Payment is per call in USDC on Base (eip155:8453) via the x402 protocol. No API key, no account, no subscription. Prices $0.001-$0.10 per call.",
     "",
@@ -8343,6 +9086,7 @@ function llmsTxt(origin, env) {
     "- Score or compare text: POST /v1/readability-score {text} (Flesch/Fog/SMOG), POST /v1/string-similarity {a,b} (Levenshtein/Jaro-Winkler/Dice) ($0.001 each). Format XML: POST /v1/xml-formatter {xml}. Build a markdown table from rows/objects/CSV: POST /v1/markdown-table.",
     "- Look up a license or check an SPDX expression: POST /v1/spdx-license-lookup {id} or {expression}. Convert config: POST /v1/ini-to-json {ini} (or {json} back to INI). Encode/decode base64: POST /v1/base64 {text, mode}. Explain an HTTP status: GET /v1/http-status-codes?code=404 ($0.001 each).",
     "- Look up DNS records: GET /v1/dns-lookup?domain=example.com&type=MX ($0.001). Parse a sitemap: POST /v1/sitemap-parser {url} or {xml} ($0.002, follow:true for indexes). Convert config: POST /v1/toml-to-json {toml} (or {json} back to TOML). Generate/validate sortable ids: GET /v1/ulid?count=10 or POST {ulid} to decode ($0.001 each).",
+    "- Validate a VAT number format/checksum (EU/GB/CH/NO, not a registry check): GET /v1/vat-validate?vat=DE136695976 ($0.002). Convert XML: POST /v1/xml-to-json {xml} (or {json} back to XML). Find an emoji: GET /v1/emoji-lookup?query=rocket. Infer a JSON Schema from a sample: POST /v1/json-schema-generator {json} ($0.001 each).",
     "- Utility micro-calls ($0.001 each): /v1/uuid, /v1/random, /v1/ip, /v1/ping, /v1/status, /v1/sun-times, /v1/public-holidays, /v1/dictionary - or all the core utilities in GET /v1/bundle/utility-pack ($0.004).",
     "",
     "## Errors (you are only charged for delivered data)",
@@ -8361,7 +9105,7 @@ function llmsTxt(origin, env) {
     "## MCP (Model Context Protocol)",
     "",
     `- Endpoint: POST ${origin}/mcp (stateless Streamable HTTP; initialize 2025-11-25 and server/discover 2026-07-28 both supported)`,
-    "- `tools/list` is free and lists all 106 tools with input schemas and exact prices.",
+    "- `tools/list` is free and lists all 110 tools with input schemas and exact prices.",
     "- Unpaid `tools/call` returns an isError result whose structuredContent is the x402 PaymentRequired challenge (price + paid endpoint, no product data). Retry with the signed payment at `params._meta[\"x402/payment\"]` to execute; the receipt returns at `result._meta[\"x402/payment-response\"]`.",
     "",
     "## A2A (Agent2Agent)",
@@ -8375,7 +9119,7 @@ function llmsTxt(origin, env) {
     `- x402 discovery: ${origin}/.well-known/x402`,
     `- Health: ${origin}/health`,
     "",
-    "## Services and bundles (106)",
+    "## Services and bundles (110)",
     "",
   ];
   for (const svc of allServices(env)) {

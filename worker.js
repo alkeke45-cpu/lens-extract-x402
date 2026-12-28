@@ -70,7 +70,7 @@ function bazaarExtension() {
 function openApiDoc(origin) {
   const doc = {
     openapi: "3.1.0",
-    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, text hashing (SHA/MD5/HMAC), CSV/JSON and YAML/JSON conversion, IBAN validation, geo distance/bearing, SemVer parse/compare/range, URL parsing, slugify, VIN decoding, MIME type lookup, barcode/GTIN validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI to JSON conversion, base64 encode/decode, HTTP status code lookup, DNS lookup, sitemap parsing, TOML to JSON conversion, ULID generation/validation, VAT number format/checksum validation, XML to JSON conversion, emoji lookup, JSON Schema generation, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
+    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, text hashing (SHA/MD5/HMAC), CSV/JSON and YAML/JSON conversion, IBAN validation, geo distance/bearing, SemVer parse/compare/range, URL parsing, slugify, VIN decoding, MIME type lookup, barcode/GTIN validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI to JSON conversion, base64 encode/decode, HTTP status code lookup, DNS lookup, sitemap parsing, TOML to JSON conversion, ULID generation/validation, VAT number format/checksum validation, XML to JSON conversion, emoji lookup, JSON Schema generation, GraphQL lint/complexity analysis, crypto address validation, VAT rate lookup, robots.txt parsing/checking, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
     servers: [{ url: origin }],
     paths: { "/v1/extract": { post: {
       operationId: "extract", summary: "Extract - Clean markdown/text extraction from a web page URL", tags: ["Data"],
@@ -564,6 +564,10 @@ const AGRENTING_DATA_SERVICES = {
   "xml-to-json": { label: "XML to JSON Converter", needs: "xml", produce: (p) => xmlToJsonProduct(p) },
   "emoji-lookup": { label: "Emoji Lookup", needs: "query", produce: (p) => emojiLookupProduct(p) },
   "json-schema-generator": { label: "JSON Schema Generator", needs: "json", produce: (p) => jsonSchemaGeneratorProduct(p) },
+  "graphql-lint": { label: "GraphQL Lint", needs: "query", produce: (p) => graphqlLintProduct(p) },
+  "crypto-address-validate": { label: "Crypto Address Validator", needs: "address", produce: (p) => cryptoAddressValidateProduct(p) },
+  "vat-rate": { label: "VAT Rate Lookup", needs: null, produce: (p) => vatRateProduct(p) },
+  "robots-txt": { label: "Robots.txt Parser", needs: "robots", produce: (p) => robotsTxtProduct(p) },
   "screenshot": { label: "Website Screenshot", needs: "url", produce: (p) => screenshotProduct(p) },
   "polymarket-odds": { label: "Polymarket Odds", needs: null, produce: (p) => polymarketProduct(p) },
   "phone-validate": { label: "Phone Validation", needs: "phone", produce: (p) => phoneValidateProduct(p) },
@@ -8172,6 +8176,706 @@ function jsonSchemaGeneratorProduct(p = {}) {
 }
 
 
+// --- Demand pack 2026-12-28: graphql-lint, crypto-address-validate,
+// vat-rate, robots-txt ---
+// Measured demand (market-measure-20261228.md, ex-fleet): graphql lint
+// 42 calls/30 payers/11 hosts (formatter query) and 44/29/11 (lint query),
+// median $0.005; crypto address validate eth 45/26/14, btc 40/28/16,
+// sol 27/17/12; vat rate lookup 40/25/12 after removing the validate
+// endpoint, median $0.002; robots.txt parser 36/25/11, median $0.0011.
+// All pure code / embedded tables, no upstream, no external calls.
+
+// 1) GraphQL lint / complexity analysis - $0.001.
+// Real lexer + recursive-descent parser for executable documents
+// (operations, fragments, variable definitions, directives, nested
+// fields, arguments with list/object values). Type-system definitions
+// (type/schema/enum/...) are recognized and counted, not schema-checked:
+// there is no schema input, so field existence/types are NOT validated,
+// declared in the payload. Complexity formula (declared): each field
+// occurrence costs 2^(depth-1), root fields depth 1, fragment spreads
+// expanded at each spread site (cycle-guarded).
+function gqlLex(src) {
+  const toks = [];
+  let i = 0, line = 1, col = 1;
+  const err = (m) => { throw badRequest("invalid query (GraphQL syntax error at line " + line + ", column " + col + ": " + m + ")"); };
+  const adv = (n) => { for (let k = 0; k < n; k++) { if (src[i] === "\n") { line++; col = 1; } else col++; i++; } };
+  while (i < src.length) {
+    const c = src[i];
+    if (c === " " || c === "\t" || c === "," || c === "\n" || c === "\r" || c === "\uFEFF") { adv(1); continue; }
+    if (c === "#") { while (i < src.length && src[i] !== "\n") adv(1); continue; }
+    const sl = line, sc = col;
+    if (/[_A-Za-z]/.test(c)) {
+      let s = ""; while (i < src.length && /[_0-9A-Za-z]/.test(src[i])) { s += src[i]; adv(1); }
+      toks.push({ t: "Name", v: s, line: sl, col: sc }); continue;
+    }
+    if (/[-0-9]/.test(c)) {
+      let s = "";
+      if (c === "-") { s += c; adv(1); }
+      if (!/[0-9]/.test(src[i] || "")) err("bad number");
+      if (src[i] === "0") { s += src[i]; adv(1); } else while (/[0-9]/.test(src[i] || "")) { s += src[i]; adv(1); }
+      let isFloat = false;
+      if (src[i] === ".") { isFloat = true; s += "."; adv(1); if (!/[0-9]/.test(src[i] || "")) err("bad float, digit expected after ."); while (/[0-9]/.test(src[i] || "")) { s += src[i]; adv(1); } }
+      if (src[i] === "e" || src[i] === "E") { isFloat = true; s += src[i]; adv(1); if (src[i] === "+" || src[i] === "-") { s += src[i]; adv(1); } if (!/[0-9]/.test(src[i] || "")) err("bad exponent"); while (/[0-9]/.test(src[i] || "")) { s += src[i]; adv(1); } }
+      if (/[_A-Za-z]/.test(src[i] || "")) err("bad number, name character directly after number");
+      toks.push({ t: isFloat ? "Float" : "Int", v: s, line: sl, col: sc }); continue;
+    }
+    if (c === '"') {
+      if (src.startsWith('"""', i)) {
+        adv(3); let s = "";
+        while (i < src.length && !src.startsWith('"""', i)) {
+          if (src.startsWith('\\"""', i)) { s += '"""'; adv(4); } else { s += src[i]; adv(1); }
+        }
+        if (i >= src.length) err("unterminated block string");
+        adv(3); toks.push({ t: "String", v: s, line: sl, col: sc }); continue;
+      }
+      adv(1); let s = "";
+      while (i < src.length && src[i] !== '"') {
+        if (src[i] === "\n") err("unterminated string");
+        if (src[i] === "\\") {
+          const e = src[i + 1];
+          if (!'"\\/bfnrtu'.includes(e || "")) err("bad string escape \\" + (e || ""));
+          if (e === "u") { const hex = src.slice(i + 2, i + 6); if (!/^[0-9A-Fa-f]{4}$/.test(hex)) err("bad \\u escape"); s += String.fromCharCode(parseInt(hex, 16)); adv(6); }
+          else { s += { '"': '"', "\\": "\\", "/": "/", b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" }[e]; adv(2); }
+        } else { s += src[i]; adv(1); }
+      }
+      if (i >= src.length) err("unterminated string");
+      adv(1); toks.push({ t: "String", v: s, line: sl, col: sc }); continue;
+    }
+    if (src.startsWith("...", i)) { toks.push({ t: "...", v: "...", line: sl, col: sc }); adv(3); continue; }
+    if ("!$&():=@[]{|}".includes(c)) { toks.push({ t: c, v: c, line: sl, col: sc }); adv(1); continue; }
+    err("unexpected character " + JSON.stringify(c));
+  }
+  toks.push({ t: "EOF", v: "", line, col });
+  return toks;
+}
+function graphqlLintProduct(p = {}) {
+  const note = "Static analysis of the GraphQL document only - no schema is supplied or fetched, so field existence, argument types and directive validity against a schema are NOT checked. Complexity score formula: each field occurrence costs 2^(depth-1) (root fields are depth 1), fragment spreads expanded at each spread site with cycle guard. Caps: 50000 characters, selection depth 50, 5000 fields, 200 definitions. Syntax errors are HTTP 400 with line/column.";
+  const base = { product: "GraphQL Lint", fetchedAt: nowIso(), source: "Computed in-Worker (GraphQL lexer/parser, no upstream)", note };
+  const src = p.query !== undefined ? p.query : (p.graphql !== undefined ? p.graphql : (p.document !== undefined ? p.document : p.text));
+  if (typeof src !== "string" || src.trim() === "")
+    throw badRequest("missing query (expected {query: \"{ user { id name } }\"} - a GraphQL executable document)");
+  if (src.length > 50000) throw badRequest("invalid query (at most 50000 characters)");
+  const thr = (name) => {
+    const v = p[name]; if (v === undefined || v === null || v === "") return null;
+    const n = Number(v); if (!Number.isFinite(n) || n < 0) throw badRequest("invalid " + name + " (expected a non-negative number)");
+    return n;
+  };
+  const maxDepthThr = thr("maxDepth"), maxComplexityThr = thr("maxComplexity");
+  const toks = gqlLex(src);
+  let pos = 0;
+  const peek = () => toks[pos];
+  const err = (m, tok) => { const t = tok || peek(); throw badRequest("invalid query (GraphQL syntax error at line " + t.line + ", column " + t.col + ": " + m + ")"); };
+  const expect = (t, what) => { if (peek().t !== t) err("expected " + (what || JSON.stringify(t)) + ", found " + (peek().t === "EOF" ? "end of document" : JSON.stringify(peek().v))); return toks[pos++]; };
+  const skip = (t) => { if (peek().t === t) { pos++; return true; } return false; };
+  const name = (what) => expect("Name", what || "a name").v;
+  const stats = { fields: 0, directives: 0 };
+  const usedVarsAll = [];
+  function parseValue() {
+    const t = peek();
+    if (t.t === "$") { pos++; const v = name("a variable name after $"); usedVarsAll.push(v); return { kind: "variable", name: v }; }
+    if (t.t === "Int" || t.t === "Float" || t.t === "String") { pos++; return { kind: t.t.toLowerCase(), value: t.v }; }
+    if (t.t === "Name") { pos++; return { kind: t.v === "true" || t.v === "false" ? "boolean" : t.v === "null" ? "null" : "enum", value: t.v }; }
+    if (t.t === "[") { pos++; const items = []; while (!skip("]")) { if (peek().t === "EOF") err("unterminated list value"); items.push(parseValue()); } return { kind: "list", items }; }
+    if (t.t === "{") { pos++; const fields = {}; while (!skip("}")) { if (peek().t === "EOF") err("unterminated object value"); const k = name("an object field name"); expect(":"); fields[k] = parseValue(); } return { kind: "object", fields }; }
+    err("expected a value, found " + (t.t === "EOF" ? "end of document" : JSON.stringify(t.v)));
+  }
+  function parseArguments() {
+    const args = [];
+    if (!skip("(")) return args;
+    if (peek().t === ")") err("empty argument list");
+    while (!skip(")")) { if (peek().t === "EOF") err("unterminated argument list"); const k = name("an argument name"); expect(":"); args.push({ name: k, value: parseValue() }); }
+    return args;
+  }
+  function parseDirectives() {
+    const dirs = [];
+    while (skip("@")) { const d = name("a directive name after @"); stats.directives++; dirs.push({ name: d, arguments: parseArguments() }); }
+    return dirs;
+  }
+  function parseType() {
+    let ty;
+    if (skip("[")) { ty = "[" + parseType() + "]"; expect("]"); }
+    else ty = name("a type name");
+    if (skip("!")) ty += "!";
+    return ty;
+  }
+  const aliasDupes = [];
+  function parseSelectionSet(depth) {
+    if (depth > 50) err("selection depth exceeds the 50 level cap");
+    expect("{");
+    if (peek().t === "}") err("empty selection set");
+    const sels = [], seenAlias = new Map();
+    while (!skip("}")) {
+      if (peek().t === "EOF") err("unterminated selection set");
+      if (skip("...")) {
+        if (peek().t === "Name" && peek().v === "on") { pos++; const tc = name("a type condition after ... on"); const dirs = parseDirectives(); sels.push({ kind: "inlineFragment", typeCondition: tc, directives: dirs, selectionSet: parseSelectionSet(depth) }); }
+        else if (peek().t === "Name") { const fn = name(); const dirs = parseDirectives(); sels.push({ kind: "fragmentSpread", name: fn, directives: dirs }); }
+        else { const dirs = parseDirectives(); sels.push({ kind: "inlineFragment", typeCondition: null, directives: dirs, selectionSet: parseSelectionSet(depth) }); }
+        continue;
+      }
+      let first = name("a field name"), alias = null;
+      if (skip(":")) { alias = first; first = name("a field name after the alias"); }
+      const args = parseArguments(), dirs = parseDirectives();
+      stats.fields++; if (stats.fields > 5000) err("field count exceeds the 5000 cap");
+      const responseName = alias || first;
+      if (seenAlias.has(responseName) && seenAlias.get(responseName) !== first)
+        aliasDupes.push({ responseName, fields: [seenAlias.get(responseName), first] });
+      else if (seenAlias.has(responseName))
+        aliasDupes.push({ responseName, fields: [first, first], duplicate: true });
+      seenAlias.set(responseName, first);
+      const sub = peek().t === "{" ? parseSelectionSet(depth + 1) : null;
+      sels.push({ kind: "field", name: first, alias, arguments: args, directives: dirs, selectionSet: sub });
+    }
+    return sels;
+  }
+  function skipBalancedBraces() {
+    expect("{"); let d = 1;
+    while (d > 0) { const t = toks[pos++]; if (!t || t.t === "EOF") err("unterminated definition block"); if (t.t === "{") d++; else if (t.t === "}") d--; }
+  }
+  const operations = [], fragments = {}, fragmentOrder = [], typeDefinitions = [];
+  let definitions = 0;
+  while (peek().t !== "EOF") {
+    definitions++; if (definitions > 200) err("definition count exceeds the 200 cap");
+    if (peek().t === "String") pos++; // description before a definition
+    if (peek().t === "{") {
+      const before = usedVarsAll.length;
+      operations.push({ type: "query", name: null, anonymous: true, variables: [], directives: [], selectionSet: parseSelectionSet(1), varsUsedRaw: null, varMark: before });
+      continue;
+    }
+    const kw = peek();
+    if (kw.t !== "Name") err("expected a definition (query/mutation/subscription/fragment or {), found " + JSON.stringify(kw.v));
+    if (kw.v === "query" || kw.v === "mutation" || kw.v === "subscription") {
+      pos++;
+      const opName = peek().t === "Name" ? name() : null;
+      const variables = [];
+      if (skip("(")) {
+        if (peek().t === ")") err("empty variable definition list");
+        while (!skip(")")) {
+          if (peek().t === "EOF") err("unterminated variable definitions");
+          expect("$", "$ starting a variable definition");
+          const vn = name("a variable name"); expect(":");
+          const ty = parseType();
+          let def = null; if (skip("=")) def = parseValue();
+          const dirs = parseDirectives();
+          variables.push({ name: vn, type: ty, hasDefault: def !== null, directives: dirs.map((d) => d.name) });
+        }
+      }
+      const dirs = parseDirectives();
+      const before = usedVarsAll.length;
+      const sel = parseSelectionSet(1);
+      operations.push({ type: kw.v, name: opName, anonymous: false, variables, directives: dirs.map((d) => d.name), selectionSet: sel, varMark: before });
+      continue;
+    }
+    if (kw.v === "fragment") {
+      pos++;
+      const fn = name("a fragment name");
+      if (fn === "on") err("fragment name cannot be \"on\"");
+      const onTok = expect("Name", "\"on\" in a fragment definition");
+      if (onTok.v !== "on") err("expected \"on\" in a fragment definition", onTok);
+      const tc = name("a type condition");
+      const dirs = parseDirectives();
+      const before = usedVarsAll.length;
+      const sel = parseSelectionSet(1);
+      if (fragments[fn]) err("duplicate fragment definition " + JSON.stringify(fn), kw);
+      fragments[fn] = { name: fn, typeCondition: tc, directives: dirs.map((d) => d.name), selectionSet: sel, varMark: before };
+      fragmentOrder.push(fn);
+      continue;
+    }
+    if (["schema", "scalar", "type", "interface", "union", "enum", "input", "directive", "extend"].includes(kw.v)) {
+      // Recognize and count type-system definitions; skip their bodies
+      // without schema semantics (declared in the payload note).
+      pos++;
+      let defName = null;
+      if (kw.v === "extend") { const sub = name("a definition kind after extend"); if (peek().t === "Name") defName = name(); typeDefinitions.push({ kind: "extend " + sub, name: defName }); }
+      else { if (peek().t === "Name" || peek().t === "@") { if (peek().t === "@") { pos++; defName = name("a directive name"); } else defName = name(); } typeDefinitions.push({ kind: kw.v, name: defName }); }
+      // Skip until the definition's block or the next definition keyword
+      // at brace depth 0 (handles implements/= A | B/on LOC | LOC lists).
+      let guard = 0;
+      while (peek().t !== "EOF" && guard++ < 10000) {
+        if (peek().t === "{") { skipBalancedBraces(); break; }
+        if (peek().t === "Name" && ["query", "mutation", "subscription", "fragment", "schema", "scalar", "type", "interface", "union", "enum", "input", "directive", "extend"].includes(peek().v) && guard > 1) break;
+        if (peek().t === "(") { let d = 0; do { const t = toks[pos++]; if (t.t === "(") d++; else if (t.t === ")") d--; else if (t.t === "EOF") err("unterminated definition"); } while (d > 0); continue; }
+        pos++;
+      }
+      continue;
+    }
+    err("unknown definition keyword " + JSON.stringify(kw.v) + " (expected query/mutation/subscription/fragment or a type-system definition)", kw);
+  }
+  if (definitions === 0) throw badRequest("invalid query (empty GraphQL document)");
+  // Per-operation expansion: field count, depth, complexity, spreads,
+  // introspection fields, variables used (incl. through fragments).
+  const warnings = [];
+  const spreadUsed = new Set();
+  function expand(sels, depth, stack, acc) {
+    for (const s of sels) {
+      if (s.kind === "field") {
+        acc.fields++; acc.maxDepth = Math.max(acc.maxDepth, depth);
+        acc.complexity += Math.pow(2, depth - 1);
+        if (s.name === "__schema" || s.name === "__type") acc.introspection.push(s.name);
+        if (s.selectionSet) expand(s.selectionSet, depth + 1, stack, acc);
+      } else if (s.kind === "inlineFragment") {
+        expand(s.selectionSet, depth, stack, acc);
+      } else if (s.kind === "fragmentSpread") {
+        spreadUsed.add(s.name);
+        if (!fragments[s.name]) { if (!acc.missing.includes(s.name)) acc.missing.push(s.name); continue; }
+        if (stack.includes(s.name)) { if (!acc.cycles.includes(s.name)) acc.cycles.push(s.name); continue; }
+        expand(fragments[s.name].selectionSet, depth, [...stack, s.name], acc);
+      }
+    }
+  }
+  function varsIn(sels, stack, out) {
+    const walkVal = (v) => { if (!v) return; if (v.kind === "variable") out.add(v.name); else if (v.kind === "list") v.items.forEach(walkVal); else if (v.kind === "object") Object.values(v.fields).forEach(walkVal); };
+    for (const s of sels) {
+      for (const a of s.arguments || []) walkVal(a.value);
+      for (const d of s.directives || []) for (const a of d.arguments || []) walkVal(a.value);
+      if (s.kind === "field" && s.selectionSet) varsIn(s.selectionSet, stack, out);
+      else if (s.kind === "inlineFragment") varsIn(s.selectionSet, stack, out);
+      else if (s.kind === "fragmentSpread" && fragments[s.name] && !stack.includes(s.name)) varsIn(fragments[s.name].selectionSet, [...stack, s.name], out);
+    }
+  }
+  const opReports = operations.map((op) => {
+    const acc = { fields: 0, maxDepth: 0, complexity: 0, introspection: [], missing: [], cycles: [] };
+    expand(op.selectionSet, 1, [], acc);
+    const used = new Set(); varsIn(op.selectionSet, [], used);
+    const defined = op.variables.map((v) => v.name);
+    const unusedVariables = defined.filter((v) => !used.has(v));
+    const undefinedVariables = [...used].filter((v) => !defined.includes(v));
+    return { type: op.type, name: op.name, anonymous: op.anonymous, fieldCount: acc.fields,
+      maxDepth: acc.maxDepth, complexity: acc.complexity, directives: op.directives,
+      variablesDefined: op.variables, variablesUsed: [...used].sort(),
+      unusedVariables, undefinedVariables,
+      introspectionFields: [...new Set(acc.introspection)],
+      missingFragments: acc.missing, fragmentCycles: acc.cycles };
+  });
+  for (const r of opReports) {
+    const label = r.name ? r.type + " " + r.name : "anonymous " + r.type;
+    if (r.maxDepth > 10) warnings.push(label + ": selection depth " + r.maxDepth + " is high (>10)");
+    if (maxDepthThr !== null && r.maxDepth > maxDepthThr) warnings.push(label + ": selection depth " + r.maxDepth + " exceeds maxDepth " + maxDepthThr);
+    if (maxComplexityThr !== null && r.complexity > maxComplexityThr) warnings.push(label + ": complexity " + r.complexity + " exceeds maxComplexity " + maxComplexityThr);
+    if (r.unusedVariables.length) warnings.push(label + ": variables defined but never used: " + r.unusedVariables.join(", "));
+    if (r.undefinedVariables.length) warnings.push(label + ": variables used but not defined: " + r.undefinedVariables.join(", "));
+    if (r.introspectionFields.length) warnings.push(label + ": introspection field(s) " + r.introspectionFields.join(", ") + " - many production servers disable introspection");
+    if (r.missingFragments.length) warnings.push(label + ": fragment spread(s) with no definition: " + r.missingFragments.join(", "));
+    if (r.fragmentCycles.length) warnings.push(label + ": fragment cycle through: " + r.fragmentCycles.join(", "));
+  }
+  const unusedFragments = fragmentOrder.filter((f) => !spreadUsed.has(f));
+  if (unusedFragments.length) warnings.push("fragments defined but never spread: " + unusedFragments.join(", "));
+  const opNames = operations.filter((o) => o.name).map((o) => o.name);
+  const dupOps = [...new Set(opNames.filter((n, ix) => opNames.indexOf(n) !== ix))];
+  if (dupOps.length) warnings.push("duplicate operation name(s): " + dupOps.join(", "));
+  if (operations.some((o) => o.anonymous) && definitions > 1)
+    warnings.push("anonymous operation alongside other definitions - GraphQL requires it to be the only definition");
+  for (const d of aliasDupes.slice(0, 20))
+    warnings.push(d.duplicate
+      ? "response name " + JSON.stringify(d.responseName) + " selected more than once in one selection set"
+      : "response name " + JSON.stringify(d.responseName) + " maps to two different fields (" + d.fields.join(" vs ") + ") in one selection set");
+  return { ...base, valid: true, definitions,
+    operations: opReports,
+    fragments: fragmentOrder.map((f) => ({ name: f, typeCondition: fragments[f].typeCondition, used: spreadUsed.has(f) })),
+    unusedFragments, typeDefinitions,
+    totalFields: stats.fields, totalDirectives: stats.directives,
+    maxDepth: opReports.reduce((m, r) => Math.max(m, r.maxDepth), 0),
+    complexity: opReports.reduce((m, r) => Math.max(m, r.complexity), 0),
+    complexityFormula: "sum over field occurrences of 2^(depth-1), root depth 1, fragment spreads expanded per spread site",
+    warnings };
+}
+
+// 2) Crypto address validation (ETH EIP-55 / BTC Base58Check+Bech32(m) /
+// SOL Base58) - $0.001. Format + checksum ONLY: no balance, activity,
+// ownership or on-chain existence check (declared in the payload).
+const KECCAK_RC = [0x0000000000000001n,0x0000000000008082n,0x800000000000808an,0x8000000080008000n,0x000000000000808bn,0x0000000080000001n,0x8000000080008081n,0x8000000000008009n,0x000000000000008an,0x0000000000000088n,0x0000000080008009n,0x000000008000000an,0x000000008000808bn,0x800000000000008bn,0x8000000000008089n,0x8000000000008003n,0x8000000000008002n,0x8000000000000080n,0x000000000000800an,0x800000008000000an,0x8000000080008081n,0x8000000000008080n,0x0000000080000001n,0x8000000080008008n];
+const KECCAK_RHO = [0,1,62,28,27,36,44,6,55,20,3,10,43,25,39,41,45,15,21,8,18,2,61,56,14];
+const KECCAK_PI = [0,10,20,5,15,16,1,11,21,6,7,17,2,12,22,23,8,18,3,13,14,24,9,19,4];
+function keccak256Hex(ascii) {
+  const MASK = (1n << 64n) - 1n;
+  const rot = (x, n) => n === 0 ? x : ((x << BigInt(n)) | (x >> BigInt(64 - n))) & MASK;
+  const bytes = [...ascii].map((c) => c.charCodeAt(0) & 0xff);
+  const rate = 136;
+  bytes.push(0x01);
+  while (bytes.length % rate !== rate - 1) bytes.push(0);
+  bytes.push(0x80);
+  const st = new Array(25).fill(0n);
+  for (let off = 0; off < bytes.length; off += rate) {
+    for (let i = 0; i < rate / 8; i++) {
+      let lane = 0n;
+      for (let b = 7; b >= 0; b--) lane = (lane << 8n) | BigInt(bytes[off + i * 8 + b]);
+      st[i] ^= lane;
+    }
+    for (let round = 0; round < 24; round++) {
+      const C = [], D = [];
+      for (let x = 0; x < 5; x++) C[x] = st[x] ^ st[x + 5] ^ st[x + 10] ^ st[x + 15] ^ st[x + 20];
+      for (let x = 0; x < 5; x++) D[x] = C[(x + 4) % 5] ^ rot(C[(x + 1) % 5], 1);
+      for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) st[x + 5 * y] ^= D[x];
+      const B = new Array(25).fill(0n);
+      for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) {
+        const idx = x + 5 * y;
+        B[KECCAK_PI[idx]] = rot(st[idx], KECCAK_RHO[idx]);
+      }
+      for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) {
+        const idx = x + 5 * y;
+        st[idx] = B[idx] ^ ((~B[((x + 1) % 5) + 5 * y] & MASK) & B[((x + 2) % 5) + 5 * y]);
+      }
+      st[0] ^= KECCAK_RC[round];
+    }
+  }
+  let hex = "";
+  for (let i = 0; i < 4; i++) for (let b = 0; b < 8; b++)
+    hex += Number((st[i] >> BigInt(b * 8)) & 0xffn).toString(16).padStart(2, "0");
+  return hex;
+}
+function sha256Bytes(msg) {
+  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  const data = [...msg];
+  const bitLen = data.length * 8;
+  data.push(0x80);
+  while (data.length % 64 !== 56) data.push(0);
+  for (let i = 7; i >= 0; i--) data.push(Math.floor(bitLen / Math.pow(2, i * 8)) & 0xff);
+  const w = new Array(64);
+  for (let off = 0; off < data.length; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = (data[off + i * 4] << 24) | (data[off + i * 4 + 1] << 16) | (data[off + i * 4 + 2] << 8) | data[off + i * 4 + 3];
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + maj) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  const out = [];
+  for (const x of H) for (let i = 3; i >= 0; i--) out.push((x >>> (i * 8)) & 0xff);
+  return out;
+}
+const B58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+function base58Decode(s) {
+  if (!/^[1-9A-HJ-NP-Za-km-z]+$/.test(s)) return null;
+  let n = 0n;
+  for (const c of s) n = n * 58n + BigInt(B58_ALPHABET.indexOf(c));
+  let zeros = 0; while (zeros < s.length && s[zeros] === "1") zeros++;
+  const bytes = [];
+  while (n > 0n) { bytes.unshift(Number(n & 0xffn)); n >>= 8n; }
+  return [...new Array(zeros).fill(0), ...bytes];
+}
+function bech32Decode(addr) {
+  const CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+  if (addr.length < 8 || addr.length > 90) return { error: "length outside 8-90" };
+  if (addr !== addr.toLowerCase() && addr !== addr.toUpperCase()) return { error: "mixed case (bech32 must be all lower or all upper)" };
+  const lower = addr.toLowerCase();
+  const split = lower.lastIndexOf("1");
+  if (split < 1 || split + 7 > lower.length) return { error: "no valid separator position" };
+  const hrp = lower.slice(0, split);
+  const dataPart = lower.slice(split + 1);
+  const data = [];
+  for (const c of dataPart) { const v = CHARSET.indexOf(c); if (v < 0) return { error: "character " + JSON.stringify(c) + " is not in the bech32 charset" }; data.push(v); }
+  const polymod = (vals) => {
+    const GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
+    let chk = 1;
+    for (const v of vals) {
+      const top = chk >> 25;
+      chk = ((chk & 0x1ffffff) << 5) ^ v;
+      for (let i = 0; i < 5; i++) if ((top >> i) & 1) chk ^= GEN[i];
+    }
+    return chk;
+  };
+  const hrpExpand = [...[...hrp].map((c) => c.charCodeAt(0) >> 5), 0, ...[...hrp].map((c) => c.charCodeAt(0) & 31)];
+  const pm = polymod([...hrpExpand, ...data]);
+  const encoding = pm === 1 ? "bech32" : pm === 0x2bc830a3 ? "bech32m" : null;
+  if (!encoding) return { error: "bech32/bech32m checksum mismatch" };
+  const payload = data.slice(0, -6);
+  if (payload.length === 0) return { error: "empty witness program" };
+  const version = payload[0];
+  if (version > 16) return { error: "witness version " + version + " exceeds 16" };
+  // convertbits 5 -> 8, no padding
+  let acc = 0, bits = 0; const program = [];
+  for (const v of payload.slice(1)) {
+    acc = (acc << 5) | v; bits += 5;
+    while (bits >= 8) { bits -= 8; program.push((acc >> bits) & 0xff); }
+  }
+  if (bits >= 5 || ((acc << (8 - bits)) & 0xff) !== 0) return { error: "invalid witness program padding" };
+  if (program.length < 2 || program.length > 40) return { error: "witness program length " + program.length + " outside 2-40 bytes" };
+  if (version === 0 && encoding !== "bech32") return { error: "witness v0 must use bech32, not bech32m" };
+  if (version > 0 && encoding !== "bech32m") return { error: "witness v" + version + " must use bech32m, not bech32" };
+  if (version === 0 && program.length !== 20 && program.length !== 32) return { error: "witness v0 program must be 20 (P2WPKH) or 32 (P2WSH) bytes, got " + program.length };
+  return { hrp, version, program, encoding };
+}
+function cryptoAddressValidateProduct(p = {}) {
+  const note = "Format and checksum validation only - no balance, activity, ownership or on-chain existence check is performed, and a valid result does not prove the address is in use or controlled by anyone. ETH: EIP-55 checksum verified when the address is mixed-case (all-lower/all-upper carries no checksum). BTC: Base58Check (P2PKH/P2SH, mainnet+testnet) and Bech32/Bech32m SegWit/Taproot (bc/tb/bcrt). SOL: Base58 decoding to exactly 32 bytes (no checksum exists for Solana addresses). Pass network (eth|btc|sol) to force an interpretation; without it the network is detected from the format.";
+  const base = { product: "Crypto Address Validator", fetchedAt: nowIso(), source: "Computed in-Worker (EIP-55/Base58Check/Bech32 checksums, no upstream)", note };
+  const raw = p.address !== undefined ? p.address : (p.value !== undefined ? p.value : p.addr);
+  if (typeof raw !== "string" || raw.trim() === "")
+    throw badRequest("missing address (expected {address: \"0x...\"} or a BTC/SOL address; optional network eth|btc|sol)");
+  const addr = raw.trim();
+  if (addr.length > 200) throw badRequest("invalid address (at most 200 characters)");
+  let hint = p.network !== undefined ? p.network : (p.chain !== undefined ? p.chain : p.currency);
+  if (hint !== undefined && hint !== null && hint !== "") {
+    hint = String(hint).toLowerCase();
+    const alias = { eth: "eth", ethereum: "eth", evm: "eth", btc: "btc", bitcoin: "btc", sol: "sol", solana: "sol" };
+    if (!alias[hint]) throw badRequest("invalid network (expected eth, btc or sol)");
+    hint = alias[hint];
+  } else hint = null;
+  const out = (valid, network, type, checksumChecked, checksumValid, issues, extra) =>
+    ({ ...base, valid, address: addr, network, type, checksumChecked, checksumValid, issues, ...(extra || {}) });
+  const tryEth = () => {
+    if (!/^0x[0-9a-fA-F]{40}$/.test(addr))
+      return out(false, "eth", null, false, null, ["not 0x followed by 40 hex characters"]);
+    const hex = addr.slice(2), lower = hex.toLowerCase();
+    const hash = keccak256Hex(lower);
+    let checksummed = "0x";
+    for (let i = 0; i < 40; i++) checksummed += parseInt(hash[i], 16) >= 8 ? lower[i].toUpperCase() : lower[i];
+    const mixed = hex !== lower && hex !== hex.toUpperCase();
+    if (!mixed)
+      return out(true, "eth", "EVM account/contract address", false, null,
+        ["all-" + (hex === lower ? "lower" : "upper") + "case carries no EIP-55 checksum; checksummed form provided"], { checksummedAddress: checksummed });
+    const ok = addr === checksummed;
+    return out(ok, "eth", "EVM account/contract address", true, ok,
+      ok ? [] : ["EIP-55 checksum mismatch; checksummed form provided"], { checksummedAddress: checksummed });
+  };
+  const tryBtc = () => {
+    if (/^(bc|tb|bcrt)1/i.test(addr)) {
+      const d = bech32Decode(addr);
+      if (d.error) return out(false, "btc", null, true, false, [d.error]);
+      const net = d.hrp === "bc" ? "mainnet" : d.hrp === "tb" ? "testnet" : "regtest";
+      const type = d.version === 0 ? (d.program.length === 20 ? "P2WPKH (native SegWit)" : "P2WSH (native SegWit)")
+        : d.version === 1 && d.program.length === 32 ? "P2TR (Taproot)" : "future witness v" + d.version;
+      return out(true, "btc", type, true, true, [], { bitcoinNetwork: net, witnessVersion: d.version, programBytes: d.program.length, encoding: d.encoding });
+    }
+    const bytes = base58Decode(addr);
+    if (!bytes) return out(false, "btc", null, false, null, ["characters outside the Base58 alphabet (0, O, I, l are not Base58)"]);
+    if (bytes.length !== 25) return out(false, "btc", null, false, null, ["Base58Check address must decode to 25 bytes, got " + bytes.length]);
+    const payload = bytes.slice(0, 21), given = bytes.slice(21);
+    const expectSum = sha256Bytes(sha256Bytes(payload)).slice(0, 4);
+    const sumOk = given.every((b, i) => b === expectSum[i]);
+    const versions = { 0x00: ["P2PKH (legacy)", "mainnet"], 0x05: ["P2SH", "mainnet"], 0x6f: ["P2PKH (legacy)", "testnet"], 0xc4: ["P2SH", "testnet"] };
+    const v = versions[payload[0]];
+    if (!v) return out(false, "btc", null, true, sumOk, ["unknown version byte 0x" + payload[0].toString(16).padStart(2, "0") + " (not P2PKH/P2SH mainnet or testnet)"]);
+    return out(sumOk, "btc", v[0], true, sumOk, sumOk ? [] : ["Base58Check checksum mismatch"], { bitcoinNetwork: v[1] });
+  };
+  const trySol = () => {
+    const bytes = base58Decode(addr);
+    if (!bytes) return out(false, "sol", null, false, null, ["characters outside the Base58 alphabet (0, O, I, l are not Base58)"]);
+    const ok = bytes.length === 32;
+    return out(ok, "sol", ok ? "Solana public key (32 bytes)" : null, false, null,
+      ok ? ["Solana addresses have no checksum; format check only"] : ["must Base58-decode to exactly 32 bytes, got " + bytes.length],
+      { decodedBytes: bytes.length });
+  };
+  if (hint === "eth") return tryEth();
+  if (hint === "btc") return tryBtc();
+  if (hint === "sol") return trySol();
+  if (/^0x/i.test(addr)) return tryEth();
+  if (/^(bc|tb|bcrt)1/i.test(addr)) return tryBtc();
+  const bytes = base58Decode(addr);
+  if (bytes && bytes.length === 25 && [0x00, 0x05, 0x6f, 0xc4].includes(bytes[0])) return tryBtc();
+  if (bytes && bytes.length === 32) return trySol();
+  if (!bytes) return out(false, null, null, false, null, ["unrecognized format: not 0x-hex (ETH), not bech32 (BTC SegWit), and contains characters outside the Base58 alphabet"]);
+  return out(false, null, null, false, null,
+    ["unrecognized format: Base58-decodes to " + bytes.length + " bytes (BTC Base58Check is 25 with a known version byte, SOL is 32); pass network eth|btc|sol to force an interpretation"]);
+}
+
+// 3) VAT rate lookup (EU27 + GB/CH/NO) - $0.001.
+// Embedded STATIC table compiled 2026-12-28 (EU rates per the European
+// Commission VAT-rates listing, Your Europe/TEDB; GB/CH/NO national
+// standard/reduced rates). It is a dated snapshot, not a live official
+// source - declared in every payload.
+const VAT_RATE_TABLE_DATE = "2026-12-28";
+const VAT_RATES = {
+  AT: { name: "Austria", standard: 20, reduced: [10, 13], currency: "EUR" },
+  BE: { name: "Belgium", standard: 21, reduced: [6, 12], currency: "EUR" },
+  BG: { name: "Bulgaria", standard: 20, reduced: [9], currency: "EUR" },
+  HR: { name: "Croatia", standard: 25, reduced: [5, 13], currency: "EUR" },
+  CY: { name: "Cyprus", standard: 19, reduced: [5, 9], superReduced: 3, currency: "EUR" },
+  CZ: { name: "Czechia", standard: 21, reduced: [12], currency: "CZK", note: "books are zero-rated" },
+  DK: { name: "Denmark", standard: 25, reduced: [], currency: "DKK", note: "no reduced rates" },
+  EE: { name: "Estonia", standard: 24, reduced: [9, 13], currency: "EUR", note: "standard 24% since 2025-07-01; 13% accommodation" },
+  FI: { name: "Finland", standard: 25.5, reduced: [10, 13.5], currency: "EUR", note: "13.5% since 2026-01-01 (was 14%)" },
+  FR: { name: "France", standard: 20, reduced: [5.5, 10], superReduced: 2.1, currency: "EUR" },
+  DE: { name: "Germany", standard: 19, reduced: [7], currency: "EUR" },
+  EL: { name: "Greece", standard: 24, reduced: [6, 13], currency: "EUR", note: "some Aegean islands apply regional 4%/17% rates, not national" },
+  HU: { name: "Hungary", standard: 27, reduced: [5, 18], currency: "HUF" },
+  IE: { name: "Ireland", standard: 23, reduced: [9, 13.5], superReduced: 4.8, currency: "EUR", note: "4.8% is the livestock rate" },
+  IT: { name: "Italy", standard: 22, reduced: [5, 10], superReduced: 4, currency: "EUR" },
+  LV: { name: "Latvia", standard: 21, reduced: [5, 12], currency: "EUR" },
+  LT: { name: "Lithuania", standard: 21, reduced: [5, 12], currency: "EUR", note: "9% abolished 2026-01-01; accommodation/transport/culture moved to 12%" },
+  LU: { name: "Luxembourg", standard: 17, reduced: [8], superReduced: 3, parking: 14, currency: "EUR" },
+  MT: { name: "Malta", standard: 18, reduced: [5, 7], parking: 12, currency: "EUR" },
+  NL: { name: "Netherlands", standard: 21, reduced: [9], currency: "EUR" },
+  PL: { name: "Poland", standard: 23, reduced: [5, 8], currency: "PLN" },
+  PT: { name: "Portugal", standard: 23, reduced: [6, 13], currency: "EUR", note: "mainland rates; Azores and Madeira have lower regional rates" },
+  RO: { name: "Romania", standard: 21, reduced: [11], currency: "RON", note: "21%/11% since 2025-08-01" },
+  SK: { name: "Slovakia", standard: 23, reduced: [5, 19], currency: "EUR", note: "23% standard since 2025-01-01" },
+  SI: { name: "Slovenia", standard: 22, reduced: [5, 9.5], currency: "EUR" },
+  ES: { name: "Spain", standard: 21, reduced: [10], superReduced: 4, currency: "EUR", note: "peninsula and Balearics; Canary Islands/Ceuta/Melilla are outside EU VAT territory" },
+  SE: { name: "Sweden", standard: 25, reduced: [6, 12], currency: "SEK" },
+  GB: { name: "United Kingdom", standard: 20, reduced: [5], zeroRate: 0, currency: "GBP", note: "0% applies to many foods, books and children's clothing" },
+  CH: { name: "Switzerland", standard: 8.1, reduced: [2.6], special: 3.8, currency: "CHF", note: "3.8% is the special accommodation rate; Swiss MWST/TVA/IVA, not EU VAT" },
+  NO: { name: "Norway", standard: 25, reduced: [12, 15], currency: "NOK", note: "15% food, 12% transport/accommodation/culture; Norwegian MVA, not EU VAT" },
+};
+function vatRateProduct(p = {}) {
+  const note = "Embedded STATIC table compiled " + VAT_RATE_TABLE_DATE + " (EU27 rates per the European Commission VAT-rates listing, Your Europe/TEDB; GB/CH/NO national rates). It is a dated snapshot, not a live official source: rates change by law, regional/zero/exempt categories exist, and which rate applies to a specific supply depends on its classification - verify with the national tax authority before filing or pricing. Parking rates (AT 13, BE 12, IE 13.5, PT 13 coincide with a reduced rate; LU 14 and MT 12 are listed separately).";
+  const base = { product: "VAT Rate Lookup", fetchedAt: nowIso(),
+    source: "Embedded static table in-Worker, compiled " + VAT_RATE_TABLE_DATE + " (European Commission VAT rates listing + GB/CH/NO national rates)",
+    tableDate: VAT_RATE_TABLE_DATE, note };
+  const rawCountry = p.country !== undefined ? p.country : (p.code !== undefined ? p.code : p.cc);
+  const entry = (code) => {
+    const r = VAT_RATES[code];
+    return { country: code, name: r.name, standardRate: r.standard, reducedRates: r.reduced,
+      ...(r.superReduced !== undefined ? { superReducedRate: r.superReduced } : {}),
+      ...(r.parking !== undefined ? { parkingRate: r.parking } : {}),
+      ...(r.special !== undefined ? { specialRate: r.special } : {}),
+      ...(r.zeroRate !== undefined ? { zeroRate: r.zeroRate } : {}),
+      currency: r.currency, ...(r.note ? { note: r.note } : {}) };
+  };
+  if (rawCountry === undefined || rawCountry === null || rawCountry === "") {
+    const all = Object.keys(VAT_RATES).sort().map(entry);
+    return { ...base, count: all.length, countries: all };
+  }
+  if (typeof rawCountry !== "string") throw badRequest("invalid country (expected a 2-letter code, e.g. DE; omit country for the full EU27+GB/CH/NO table)");
+  let code = rawCountry.trim().toUpperCase();
+  if (code === "GR") code = "EL";
+  if (code === "UK") code = "GB";
+  if (code === "CHE") code = "CH";
+  if (!VAT_RATES[code])
+    throw badRequest("invalid country " + JSON.stringify(rawCountry) + " (supported: EU27 codes AT BE BG HR CY CZ DK EE FI FR DE EL HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE, plus GB CH NO; omit country for the full table)");
+  const result = { ...base, ...entry(code) };
+  if (p.amount !== undefined && p.amount !== null && p.amount !== "") {
+    const amount = Number(p.amount);
+    if (!Number.isFinite(amount) || amount < 0) throw badRequest("invalid amount (expected a non-negative number)");
+    const r = VAT_RATES[code];
+    const allRates = [r.standard, ...r.reduced,
+      ...(r.superReduced !== undefined ? [r.superReduced] : []),
+      ...(r.parking !== undefined ? [r.parking] : []),
+      ...(r.special !== undefined ? [r.special] : []),
+      ...(r.zeroRate !== undefined ? [r.zeroRate] : [])];
+    let rate = r.standard;
+    if (p.rate !== undefined && p.rate !== null && p.rate !== "") {
+      rate = Number(p.rate);
+      if (!allRates.includes(rate))
+        throw badRequest("invalid rate (for " + code + " the table rates are " + allRates.join(", ") + ")");
+    }
+    const mode = p.mode === undefined || p.mode === null || p.mode === "" ? "add" : String(p.mode).toLowerCase();
+    if (mode !== "add" && mode !== "remove") throw badRequest("invalid mode (expected add: amount is net, or remove: amount is gross)");
+    const round2 = (x) => Math.round(x * 100) / 100;
+    if (mode === "add") result.calculation = { mode, rate, net: round2(amount), vatAmount: round2(amount * rate / 100), gross: round2(amount * (1 + rate / 100)) };
+    else result.calculation = { mode, rate, gross: round2(amount), vatAmount: round2(amount - amount / (1 + rate / 100)), net: round2(amount / (1 + rate / 100)) };
+  }
+  return result;
+}
+
+// 4) robots.txt parser + path checker - $0.001.
+// Text input only (no URL fetching, so no SSRF surface - declared).
+// Matching follows the Google robots.txt spec: most specific user-agent
+// group (exact product token beats *), longest matching pattern wins,
+// Allow wins ties, * wildcard and $ end anchor supported.
+function robotsTxtProduct(p = {}) {
+  const note = "Parses robots.txt TEXT you supply - it never fetches a URL (no SSRF surface), so fetch the file yourself and pass its contents. Path checking follows the Google robots.txt specification: the most specific user-agent group applies (exact product token beats *; groups for the same token are merged), the longest matching Allow/Disallow pattern wins, Allow wins ties, * is a wildcard and $ anchors the end. Crawl-delay and Host are non-standard extensions, reported as parsed. Caps: 200000 characters, 10000 lines.";
+  const base = { product: "Robots.txt Parser", fetchedAt: nowIso(), source: "Computed in-Worker (robots.txt parser, no upstream, no URL fetching)", note };
+  const raw = p.robots !== undefined ? p.robots : (p.text !== undefined ? p.text : p.content);
+  if (typeof raw !== "string" || raw.trim() === "")
+    throw badRequest("missing robots (expected {robots: \"User-agent: *\\nDisallow: /private/\"} - the robots.txt text itself; this service does not fetch URLs)");
+  if (raw.length > 200000) throw badRequest("invalid robots (at most 200000 characters)");
+  const lines = raw.split(/\r\n|\r|\n/);
+  if (lines.length > 10000) throw badRequest("invalid robots (at most 10000 lines)");
+  const groups = [], sitemaps = [], issues = [];
+  let host = null, current = null, currentHasRules = false;
+  lines.forEach((rawLine, ix) => {
+    const lineNo = ix + 1;
+    const line = rawLine.replace(/#.*$/, "").trim();
+    if (line === "") return;
+    const colon = line.indexOf(":");
+    if (colon < 0) { issues.push({ line: lineNo, issue: "no colon - not a field: value line", text: rawLine.trim().slice(0, 120) }); return; }
+    const field = line.slice(0, colon).trim().toLowerCase();
+    const value = line.slice(colon + 1).trim();
+    if (field === "user-agent") {
+      if (value === "") { issues.push({ line: lineNo, issue: "empty user-agent value" }); return; }
+      if (!current || currentHasRules) { current = { userAgents: [], rules: [], crawlDelay: null }; groups.push(current); currentHasRules = false; }
+      current.userAgents.push(value);
+    } else if (field === "allow" || field === "disallow") {
+      if (!current) { issues.push({ line: lineNo, issue: field + " rule before any user-agent group - ignored by crawlers" }); return; }
+      currentHasRules = true;
+      if (value !== "" && !value.startsWith("/") && !value.startsWith("*"))
+        issues.push({ line: lineNo, issue: field + " pattern should start with / (or *): " + JSON.stringify(value.slice(0, 80)) });
+      current.rules.push({ type: field, pattern: value, line: lineNo });
+    } else if (field === "crawl-delay") {
+      if (!current) { issues.push({ line: lineNo, issue: "crawl-delay before any user-agent group" }); return; }
+      currentHasRules = true;
+      const n = Number(value);
+      if (!Number.isFinite(n) || n < 0) issues.push({ line: lineNo, issue: "crawl-delay is not a non-negative number: " + JSON.stringify(value.slice(0, 40)) });
+      else current.crawlDelay = n;
+    } else if (field === "sitemap") {
+      if (!/^https?:\/\/\S+$/.test(value)) issues.push({ line: lineNo, issue: "sitemap value is not an absolute http(s) URL: " + JSON.stringify(value.slice(0, 80)) });
+      else sitemaps.push(value);
+    } else if (field === "host") {
+      host = value;
+    } else {
+      issues.push({ line: lineNo, issue: "unknown/non-standard directive " + JSON.stringify(field) + " - most crawlers ignore it" });
+    }
+  });
+  const result = { ...base,
+    groups: groups.map((g) => ({ userAgents: g.userAgents, crawlDelay: g.crawlDelay,
+      rules: g.rules.map((r) => ({ type: r.type, pattern: r.pattern })) })),
+    groupCount: groups.length,
+    ruleCount: groups.reduce((s, g) => s + g.rules.length, 0),
+    sitemaps, host, issues };
+  const rawPath = p.path !== undefined ? p.path : p.url;
+  const rawUa = p.userAgent !== undefined ? p.userAgent : (p.user_agent !== undefined ? p.user_agent : p.ua);
+  if (rawPath !== undefined && rawPath !== null && rawPath !== "" || rawUa !== undefined && rawUa !== null && rawUa !== "") {
+    let path = rawPath === undefined || rawPath === null || rawPath === "" ? "/" : String(rawPath);
+    if (/^https?:\/\//i.test(path)) {
+      try { const u = new URL(path); path = u.pathname + u.search; }
+      catch { throw badRequest("invalid url (could not parse it; pass path like /private/page instead)"); }
+    }
+    if (!path.startsWith("/")) path = "/" + path;
+    const ua = rawUa === undefined || rawUa === null || rawUa === "" ? "*" : String(rawUa);
+    const token = ua.split("/")[0].trim().toLowerCase();
+    // Most specific group: longest user-agent token that matches the
+    // crawler token (exact product token, case-insensitive); * is the
+    // fallback. Groups sharing the winning token are merged.
+    let bestToken = null;
+    for (const g of groups) for (const gUa of g.userAgents) {
+      const gt = gUa.split("/")[0].trim().toLowerCase();
+      if (gt === token && (bestToken === null || gt.length > bestToken.length)) bestToken = gt;
+    }
+    const useToken = bestToken !== null ? bestToken : "*";
+    const applicable = groups.filter((g) => g.userAgents.some((gUa) => gUa.split("/")[0].trim().toLowerCase() === useToken));
+    const rules = applicable.flatMap((g) => g.rules);
+    const crawlDelay = applicable.map((g) => g.crawlDelay).find((v) => v !== null) ?? null;
+    const matches = (pattern) => {
+      if (pattern === "") return false; // empty Disallow = no restriction
+      let pat = pattern, anchored = false;
+      if (pat.endsWith("$")) { anchored = true; pat = pat.slice(0, -1); }
+      const rx = new RegExp("^" + pat.split("*").map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*") + (anchored ? "$" : ""));
+      return rx.test(path);
+    };
+    let winner = null;
+    for (const r of rules) {
+      if (!matches(r.pattern)) continue;
+      if (!winner || r.pattern.length > winner.pattern.length ||
+          (r.pattern.length === winner.pattern.length && r.type === "allow" && winner.type === "disallow"))
+        winner = r;
+    }
+    result.check = { path, userAgent: ua, groupUsed: useToken,
+      allowed: winner ? winner.type === "allow" : true,
+      matchedRule: winner ? { type: winner.type, pattern: winner.pattern } : null,
+      crawlDelay,
+      reason: winner
+        ? "longest matching pattern " + JSON.stringify(winner.pattern) + " is an " + winner.type + " rule in the " + JSON.stringify(useToken) + " group"
+        : applicable.length === 0
+          ? "no group matches this user-agent and there is no * group - everything is allowed"
+          : "no Allow/Disallow pattern in the " + JSON.stringify(useToken) + " group matches this path - allowed" };
+  }
+  return result;
+}
+
+
 // Catalog driving routes + discovery + openapi for the 12 + 13 + 17 new services + 7 bundles.
 // Prices are exact atomic USDC (6 decimals) on Base, fleet payTo.
 const NEW_SERVICE_CATALOG = [
@@ -8389,7 +9093,7 @@ const NEW_SERVICE_CATALOG = [
     summary: "Status API: LensExtract service status and catalog size, or an HTTP status summary (final URL, headers, timing) for any public URL (utility micro-call)",
     description: "Status check API: with no parameters returns this service's status, version and catalog size; with ?url= it follows redirects and returns that URL's HTTP status, final URL, content type/length, server, cache headers and response time. Keywords: status api, http status checker, website status, url status, health status, uptime.",
     params: [{ name: "url", required: false, type: "string", description: "Public http(s) URL to summarize; omit for LensExtract service status" }],
-    outputExample: { ok: true, service: "lens-extract", catalogSize: 110 },
+    outputExample: { ok: true, service: "lens-extract", catalogSize: 114 },
     produce: (p) => statusProduct(p) },
   { path: "/v1/x402-discover", operationId: "x402Discover", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "x402 service discovery API: search the public HIVE402 + 402index catalogs by capability and get ranked paid endpoints with prices, price statistics and a recommendation",
@@ -8715,6 +9419,30 @@ const NEW_SERVICE_CATALOG = [
     params: [{ name: "json", required: true, type: "string", description: "Sample JSON value: object/array/primitive or JSON text (aliases sample/data/value)" }, { name: "enum", required: false, type: "boolean", description: "Include enum of distinct string values per field (default false)" }, { name: "formats", required: false, type: "boolean", description: "Detect string formats email/date-time/date/uri/uuid/ipv4 (default true)" }, { name: "additionalProperties", required: false, type: "boolean", description: "Pass false to emit additionalProperties:false on every object (default true = keyword omitted)" }, { name: "title", required: false, type: "string", description: "Optional schema title" }],
     outputExample: { schema: { $schema: "https://json-schema.org/draft/2020-12/schema", type: "object", properties: { id: { type: "integer" }, email: { type: "string", format: "email" } }, required: ["id", "email"] }, draft: "2020-12" },
     produce: (p) => jsonSchemaGeneratorProduct(p) },
+  { path: "/v1/graphql-lint", operationId: "graphqlLint", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "GraphQL lint/complexity API: parse a query and report fields, max depth, complexity score, unused/undefined variables and fragments, alias and introspection warnings",
+    description: "GraphQL lint and complexity analysis API for API-governance, gateway and agent-tooling: POST {query: \"query GetUser($id: ID!) { user(id: $id) { id name } }\"} (aliases graphql/document/text, up to 50000 characters) and receive a real lexer/parser analysis - operations with field count, max selection depth and complexity score (declared formula: each field occurrence costs 2^(depth-1), root depth 1, fragment spreads expanded per spread site), variables defined/used/unused/undefined per operation, fragment inventory with unused/missing/cycle detection, duplicate response-name (alias) warnings, __schema/__type introspection warnings, and optional maxDepth/maxComplexity thresholds. Type-system definitions are recognized and counted. No schema is supplied or fetched, so field existence and argument types against a schema are NOT checked (declared in the payload). Syntax errors are HTTP 400 with line/column, never charged. Computed in-Worker. Keywords: graphql lint, graphql complexity, query depth, graphql validator, fragment analysis, graphql cost.",
+    params: [{ name: "query", required: true, type: "string", description: "GraphQL executable document text, up to 50000 characters (aliases graphql/document/text)" }, { name: "maxDepth", required: false, type: "number", description: "Warn when an operation selection depth exceeds this" }, { name: "maxComplexity", required: false, type: "number", description: "Warn when an operation complexity score exceeds this" }],
+    outputExample: { valid: true, operations: [{ type: "query", name: "GetUser", fieldCount: 3, maxDepth: 2, complexity: 5, unusedVariables: [] }], warnings: [] },
+    produce: (p) => graphqlLintProduct(p) },
+  { path: "/v1/crypto-address-validate", operationId: "cryptoAddressValidate", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Crypto address validation API: ETH EIP-55 checksum, BTC Base58Check + Bech32/Bech32m SegWit/Taproot, SOL Base58 - network/type detection",
+    description: "Crypto address validator API for checkout, payout and wallet-input agents: GET ?address=0x... (or a BTC/SOL address; optional network eth|btc|sol to force interpretation, otherwise detected from format). Ethereum: 0x + 40 hex with EIP-55 checksum verified for mixed-case input and the checksummed form returned. Bitcoin: Base58Check P2PKH/P2SH (mainnet and testnet, double-SHA256 checksum) and Bech32/Bech32m native SegWit P2WPKH/P2WSH and Taproot P2TR (bc/tb/bcrt, witness version and program length checked). Solana: Base58 decoding to exactly 32 bytes (Solana addresses carry no checksum, stated in the payload). IMPORTANT: format/checksum validation only - no balance, activity, ownership or on-chain existence check, so valid:true does not prove the address is in use or controlled by anyone. Missing address or a bad network value is HTTP 400 naming the field, never charged; a malformed address returns valid:false with issues. Computed in-Worker. Keywords: crypto address validate, ethereum address checksum, eip-55, bitcoin address validator, bech32 taproot check, solana address validate.",
+    params: [{ name: "address", required: true, type: "string", description: "ETH 0x address, BTC Base58/Bech32 address, or SOL Base58 address (aliases value/addr)" }, { name: "network", required: false, type: "string", description: "Force interpretation: eth, btc or sol (default: detect from format)" }],
+    outputExample: { valid: true, network: "eth", type: "EVM account/contract address", checksumChecked: true, checksumValid: true, issues: [] },
+    produce: (p) => cryptoAddressValidateProduct(p) },
+  { path: "/v1/vat-rate", operationId: "vatRate", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "VAT rate lookup API: standard/reduced/super-reduced rates for EU27 + GB/CH/NO from a dated embedded table, optional amount calculation",
+    description: "VAT rate lookup API for invoicing, checkout and pricing agents: GET ?country=DE returns the standard rate, reduced rates, super-reduced/parking/special rates where they exist, currency and notes (GR accepted for Greece/EL, UK for GB); no country returns the full EU27 + GB/CH/NO table (30 countries). Optional {amount, rate, mode: add|remove} calculates net/VAT/gross at the standard rate or a chosen table rate. IMPORTANT: this is an embedded STATIC table compiled 2026-12-28 (EU rates per the European Commission VAT-rates listing, Your Europe/TEDB; GB/CH/NO national rates), not a live official source - rates change by law and regional/zero/exempt categories exist, so verify with the national tax authority before filing or pricing; the table date is stamped in every payload. An unsupported country is HTTP 400 naming the field, never charged. Computed in-Worker. Keywords: vat rate lookup, eu vat rates, standard vat rate by country, reduced vat rate, vat calculator europe.",
+    params: [{ name: "country", required: false, type: "string", description: "2-letter country code (DE, FR, EL/GR, GB/UK, CH, NO...); omit for the full 30-country table" }, { name: "amount", required: false, type: "number", description: "Optional amount to calculate VAT on" }, { name: "rate", required: false, type: "number", description: "Table rate to apply for the calculation (default standard rate)" }, { name: "mode", required: false, type: "string", description: "add (amount is net, default) or remove (amount is gross)" }],
+    outputExample: { country: "DE", name: "Germany", standardRate: 19, reducedRates: [7], currency: "EUR", tableDate: "2026-12-28" },
+    produce: (p) => vatRateProduct(p) },
+  { path: "/v1/robots-txt", operationId: "robotsTxt", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "robots.txt parser/checker API: user-agent groups, allow/disallow, crawl-delay, sitemaps, syntax issues, and Google-spec path allow check",
+    description: "robots.txt parser and checker API for SEO, crawling and site-audit agents: POST {robots: \"User-agent: *\\nDisallow: /private/\"} (aliases text/content, up to 200000 characters) and receive parsed user-agent groups with Allow/Disallow rules and crawl-delay, sitemap declarations, Host, and line-numbered syntax issues (rules before any group, unknown directives, bad crawl-delay, non-absolute sitemap). Add {path: \"/private/page\", userAgent: \"Googlebot\"} (path may be a full URL) for an allow/disallow verdict with the matched rule, following the Google robots.txt specification: most specific user-agent group (exact product token beats *, same-token groups merged), longest matching pattern wins, Allow wins ties, * wildcard and $ end anchor. This service parses TEXT you supply and never fetches a URL. Missing robots is HTTP 400 naming the field, never charged. Computed in-Worker. Keywords: robots.txt parser, robots txt checker, crawl rules, disallow check, googlebot allowed, seo robots api.",
+    params: [{ name: "robots", required: true, type: "string", description: "robots.txt text, up to 200000 characters (aliases text/content; URLs are not fetched)" }, { name: "path", required: false, type: "string", description: "Path (or full URL) to check against the rules, e.g. /private/page" }, { name: "userAgent", required: false, type: "string", description: "Crawler user-agent for the path check, e.g. Googlebot (default *)" }],
+    outputExample: { groupCount: 1, ruleCount: 1, sitemaps: [], check: { path: "/private/page", userAgent: "Googlebot", allowed: false, matchedRule: { type: "disallow", pattern: "/private/" } } },
+    produce: (p) => robotsTxtProduct(p) },
   { path: "/v1/screenshot", operationId: "screenshotCapture", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "Website screenshot API: capture any public web page as a PNG (base64) with width and crop options (thum.io)",
     description: "Website screenshot / thumbnail API for agents: pass a public URL (if ?url= is omitted, defaults to https://example.com and the payload is marked defaultUsed:true) and receive a real browser screenshot as base64 PNG (1200px viewport, resizable width 100-1200, crop height 100-2400), rendered by thum.io and cached 24h. Use for visual verification, link previews, archiving and QA. Keywords: screenshot api, website thumbnail, capture webpage, page preview image, browser screenshot, url to image.",
@@ -8783,7 +9511,7 @@ async function inputParams(request, url) {
 // --- MCP / A2A / llms.txt discovery (added 2026-12-13) ---
 // Dual-era MCP over Streamable HTTP at POST /mcp: legacy 2025-11-25
 // initialize handshake plus 2026-07-28 server/discover, stateless (no
-// session id). tools/list exposes all 110 paid services/bundles for free.
+// session id). tools/list exposes all 114 paid services/bundles for free.
 // tools/call follows the x402 MCP transport: without payment it returns a
 // tool result with isError:true whose structuredContent (mirrored byte-equal
 // in content[0].text) is the x402 v2 PaymentRequired challenge for the
@@ -8799,7 +9527,7 @@ async function inputParams(request, url) {
 const INDEX402_VERIFY_HASH = "fefecc6b5a5341440f9c5d3f85e2bd23058b71074718ccf8078baa6cd4224e8d";
 const MCP_PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MCP_SERVER_INFO = { name: "lens-extract-x402", title: "LensExtract x402 APIs", version: "1.0.0" };
-const MCP_INSTRUCTIONS = "LensExtract: 110 pay-per-call (103 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
+const MCP_INSTRUCTIONS = "LensExtract: 114 pay-per-call (107 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
 const b64utf8 = (s) => btoa(unescape(encodeURIComponent(s)));
 
 function handServices(env) {
@@ -8914,7 +9642,7 @@ async function processMcpMessage(msg, request, env, url) {
       return { status: 200, body: rpcResult(id, {}) };
     case "tools/call": {
       const svc = allServices(env).find((s) => s.operationId === params.name);
-      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 110 available tools.`) };
+      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 114 available tools.`) };
       const args = params.arguments && typeof params.arguments === "object" ? params.arguments : {};
       const metaPayment = params._meta && typeof params._meta === "object" ? params._meta["x402/payment"] : undefined;
       const headerPayment = request.headers.get("payment-signature") || request.headers.get("x-payment");
@@ -8982,7 +9710,7 @@ function mcpServerCard(origin) {
   return { $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
     name: "io.github.alkeke45-cpu/lens-extract-x402",
     title: "LensExtract x402 APIs",
-    description: "110 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
+    description: "114 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
     version: "1.0.0",
     websiteUrl: origin,
     repository: { url: "https://github.com/alkeke45-cpu/lens-extract-x402", source: "github" },
@@ -8998,7 +9726,7 @@ function agentCard(origin, env) {
   }));
   return {
     name: "LensExtract",
-    description: "110 pay-per-call x402 APIs for AI agents (103 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify, VIN decoding, MIME lookup, barcode validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI/JSON conversion, base64 encode/decode, HTTP status code lookup, DNS lookup, sitemap parsing, TOML/JSON conversion, ULID generation/validation, VAT number validation (format/checksum, not a registry check), XML/JSON conversion, emoji lookup, JSON Schema generation and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
+    description: "114 pay-per-call x402 APIs for AI agents (107 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify, VIN decoding, MIME lookup, barcode validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI/JSON conversion, base64 encode/decode, HTTP status code lookup, DNS lookup, sitemap parsing, TOML/JSON conversion, ULID generation/validation, VAT number validation (format/checksum, not a registry check), XML/JSON conversion, emoji lookup, JSON Schema generation, GraphQL lint/complexity analysis, crypto address validation (ETH/BTC/SOL), VAT rate lookup (EU/GB/CH/NO static table), robots.txt parsing/checking and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
     supportedInterfaces: [{ url: `${origin}/a2a`, protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
     url: `${origin}/a2a`, protocolVersion: "1.0", version: "1.0.0",
     provider: { organization: "LensExtract", url: origin },
@@ -9038,7 +9766,7 @@ async function handleA2a(request, env, url) {
   const catalog = services.map((s) => ({ id: s.operationId, method: s.method, path: s.path, price: s.priceDisplay, currency: "USDC", network: "eip155:8453", paidEndpoint: svcPaidUrl(url.origin, s), summary: s.summary }));
   const reply = svc
     ? `${svc.operationId}: ${svc.summary}. Price ${svc.priceDisplay} USDC on Base (eip155:8453) per call via x402, no API key. Pay ${svc.method} ${svcPaidUrl(url.origin, svc)} (call unpaid first to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header), or use MCP tools/call at ${url.origin}/mcp and retry with params._meta["x402/payment"]. Product data is returned only after payment settles.`
-    : `LensExtract offers 110 pay-per-call x402 APIs (103 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
+    : `LensExtract offers 114 pay-per-call x402 APIs (107 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
   const taskId = crypto.randomUUID();
   const contextId = message.contextId || crypto.randomUUID();
   const agentMessage = v1
@@ -9049,14 +9777,14 @@ async function handleA2a(request, env, url) {
     id: taskId, contextId, kind: "task",
     status: { state: v1 ? "TASK_STATE_COMPLETED" : "completed", message: agentMessage, timestamp: new Date().toISOString() },
     artifacts: [{ artifactId: crypto.randomUUID(), name: "lens-extract-catalog",
-      description: "110 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
+      description: "114 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
       parts: [v1 ? { data: artifactData, mediaType: "application/json" } : { kind: "data", data: artifactData }] }],
     history: [message, agentMessage],
   }));
 }
 function llmsTxt(origin, env) {
   const lines = [
-    "# LensExtract — 110 pay-per-call x402 APIs for AI agents (103 services + 7 bundles)",
+    "# LensExtract — 114 pay-per-call x402 APIs for AI agents (107 services + 7 bundles)",
     "",
     "> Web extraction, crypto/DeFi market data, weather, geo, AI and utility APIs, plus 7 bundle endpoints that combine several services into one paid call below the sum of their standalone prices. Payment is per call in USDC on Base (eip155:8453) via the x402 protocol. No API key, no account, no subscription. Prices $0.001-$0.10 per call.",
     "",
@@ -9087,6 +9815,7 @@ function llmsTxt(origin, env) {
     "- Look up a license or check an SPDX expression: POST /v1/spdx-license-lookup {id} or {expression}. Convert config: POST /v1/ini-to-json {ini} (or {json} back to INI). Encode/decode base64: POST /v1/base64 {text, mode}. Explain an HTTP status: GET /v1/http-status-codes?code=404 ($0.001 each).",
     "- Look up DNS records: GET /v1/dns-lookup?domain=example.com&type=MX ($0.001). Parse a sitemap: POST /v1/sitemap-parser {url} or {xml} ($0.002, follow:true for indexes). Convert config: POST /v1/toml-to-json {toml} (or {json} back to TOML). Generate/validate sortable ids: GET /v1/ulid?count=10 or POST {ulid} to decode ($0.001 each).",
     "- Validate a VAT number format/checksum (EU/GB/CH/NO, not a registry check): GET /v1/vat-validate?vat=DE136695976 ($0.002). Convert XML: POST /v1/xml-to-json {xml} (or {json} back to XML). Find an emoji: GET /v1/emoji-lookup?query=rocket. Infer a JSON Schema from a sample: POST /v1/json-schema-generator {json} ($0.001 each).",
+    "- Lint a GraphQL query (depth/complexity/variables/fragments): POST /v1/graphql-lint {query}. Validate a crypto address (ETH EIP-55, BTC Base58/Bech32, SOL): GET /v1/crypto-address-validate?address=0x... Look up VAT rates (EU27+GB/CH/NO, dated static table): GET /v1/vat-rate?country=DE. Parse/check robots.txt text: POST /v1/robots-txt {robots, path, userAgent} ($0.001 each).",
     "- Utility micro-calls ($0.001 each): /v1/uuid, /v1/random, /v1/ip, /v1/ping, /v1/status, /v1/sun-times, /v1/public-holidays, /v1/dictionary - or all the core utilities in GET /v1/bundle/utility-pack ($0.004).",
     "",
     "## Errors (you are only charged for delivered data)",
@@ -9105,7 +9834,7 @@ function llmsTxt(origin, env) {
     "## MCP (Model Context Protocol)",
     "",
     `- Endpoint: POST ${origin}/mcp (stateless Streamable HTTP; initialize 2025-11-25 and server/discover 2026-07-28 both supported)`,
-    "- `tools/list` is free and lists all 110 tools with input schemas and exact prices.",
+    "- `tools/list` is free and lists all 114 tools with input schemas and exact prices.",
     "- Unpaid `tools/call` returns an isError result whose structuredContent is the x402 PaymentRequired challenge (price + paid endpoint, no product data). Retry with the signed payment at `params._meta[\"x402/payment\"]` to execute; the receipt returns at `result._meta[\"x402/payment-response\"]`.",
     "",
     "## A2A (Agent2Agent)",
@@ -9119,7 +9848,7 @@ function llmsTxt(origin, env) {
     `- x402 discovery: ${origin}/.well-known/x402`,
     `- Health: ${origin}/health`,
     "",
-    "## Services and bundles (110)",
+    "## Services and bundles (114)",
     "",
   ];
   for (const svc of allServices(env)) {

@@ -70,7 +70,7 @@ function bazaarExtension() {
 function openApiDoc(origin) {
   const doc = {
     openapi: "3.1.0",
-    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, text hashing (SHA/MD5/HMAC), CSV/JSON and YAML/JSON conversion, IBAN validation, geo distance/bearing, SemVer parse/compare/range, URL parsing, slugify, VIN decoding, MIME type lookup, barcode/GTIN validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI to JSON conversion, base64 encode/decode, HTTP status code lookup, DNS lookup, sitemap parsing, TOML to JSON conversion, ULID generation/validation, VAT number format/checksum validation, XML to JSON conversion, emoji lookup, JSON Schema generation, GraphQL lint/complexity analysis, crypto address validation, VAT rate lookup, robots.txt parsing/checking, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
+    info: { title: "LensExtract", version: "1.0.0", description: "Pay-per-call x402 APIs for AI agents (USDC on Base, no API key): web page extraction to markdown, weather forecast, crypto spot prices and OHLC candles, multi-chain gas tracker, Bitcoin fee estimator, token price/liquidity by contract, domain WHOIS/DNS intel, email validation, crypto news, trending tokens, stablecoin flows, URL OpenGraph metadata, Morpho vault audit/APY, DeFi yields, token contract guard, momentum signals, stablecoin peg monitor, fear & greed index, Base wallet scan, ENS lookup, GeoIP lookup, fiat FX rates, precious metals prices, stock quotes, DeFi TVL, NFT floor prices, world time/timezone conversion, QR code generation, geocoding, air quality AQI, RSS feed digest, link checker, Wikipedia/Hacker News knowledge search, scored token verdict, x402 service discovery, LLM chat, image generation, text translation (100+ languages), OCR image-to-text, Whisper audio transcription, text-to-speech voice synthesis, multilingual text embeddings, document-to-markdown conversion (PDF/Office/HTML), sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, text hashing (SHA/MD5/HMAC), CSV/JSON and YAML/JSON conversion, IBAN validation, geo distance/bearing, SemVer parse/compare/range, URL parsing, slugify, VIN decoding, MIME type lookup, barcode/GTIN validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI to JSON conversion, base64 encode/decode, HTTP status code lookup, DNS lookup, sitemap parsing, TOML to JSON conversion, ULID generation/validation, VAT number format/checksum validation, XML to JSON conversion, emoji lookup, JSON Schema generation, GraphQL lint/complexity analysis, crypto address validation, VAT rate lookup, robots.txt parsing/checking, business-days calculation, npm/PyPI package lookup, barcode generation (EAN/UPC/ITF/Code128 SVG), LEI validation, website screenshots, Polymarket odds, phone validation, sun times, public holidays, dictionary, US weather alerts and utility micro-calls (uuid, random, ip echo, ping, status), plus 7 bundle endpoints (web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack) combining services in one call below their standalone sum.", "x-guidance": "Prefer a bundle for a whole job (GET /v1/bundle/web-research, /v1/bundle/crypto-market, /v1/bundle/verify, /v1/bundle/place, /v1/bundle/macro-market, /v1/bundle/token-due-diligence, /v1/bundle/utility-pack) and a single service for one datum; use GET /v1/token-verdict for a one-call token safety score and GET /v1/x402-discover to find paid APIs for jobs outside this catalog; full guide at /llms.txt. Use POST /v1/extract to extract clean markdown from a public web page. Send a JSON body with a 'url' field (required) and optional 'maxChars'. Payment is x402 v2: $0.001 USDC on Base per call; call without payment to receive the 402 payment requirements in the PAYMENT-REQUIRED header, then retry with a PAYMENT-SIGNATURE header. (Legacy x402 v1 X-PAYMENT headers are also accepted.)", contact: { email: "alkeke45@gmail.com" } },
     servers: [{ url: origin }],
     paths: { "/v1/extract": { post: {
       operationId: "extract", summary: "Extract - Clean markdown/text extraction from a web page URL", tags: ["Data"],
@@ -568,6 +568,10 @@ const AGRENTING_DATA_SERVICES = {
   "crypto-address-validate": { label: "Crypto Address Validator", needs: "address", produce: (p) => cryptoAddressValidateProduct(p) },
   "vat-rate": { label: "VAT Rate Lookup", needs: null, produce: (p) => vatRateProduct(p) },
   "robots-txt": { label: "Robots.txt Parser", needs: "robots", produce: (p) => robotsTxtProduct(p) },
+  "business-days": { label: "Business Days Calculator", needs: "start", produce: (p) => businessDaysProduct(p) },
+  "package-lookup": { label: "Package Lookup (npm + PyPI)", needs: "name", produce: (p) => packageLookupProduct(p) },
+  "barcode-generator": { label: "Barcode Generator", needs: "value", produce: (p) => barcodeGeneratorProduct(p) },
+  "lei-validate": { label: "LEI Validator", needs: "lei", produce: (p) => leiValidateProduct(p) },
   "screenshot": { label: "Website Screenshot", needs: "url", produce: (p) => screenshotProduct(p) },
   "polymarket-odds": { label: "Polymarket Odds", needs: null, produce: (p) => polymarketProduct(p) },
   "phone-validate": { label: "Phone Validation", needs: "phone", produce: (p) => phoneValidateProduct(p) },
@@ -8878,6 +8882,411 @@ function robotsTxtProduct(p = {}) {
 
 // Catalog driving routes + discovery + openapi for the 12 + 13 + 17 new services + 7 bundles.
 // Prices are exact atomic USDC (6 decimals) on Base, fleet payTo.
+
+// --- Demand pack 2026-12-29: business-days, package-lookup,
+// barcode-generator, lei-validate ---
+// Measured demand (market-measure-20261229, ex-fleet): business days
+// calculator 66 calls/27 payers/12 hosts, median ~$0.0015; pypi package
+// lookup 55/36/16 median $0.0025 and npm package lookup 35/29/11 median
+// $0.002 (one endpoint covers both registries); barcode generator
+// 31/23/10 median $0.002 (rising from 28/20/10); lei validate 31/21/13
+// median $0.005. All priced $0.001. Business-days/barcode/LEI are pure
+// code; package-lookup reads the free npm/PyPI public registries.
+
+// 1) Business days calculator - $0.001.
+// Modes: count (start+end), add (start+add), check (start only).
+// Declared convention: count = business days after start up to and
+// including end (negative when end < start). Holidays are caller-supplied
+// (no country calendar is embedded or claimed); weekend defaults Sat/Sun
+// and is configurable (e.g. fri,sat). All dates UTC calendar dates.
+const BD_WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+function bdParseDate(raw, field) {
+  if (typeof raw !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(raw.trim()))
+    throw badRequest("missing or invalid " + field + " (expected YYYY-MM-DD, e.g. 2026-12-29)");
+  const [y, m, d] = raw.trim().split("-").map(Number);
+  const t = Date.UTC(y, m - 1, d);
+  const dt = new Date(t);
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d)
+    throw badRequest("invalid " + field + " (not a real calendar date: " + raw.trim() + ")");
+  return t;
+}
+const bdFmt = (t) => new Date(t).toISOString().slice(0, 10);
+function businessDaysProduct(p = {}) {
+  const startRaw = p.start ?? p.from ?? p.date;
+  const start = bdParseDate(startRaw == null ? "" : String(startRaw), "start");
+  const weekendRaw = p.weekend == null || p.weekend === "" ? "sat,sun" : String(p.weekend);
+  const weekend = new Set();
+  for (const tok of weekendRaw.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean)) {
+    const idx = /^[0-6]$/.test(tok) ? Number(tok)
+      : BD_WEEKDAYS.findIndex((w) => w === tok || w.slice(0, 3) === tok);
+    if (idx < 0) throw badRequest("invalid weekend (expected comma-separated day names or 0-6, e.g. sat,sun or fri,sat)");
+    weekend.add(idx);
+  }
+  if (weekend.size >= 7) throw badRequest("invalid weekend (cannot cover all 7 days)");
+  let holidayList = p.holidays ?? p.holiday ?? [];
+  if (typeof holidayList === "string") holidayList = holidayList.split(",").map((s) => s.trim()).filter(Boolean);
+  if (!Array.isArray(holidayList)) throw badRequest("invalid holidays (expected comma-separated YYYY-MM-DD list or an array)");
+  if (holidayList.length > 1000) throw badRequest("invalid holidays (at most 1000 dates)");
+  const holidays = new Set(holidayList.map((h) => bdParseDate(String(h), "holidays")));
+  const DAY = 86400000;
+  const isBiz = (t) => !weekend.has(new Date(t).getUTCDay()) && !holidays.has(t);
+  const base = { weekend: [...weekend].sort().map((i) => BD_WEEKDAYS[i]),
+    holidaysSupplied: holidays.size,
+    convention: "count = business days after start up to and including end; add steps day by day skipping weekend/holidays; holidays are caller-supplied only, no country calendar is embedded",
+    fetchedAt: new Date().toISOString(), source: "computed in-Worker (UTC calendar arithmetic)" };
+  const hasEnd = p.end != null && p.end !== "" || p.to != null && p.to !== "";
+  const hasAdd = p.add != null && p.add !== "" || p.days != null && p.days !== "";
+  if (hasEnd && hasAdd) throw badRequest("invalid parameters (pass either end for count mode or add for add mode, not both)");
+  if (hasAdd) {
+    const add = Number(p.add ?? p.days);
+    if (!Number.isInteger(add) || Math.abs(add) > 10000)
+      throw badRequest("invalid add (expected an integer between -10000 and 10000)");
+    let t = start, remaining = Math.abs(add);
+    const step = add >= 0 ? DAY : -DAY;
+    while (remaining > 0) { t += step; if (isBiz(t)) remaining--; }
+    return { ...base, mode: "add", start: bdFmt(start), startWeekday: BD_WEEKDAYS[new Date(start).getUTCDay()],
+      add, result: bdFmt(t), resultWeekday: BD_WEEKDAYS[new Date(t).getUTCDay()],
+      calendarDaysMoved: Math.round((t - start) / DAY) };
+  }
+  if (hasEnd) {
+    const end = bdParseDate(String(p.end ?? p.to), "end");
+    const span = Math.round((end - start) / DAY);
+    if (Math.abs(span) > 36600) throw badRequest("invalid end (range at most 36600 days / ~100 years)");
+    let count = 0, weekendDays = 0, holidayDays = 0;
+    const dir = span >= 0 ? 1 : -1;
+    for (let i = 1; i <= Math.abs(span); i++) {
+      const t = start + dir * i * DAY;
+      if (weekend.has(new Date(t).getUTCDay())) weekendDays++;
+      else if (holidays.has(t)) holidayDays++;
+      else count++;
+    }
+    return { ...base, mode: "count", start: bdFmt(start), startWeekday: BD_WEEKDAYS[new Date(start).getUTCDay()],
+      end: bdFmt(end), endWeekday: BD_WEEKDAYS[new Date(end).getUTCDay()],
+      businessDays: dir * count, calendarDays: span,
+      weekendDaysInRange: weekendDays, holidaysExcluded: holidayDays,
+      startIsBusinessDay: isBiz(start), endIsBusinessDay: isBiz(end) };
+  }
+  let next = start + DAY; while (!isBiz(next)) next += DAY;
+  let prev = start - DAY; while (!isBiz(prev)) prev -= DAY;
+  return { ...base, mode: "check", date: bdFmt(start),
+    weekday: BD_WEEKDAYS[new Date(start).getUTCDay()],
+    isBusinessDay: isBiz(start),
+    isWeekend: weekend.has(new Date(start).getUTCDay()),
+    isHoliday: holidays.has(start),
+    nextBusinessDay: bdFmt(next), previousBusinessDay: bdFmt(prev) };
+}
+
+// 2) Package lookup (npm + PyPI) - $0.001.
+// Live from the free public registries. registry omitted = both looked up
+// in one call. A registry 404 is found:false for that registry (declared);
+// a non-404 upstream failure on a single-registry call throws (502, not
+// charged); in both-registry mode the healthy side still answers.
+async function pkgFetchJson(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(10000),
+    headers: { "user-agent": "LensExtract-DataPack/1.0 (+x402 service)", accept: "application/json" } });
+  if (r.status === 404) return { notFound: true };
+  if (!r.ok) throw new Error(new URL(url).hostname + " HTTP " + r.status);
+  return { data: await r.json() };
+}
+async function npmLookup(name, version) {
+  if (!/^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/.test(name) || name.length > 214)
+    return { registry: "npm", name, found: false, error: "invalid npm package name (lowercase, optional @scope/ prefix)" };
+  const enc = encodeURIComponent(name);
+  const man = await pkgFetchJson("https://registry.npmjs.org/" + enc + "/" + encodeURIComponent(version || "latest"));
+  if (man.notFound) return { registry: "npm", name, found: false };
+  const m = man.data;
+  const [tags, dlWeek, dlMonth] = await Promise.all([
+    pkgFetchJson("https://registry.npmjs.org/-/package/" + enc + "/dist-tags").catch(() => ({})),
+    pkgFetchJson("https://api.npmjs.org/downloads/point/last-week/" + enc).catch(() => ({})),
+    pkgFetchJson("https://api.npmjs.org/downloads/point/last-month/" + enc).catch(() => ({})),
+  ]);
+  const deps = m.dependencies && typeof m.dependencies === "object" ? Object.keys(m.dependencies) : [];
+  return { registry: "npm", name: m.name || name, found: true,
+    version: m.version || null, description: m.description || null,
+    license: typeof m.license === "string" ? m.license : (m.license && m.license.type) || null,
+    homepage: m.homepage || null,
+    repository: typeof m.repository === "string" ? m.repository : (m.repository && m.repository.url) || null,
+    keywords: Array.isArray(m.keywords) ? m.keywords.slice(0, 20) : [],
+    distTags: tags.data || null,
+    dependencies: { count: deps.length, names: deps.slice(0, 50) },
+    engines: m.engines || null, hasBin: !!m.bin,
+    tarball: (m.dist && m.dist.tarball) || null,
+    unpackedSizeBytes: (m.dist && m.dist.unpackedSize) || null,
+    fileCount: (m.dist && m.dist.fileCount) || null,
+    downloads: { lastWeek: dlWeek.data ? dlWeek.data.downloads : null,
+      lastMonth: dlMonth.data ? dlMonth.data.downloads : null,
+      source: "api.npmjs.org" },
+    url: "https://www.npmjs.com/package/" + name };
+}
+async function pypiLookup(name, version) {
+  if (!/^([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9._-]*[A-Za-z0-9])$/.test(name) || name.length > 214)
+    return { registry: "pypi", name, found: false, error: "invalid PyPI package name (letters, digits, - _ . )" };
+  const canonical = name.toLowerCase().replace(/[-_.]+/g, "-");
+  const url = "https://pypi.org/pypi/" + encodeURIComponent(canonical) +
+    (version ? "/" + encodeURIComponent(version) : "") + "/json";
+  const res = await pkgFetchJson(url);
+  if (res.notFound) return { registry: "pypi", name: canonical, found: false };
+  const info = res.data.info || {};
+  const releases = res.data.releases && typeof res.data.releases === "object"
+    ? Object.keys(res.data.releases) : [];
+  const urls = Array.isArray(res.data.urls) ? res.data.urls : [];
+  const uploadTimes = urls.map((u) => u.upload_time_iso_8601).filter(Boolean).sort();
+  const reqDist = Array.isArray(info.requires_dist) ? info.requires_dist : [];
+  const projectUrls = info.project_urls && typeof info.project_urls === "object" ? info.project_urls : {};
+  return { registry: "pypi", name: info.name || canonical, found: true,
+    version: info.version || null, summary: info.summary || null,
+    author: info.author || null,
+    license: typeof info.license === "string" && info.license ? info.license.slice(0, 200) : null,
+    requiresPython: info.requires_python || null,
+    homepage: info.home_page || projectUrls.Homepage || projectUrls.homepage || null,
+    projectUrls,
+    dependencies: { count: reqDist.length, requirements: reqDist.slice(0, 50) },
+    releaseCount: releases.length || null,
+    latestReleaseFiles: urls.length,
+    latestUploadAt: uploadTimes.length ? uploadTimes[uploadTimes.length - 1] : null,
+    downloads: null,
+    downloadsNote: "PyPI JSON API does not publish download counts; none is claimed",
+    url: "https://pypi.org/project/" + canonical + "/" };
+}
+async function packageLookupProduct(p = {}) {
+  const name = String(p.name ?? p.package ?? p.q ?? "").trim();
+  if (!name) throw badRequest("missing name (expected ?name=react&registry=npm or ?name=requests&registry=pypi; omit registry to check both)");
+  if (name.length > 214) throw badRequest("invalid name (at most 214 characters)");
+  const registryRaw = String(p.registry ?? "").trim().toLowerCase();
+  if (registryRaw && !["npm", "pypi", "both"].includes(registryRaw))
+    throw badRequest("invalid registry (expected npm, pypi, or omit for both)");
+  const version = p.version == null || p.version === "" ? null : String(p.version).trim();
+  if (version && !/^[A-Za-z0-9][A-Za-z0-9.+\-_!]*$/.test(version))
+    throw badRequest("invalid version (expected a version string such as 1.2.3)");
+  const registries = !registryRaw || registryRaw === "both" ? ["npm", "pypi"] : [registryRaw];
+  return cachedProduct("pkg:" + registries.join("+") + ":" + name.toLowerCase() + ":" + (version || "latest"),
+    3600000, async () => {
+      const results = {};
+      await Promise.all(registries.map(async (reg) => {
+        try {
+          results[reg] = reg === "npm" ? await npmLookup(name, version) : await pypiLookup(name, version);
+        } catch (e) {
+          if (registries.length === 1) throw e;
+          results[reg] = { registry: reg, name, found: false, error: "upstream failure: " + e.message };
+        }
+      }));
+      return { name, versionRequested: version, registriesChecked: registries,
+        found: registries.some((r) => results[r] && results[r].found),
+        results, fetchedAt: new Date().toISOString(),
+        source: "registry.npmjs.org + api.npmjs.org / pypi.org (free public registries, live)" };
+    });
+}
+
+// 3) Barcode generator - $0.001.
+// EAN-13 / EAN-8 / UPC-A / ITF (incl. ITF-14 check digit) / Code 128B.
+// Returns the module pattern plus a ready-to-embed SVG string (no PNG).
+// One-short numeric input gets its check digit computed; full-length
+// input with a wrong check digit is HTTP 400 naming the expected digit.
+const BC_L = ["0001101", "0011001", "0010011", "0111101", "0100011", "0110001", "0101111", "0111011", "0110111", "0001011"];
+const BC_G = ["0100111", "0110011", "0011011", "0100001", "0011101", "0111001", "0000101", "0010001", "0001001", "0010111"];
+const BC_R = BC_L.map((s) => s.split("").map((c) => (c === "1" ? "0" : "1")).join(""));
+const BC_EAN13_PARITY = ["LLLLLL", "LLGLGG", "LLGGLG", "LLGGGL", "LGLLGG", "LGGLLG", "LGGGLL", "LGLGLG", "LGLGGL", "LGGLGL"];
+const BC_ITF = ["nnwwn", "wnnnw", "nwnnw", "wwnnn", "nnwnw", "wnwnn", "nwwnn", "nnnww", "wnnwn", "nwnwn"];
+// Code 128 symbol widths, values 0-106 (stop = 2331112). Verified against
+// the published Code 128 table (each non-stop symbol sums to 11 modules).
+const BC_CODE128 = ("212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 " +
+  "221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 " +
+  "223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 " +
+  "131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 " +
+  "113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 " +
+  "312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 " +
+  "112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 " +
+  "121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 " +
+  "131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112").split(" ");
+function bcCheckDigit(digits, weights) {
+  let sum = 0;
+  for (let i = 0; i < digits.length; i++) sum += Number(digits[i]) * weights[i % weights.length];
+  return String((10 - (sum % 10)) % 10);
+}
+function bcWidthsToModules(widths) {
+  let out = "", bar = true;
+  for (const w of widths) { out += (bar ? "1" : "0").repeat(w); bar = !bar; }
+  return out;
+}
+function barcodeGeneratorProduct(p = {}) {
+  const rawValue = p.value ?? p.text ?? p.code ?? p.data;
+  if (rawValue == null || String(rawValue) === "")
+    throw badRequest("missing value (expected ?value=4006381333931&format=ean13 or ?value=HELLO-123&format=code128)");
+  const value = String(rawValue);
+  if (value.length > 200) throw badRequest("invalid value (at most 200 characters)");
+  let format = String(p.format ?? p.type ?? "auto").trim().toLowerCase().replace(/[\s_-]/g, "");
+  const FORMATS = { ean13: "ean13", ean8: "ean8", upca: "upca", upc: "upca",
+    code128: "code128", code128b: "code128", itf: "itf", itf14: "itf14", auto: "auto" };
+  if (!FORMATS[format]) throw badRequest("invalid format (expected ean13, ean8, upca, itf, itf14 or code128)");
+  format = FORMATS[format];
+  const digitsOnly = /^\d+$/.test(value);
+  if (format === "auto") {
+    if (digitsOnly && value.length === 13) format = "ean13";
+    else if (digitsOnly && value.length === 12) format = "upca";
+    else if (digitsOnly && value.length === 8) format = "ean8";
+    else if (digitsOnly && value.length === 7) format = "ean8";
+    else if (digitsOnly && value.length === 11) format = "upca";
+    else format = "code128";
+  }
+  let modules = "", encoded = value, checkDigit = null, note = null;
+  if (format === "ean13" || format === "ean8" || format === "upca") {
+    const full = format === "ean13" ? 13 : format === "ean8" ? 8 : 12;
+    if (!digitsOnly || (value.length !== full && value.length !== full - 1))
+      throw badRequest("invalid value for " + format + " (expected " + (full - 1) + " digits to compute the check digit, or " + full + " digits including it)");
+    const weights = format === "ean13" ? [1, 3] : [3, 1];
+    checkDigit = bcCheckDigit(value.slice(0, full - 1), weights);
+    if (value.length === full && value[full - 1] !== checkDigit)
+      throw badRequest("invalid check digit for " + format + " (expected " + checkDigit + ", got " + value[full - 1] + ")");
+    encoded = value.slice(0, full - 1) + checkDigit;
+    if (format === "ean13") {
+      const parity = BC_EAN13_PARITY[Number(encoded[0])];
+      modules = "101";
+      for (let i = 1; i <= 6; i++) modules += (parity[i - 1] === "L" ? BC_L : BC_G)[Number(encoded[i])];
+      modules += "01010";
+      for (let i = 7; i <= 12; i++) modules += BC_R[Number(encoded[i])];
+      modules += "101";
+    } else if (format === "ean8") {
+      modules = "101";
+      for (let i = 0; i < 4; i++) modules += BC_L[Number(encoded[i])];
+      modules += "01010";
+      for (let i = 4; i < 8; i++) modules += BC_R[Number(encoded[i])];
+      modules += "101";
+    } else {
+      modules = "101";
+      for (let i = 0; i < 6; i++) modules += BC_L[Number(encoded[i])];
+      modules += "01010";
+      for (let i = 6; i < 12; i++) modules += BC_R[Number(encoded[i])];
+      modules += "101";
+    }
+  } else if (format === "itf" || format === "itf14") {
+    if (!digitsOnly) throw badRequest("invalid value for " + format + " (digits only)");
+    if (format === "itf14") {
+      if (value.length !== 13 && value.length !== 14)
+        throw badRequest("invalid value for itf14 (expected 13 digits to compute the check digit, or 14 including it)");
+      // GTIN check: weights 3,1,3,1... from the rightmost data digit.
+      let sum = 0;
+      const data = value.slice(0, 13);
+      for (let i = 0; i < 13; i++) sum += Number(data[12 - i]) * (i % 2 === 0 ? 3 : 1);
+      checkDigit = String((10 - (sum % 10)) % 10);
+      if (value.length === 14 && value[13] !== checkDigit)
+        throw badRequest("invalid check digit for itf14 (expected " + checkDigit + ", got " + value[13] + ")");
+      encoded = data + checkDigit;
+    } else {
+      encoded = value.length % 2 === 1 ? "0" + value : value;
+      if (encoded !== value) note = "odd digit count: leading zero added (ITF encodes digit pairs)";
+    }
+    const widths = [1, 1, 1, 1];
+    for (let i = 0; i < encoded.length; i += 2) {
+      const bars = BC_ITF[Number(encoded[i])], spaces = BC_ITF[Number(encoded[i + 1])];
+      for (let j = 0; j < 5; j++) {
+        widths.push(bars[j] === "w" ? 2 : 1);
+        widths.push(spaces[j] === "w" ? 2 : 1);
+      }
+    }
+    widths.push(2, 1, 1);
+    modules = bcWidthsToModules(widths);
+  } else {
+    // Code 128 subset B: printable ASCII 32-126.
+    for (const ch of value) {
+      const c = ch.codePointAt(0);
+      if (c < 32 || c > 126)
+        throw badRequest("invalid value for code128 (subset B covers printable ASCII 32-126; got codepoint " + c + ")");
+    }
+    const values = [...value].map((ch) => ch.codePointAt(0) - 32);
+    let sum = 104;
+    values.forEach((v, i) => { sum += (i + 1) * v; });
+    const checksum = sum % 103;
+    checkDigit = String(checksum);
+    const widths = [];
+    for (const v of [104, ...values, checksum, 106])
+      for (const d of BC_CODE128[v]) widths.push(Number(d));
+    modules = bcWidthsToModules(widths);
+    note = "Code 128 subset B (printable ASCII); checksum symbol value " + checksum;
+  }
+  const moduleWidth = p.moduleWidth == null || p.moduleWidth === "" ? 2 : Number(p.moduleWidth);
+  const height = p.height == null || p.height === "" ? 60 : Number(p.height);
+  if (!isFinite(moduleWidth) || moduleWidth < 1 || moduleWidth > 10)
+    throw badRequest("invalid moduleWidth (expected 1-10, default 2)");
+  if (!isFinite(height) || height < 20 || height > 400)
+    throw badRequest("invalid height (expected 20-400, default 60)");
+  const showText = !(p.showText === false || p.showText === "false");
+  const quiet = 10;
+  const totalModules = modules.length + quiet * 2;
+  const w = totalModules * moduleWidth;
+  const textH = showText ? 16 : 0;
+  let rects = "", runStart = null;
+  for (let i = 0; i <= modules.length; i++) {
+    const on = i < modules.length && modules[i] === "1";
+    if (on && runStart === null) runStart = i;
+    if (!on && runStart !== null) {
+      rects += '<rect x="' + ((quiet + runStart) * moduleWidth) + '" y="0" width="' +
+        ((i - runStart) * moduleWidth) + '" height="' + height + '"/>';
+      runStart = null;
+    }
+  }
+  const esc = encoded.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + (height + textH) +
+    '" viewBox="0 0 ' + w + " " + (height + textH) + '"><rect width="100%" height="100%" fill="#ffffff"/>' +
+    '<g fill="#000000">' + rects + "</g>" +
+    (showText ? '<text x="' + (w / 2) + '" y="' + (height + 13) +
+      '" font-family="monospace" font-size="13" text-anchor="middle" fill="#000000">' + esc + "</text>" : "") +
+    "</svg>";
+  return { format, value, encodedValue: encoded, checkDigit, modules,
+    moduleCount: modules.length, quietZoneModules: quiet, svg,
+    svgNote: "SVG string with 10-module quiet zones; no PNG is produced",
+    ...(note ? { note } : {}),
+    fetchedAt: new Date().toISOString(), source: "computed in-Worker (published symbology tables)" };
+}
+
+// 4) LEI validator - $0.001.
+// ISO 17442 Legal Entity Identifier: 20 chars, positions 1-4 LOU prefix,
+// 5-6 reserved, 7-18 entity part, 19-20 ISO 7064 mod-97 check digits.
+// Format/checksum ONLY: no GLEIF registry lookup is made, so valid:true
+// does not prove the LEI is issued or the entity exists (declared).
+function leiMod97(s) {
+  let rem = 0;
+  for (const ch of s) {
+    const v = ch >= "0" && ch <= "9" ? ch : String(ch.charCodeAt(0) - 55);
+    for (const d of v) rem = (rem * 10 + Number(d)) % 97;
+  }
+  return rem;
+}
+function leiValidateProduct(p = {}) {
+  const raw = p.lei ?? p.value ?? p.code;
+  if (raw == null || String(raw).trim() === "")
+    throw badRequest("missing lei (expected ?lei=HWUPKR0MPOU8FGXBT394 - a 20-character ISO 17442 LEI)");
+  const input = String(raw).trim();
+  const stripped = input.replace(/[\s-]/g, "");
+  const lei = stripped.toUpperCase();
+  const issues = [], warnings = [];
+  if (stripped !== input) warnings.push("separators (spaces/hyphens) were stripped");
+  if (stripped !== lei) warnings.push("lowercase letters were normalized to uppercase (LEIs are uppercase)");
+  let expectedCheckDigits = null, checksumValid = false;
+  if (lei.length !== 20) issues.push("length is " + lei.length + ", expected exactly 20 characters");
+  if (!/^[A-Z0-9]+$/.test(lei)) issues.push("characters outside A-Z and 0-9 are not allowed");
+  if (lei.length === 20 && /^[A-Z0-9]{18}\d{2}$/.test(lei)) {
+    expectedCheckDigits = String(98 - leiMod97(lei.slice(0, 18) + "00")).padStart(2, "0");
+    checksumValid = leiMod97(lei) === 1 && lei.slice(18) === expectedCheckDigits;
+    if (!checksumValid) issues.push("mod-97 check digits are " + lei.slice(18) +
+      ", expected " + expectedCheckDigits);
+  } else if (lei.length === 20) {
+    issues.push("last two characters must be numeric check digits");
+  }
+  if (lei.length === 20 && lei.slice(4, 6) !== "00")
+    warnings.push("positions 5-6 are \"" + lei.slice(4, 6) + "\", not the reserved \"00\" (legacy/LOU-specific values exist; not treated as invalid)");
+  const formatValid = lei.length === 20 && /^[A-Z0-9]{18}\d{2}$/.test(lei);
+  return { lei, valid: formatValid && checksumValid, formatValid, checksumValid,
+    expectedCheckDigits,
+    louPrefix: lei.length >= 4 ? lei.slice(0, 4) : null,
+    reserved: lei.length >= 6 ? lei.slice(4, 6) : null,
+    entityPart: lei.length === 20 ? lei.slice(6, 18) : null,
+    checkDigits: lei.length === 20 ? lei.slice(18) : null,
+    issues, warnings,
+    note: "Format/checksum validation only (ISO 17442 + ISO 7064 mod-97). No GLEIF registry lookup is made: valid:true does not prove this LEI was issued, is active, or belongs to any entity.",
+    fetchedAt: new Date().toISOString(), source: "computed in-Worker" };
+}
+
+
 const NEW_SERVICE_CATALOG = [
   { path: "/v1/weather", operationId: "weatherForecast", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "Weather forecast API: current conditions, next-24h hourly and 7-day outlook by latitude/longitude (Open-Meteo)",
@@ -9093,7 +9502,7 @@ const NEW_SERVICE_CATALOG = [
     summary: "Status API: LensExtract service status and catalog size, or an HTTP status summary (final URL, headers, timing) for any public URL (utility micro-call)",
     description: "Status check API: with no parameters returns this service's status, version and catalog size; with ?url= it follows redirects and returns that URL's HTTP status, final URL, content type/length, server, cache headers and response time. Keywords: status api, http status checker, website status, url status, health status, uptime.",
     params: [{ name: "url", required: false, type: "string", description: "Public http(s) URL to summarize; omit for LensExtract service status" }],
-    outputExample: { ok: true, service: "lens-extract", catalogSize: 114 },
+    outputExample: { ok: true, service: "lens-extract", catalogSize: 118 },
     produce: (p) => statusProduct(p) },
   { path: "/v1/x402-discover", operationId: "x402Discover", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "x402 service discovery API: search the public HIVE402 + 402index catalogs by capability and get ranked paid endpoints with prices, price statistics and a recommendation",
@@ -9443,6 +9852,30 @@ const NEW_SERVICE_CATALOG = [
     params: [{ name: "robots", required: true, type: "string", description: "robots.txt text, up to 200000 characters (aliases text/content; URLs are not fetched)" }, { name: "path", required: false, type: "string", description: "Path (or full URL) to check against the rules, e.g. /private/page" }, { name: "userAgent", required: false, type: "string", description: "Crawler user-agent for the path check, e.g. Googlebot (default *)" }],
     outputExample: { groupCount: 1, ruleCount: 1, sitemaps: [], check: { path: "/private/page", userAgent: "Googlebot", allowed: false, matchedRule: { type: "disallow", pattern: "/private/" } } },
     produce: (p) => robotsTxtProduct(p) },
+  { path: "/v1/business-days", operationId: "businessDays", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Business days calculator API: count business days between dates, add business days, or check a date - configurable weekend and caller-supplied holidays",
+    description: "Business days calculator API for scheduling, SLA, shipping and finance agents: GET ?start=2026-12-24&end=2026-12-31 counts business days (declared convention: business days after start up to and including end; negative when end is earlier), ?start=2026-12-24&add=5 returns the date 5 business days later (add may be negative), and ?start=2026-12-25 alone checks one date with next/previous business day. Weekend defaults to Sat/Sun and is configurable (?weekend=fri,sat); holidays are caller-supplied (?holidays=2026-12-25,2026-12-26) - no country holiday calendar is embedded or claimed, so supply your market's holidays (pair with /v1/public-holidays). Dates are UTC calendar dates YYYY-MM-DD; ranges up to ~100 years, add within +/-10000. Invalid dates or parameters are HTTP 400 naming the field, never charged. Computed in-Worker. Keywords: business days calculator, working days between dates, add business days, workdays calculator, business day check.",
+    params: [{ name: "start", required: true, type: "string", description: "Start date YYYY-MM-DD (aliases from/date)" }, { name: "end", required: false, type: "string", description: "End date YYYY-MM-DD for count mode (alias to)" }, { name: "add", required: false, type: "number", description: "Business days to add (may be negative) for add mode; omit end and add for check mode" }, { name: "holidays", required: false, type: "string", description: "Comma-separated holiday dates YYYY-MM-DD to exclude (caller-supplied; no country calendar embedded)" }, { name: "weekend", required: false, type: "string", description: "Weekend days, comma-separated names or 0-6 (default sat,sun; e.g. fri,sat)" }],
+    outputExample: { mode: "count", start: "2026-12-24", end: "2026-12-31", businessDays: 5, calendarDays: 7 },
+    produce: (p) => businessDaysProduct(p) },
+  { path: "/v1/package-lookup", operationId: "packageLookup", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Package lookup API: npm and PyPI package metadata in one call - latest version, license, dependencies, dist-tags, npm downloads",
+    description: "npm and PyPI package lookup API for dependency, supply-chain and code agents: GET ?name=react&registry=npm or ?name=requests&registry=pypi, or omit registry to check BOTH registries in one call (name collisions across ecosystems are visible at once). Optional ?version=1.2.3 fetches that version instead of latest. npm returns version, description, license, homepage/repository, keywords, dist-tags, dependency count/names, engines, tarball, unpacked size/file count and last-week/last-month downloads (api.npmjs.org). PyPI returns version, summary, author, license, requires_python, project URLs, dependency requirements, release count and latest upload time; PyPI publishes no download counts and none is claimed. A package absent from a registry is found:false for that registry (declared, still a delivered answer); an upstream failure on a single-registry call is HTTP 502, never charged. Live from the free public registries, cached 1h. Keywords: npm package lookup, pypi package info, package metadata api, dependency check, npm downloads, python package lookup.",
+    params: [{ name: "name", required: true, type: "string", description: "Package name, e.g. react, @angular/core, requests (aliases package/q)" }, { name: "registry", required: false, type: "string", description: "npm or pypi; omit to check both in one call" }, { name: "version", required: false, type: "string", description: "Specific version to fetch (default latest)" }],
+    outputExample: { name: "react", found: true, results: { npm: { registry: "npm", found: true, version: "19.2.0", license: "MIT" } } },
+    produce: (p) => packageLookupProduct(p) },
+  { path: "/v1/barcode-generator", operationId: "barcodeGenerator", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Barcode generator API: EAN-13, EAN-8, UPC-A, ITF/ITF-14 and Code 128B as module pattern + embeddable SVG, check digit computed or verified",
+    description: "Barcode generator API for retail, inventory, shipping and label agents: GET ?value=4006381333931&format=ean13 returns the module pattern (1=bar, 0=space), the encoded value with check digit, and a ready-to-embed SVG string with 10-module quiet zones and optional human-readable text (moduleWidth 1-10, height 20-400, showText). Formats: ean13, ean8, upca, itf, itf14 (GTIN check digit) and code128 (subset B, printable ASCII, mod-103 checksum symbol). Numeric input one digit short gets its check digit computed; full-length input with a wrong check digit is HTTP 400 naming the expected digit, never charged. format=auto infers EAN/UPC from digit length (13/12/8/11/7) and otherwise uses Code 128B. SVG only - no PNG is produced. Computed in-Worker from the published symbology tables. Keywords: barcode generator, ean13 generator, upc barcode svg, code 128 generator, itf-14 barcode, generate barcode api.",
+    params: [{ name: "value", required: true, type: "string", description: "Value to encode, e.g. 4006381333931 or HELLO-123 (aliases text/code/data)" }, { name: "format", required: false, type: "string", description: "ean13, ean8, upca, itf, itf14, code128 or auto (default auto)" }, { name: "moduleWidth", required: false, type: "number", description: "SVG module width in px, 1-10 (default 2)" }, { name: "height", required: false, type: "number", description: "SVG bar height in px, 20-400 (default 60)" }, { name: "showText", required: false, type: "boolean", description: "Include the encoded value as text under the bars (default true)" }],
+    outputExample: { format: "ean13", encodedValue: "4006381333931", checkDigit: "1", moduleCount: 95, svg: "<svg ...>...</svg>" },
+    produce: (p) => barcodeGeneratorProduct(p) },
+  { path: "/v1/lei-validate", operationId: "leiValidate", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "LEI validator API: ISO 17442 structure + ISO 7064 mod-97 check digits, LOU prefix and entity part parse (format/checksum only, no GLEIF lookup)",
+    description: "LEI (Legal Entity Identifier) validation API for KYC, onboarding, counterparty and regulatory-reporting agents: GET ?lei=HWUPKR0MPOU8FGXBT394 validates the ISO 17442 structure (20 characters: 4-char LOU prefix, 2 reserved, 12-char entity part, 2 numeric check digits) and verifies the ISO 7064 mod-97 check digits, returning the expected check digits when they mismatch. Separators are stripped and lowercase normalized, both declared as warnings; a non-00 reserved part is a warning, not invalid. IMPORTANT: format/checksum validation only - no GLEIF registry lookup is made, so valid:true does not prove the LEI was issued, is active, or belongs to any entity. Missing lei is HTTP 400 naming the field, never charged; a malformed LEI returns valid:false with issues. Computed in-Worker. Keywords: lei validate, legal entity identifier check, iso 17442 validator, lei checksum mod-97, gleif lei format check.",
+    params: [{ name: "lei", required: true, type: "string", description: "20-character LEI, e.g. HWUPKR0MPOU8FGXBT394 (aliases value/code; separators stripped)" }],
+    outputExample: { lei: "HWUPKR0MPOU8FGXBT394", valid: true, formatValid: true, checksumValid: true, louPrefix: "HWUP", issues: [] },
+    produce: (p) => leiValidateProduct(p) },
   { path: "/v1/screenshot", operationId: "screenshotCapture", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "Website screenshot API: capture any public web page as a PNG (base64) with width and crop options (thum.io)",
     description: "Website screenshot / thumbnail API for agents: pass a public URL (if ?url= is omitted, defaults to https://example.com and the payload is marked defaultUsed:true) and receive a real browser screenshot as base64 PNG (1200px viewport, resizable width 100-1200, crop height 100-2400), rendered by thum.io and cached 24h. Use for visual verification, link previews, archiving and QA. Keywords: screenshot api, website thumbnail, capture webpage, page preview image, browser screenshot, url to image.",
@@ -9511,7 +9944,7 @@ async function inputParams(request, url) {
 // --- MCP / A2A / llms.txt discovery (added 2026-12-13) ---
 // Dual-era MCP over Streamable HTTP at POST /mcp: legacy 2025-11-25
 // initialize handshake plus 2026-07-28 server/discover, stateless (no
-// session id). tools/list exposes all 114 paid services/bundles for free.
+// session id). tools/list exposes all 118 paid services/bundles for free.
 // tools/call follows the x402 MCP transport: without payment it returns a
 // tool result with isError:true whose structuredContent (mirrored byte-equal
 // in content[0].text) is the x402 v2 PaymentRequired challenge for the
@@ -9527,7 +9960,7 @@ async function inputParams(request, url) {
 const INDEX402_VERIFY_HASH = "fefecc6b5a5341440f9c5d3f85e2bd23058b71074718ccf8078baa6cd4224e8d";
 const MCP_PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MCP_SERVER_INFO = { name: "lens-extract-x402", title: "LensExtract x402 APIs", version: "1.0.0" };
-const MCP_INSTRUCTIONS = "LensExtract: 114 pay-per-call (107 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
+const MCP_INSTRUCTIONS = "LensExtract: 118 pay-per-call (111 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
 const b64utf8 = (s) => btoa(unescape(encodeURIComponent(s)));
 
 function handServices(env) {
@@ -9642,7 +10075,7 @@ async function processMcpMessage(msg, request, env, url) {
       return { status: 200, body: rpcResult(id, {}) };
     case "tools/call": {
       const svc = allServices(env).find((s) => s.operationId === params.name);
-      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 114 available tools.`) };
+      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 118 available tools.`) };
       const args = params.arguments && typeof params.arguments === "object" ? params.arguments : {};
       const metaPayment = params._meta && typeof params._meta === "object" ? params._meta["x402/payment"] : undefined;
       const headerPayment = request.headers.get("payment-signature") || request.headers.get("x-payment");
@@ -9710,7 +10143,7 @@ function mcpServerCard(origin) {
   return { $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
     name: "io.github.alkeke45-cpu/lens-extract-x402",
     title: "LensExtract x402 APIs",
-    description: "114 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
+    description: "118 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
     version: "1.0.0",
     websiteUrl: origin,
     repository: { url: "https://github.com/alkeke45-cpu/lens-extract-x402", source: "github" },
@@ -9726,7 +10159,7 @@ function agentCard(origin, env) {
   }));
   return {
     name: "LensExtract",
-    description: "114 pay-per-call x402 APIs for AI agents (107 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify, VIN decoding, MIME lookup, barcode validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI/JSON conversion, base64 encode/decode, HTTP status code lookup, DNS lookup, sitemap parsing, TOML/JSON conversion, ULID generation/validation, VAT number validation (format/checksum, not a registry check), XML/JSON conversion, emoji lookup, JSON Schema generation, GraphQL lint/complexity analysis, crypto address validation (ETH/BTC/SOL), VAT rate lookup (EU/GB/CH/NO static table), robots.txt parsing/checking and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
+    description: "118 pay-per-call x402 APIs for AI agents (111 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify, VIN decoding, MIME lookup, barcode validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI/JSON conversion, base64 encode/decode, HTTP status code lookup, DNS lookup, sitemap parsing, TOML/JSON conversion, ULID generation/validation, VAT number validation (format/checksum, not a registry check), XML/JSON conversion, emoji lookup, JSON Schema generation, GraphQL lint/complexity analysis, crypto address validation (ETH/BTC/SOL), VAT rate lookup (EU/GB/CH/NO static table), robots.txt parsing/checking, business-days calculation, npm/PyPI package lookup, barcode generation (EAN/UPC/ITF/Code128 SVG), LEI validation (ISO 17442 mod-97) and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
     supportedInterfaces: [{ url: `${origin}/a2a`, protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
     url: `${origin}/a2a`, protocolVersion: "1.0", version: "1.0.0",
     provider: { organization: "LensExtract", url: origin },
@@ -9766,7 +10199,7 @@ async function handleA2a(request, env, url) {
   const catalog = services.map((s) => ({ id: s.operationId, method: s.method, path: s.path, price: s.priceDisplay, currency: "USDC", network: "eip155:8453", paidEndpoint: svcPaidUrl(url.origin, s), summary: s.summary }));
   const reply = svc
     ? `${svc.operationId}: ${svc.summary}. Price ${svc.priceDisplay} USDC on Base (eip155:8453) per call via x402, no API key. Pay ${svc.method} ${svcPaidUrl(url.origin, svc)} (call unpaid first to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header), or use MCP tools/call at ${url.origin}/mcp and retry with params._meta["x402/payment"]. Product data is returned only after payment settles.`
-    : `LensExtract offers 114 pay-per-call x402 APIs (107 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
+    : `LensExtract offers 118 pay-per-call x402 APIs (111 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
   const taskId = crypto.randomUUID();
   const contextId = message.contextId || crypto.randomUUID();
   const agentMessage = v1
@@ -9777,14 +10210,14 @@ async function handleA2a(request, env, url) {
     id: taskId, contextId, kind: "task",
     status: { state: v1 ? "TASK_STATE_COMPLETED" : "completed", message: agentMessage, timestamp: new Date().toISOString() },
     artifacts: [{ artifactId: crypto.randomUUID(), name: "lens-extract-catalog",
-      description: "114 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
+      description: "118 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
       parts: [v1 ? { data: artifactData, mediaType: "application/json" } : { kind: "data", data: artifactData }] }],
     history: [message, agentMessage],
   }));
 }
 function llmsTxt(origin, env) {
   const lines = [
-    "# LensExtract — 114 pay-per-call x402 APIs for AI agents (107 services + 7 bundles)",
+    "# LensExtract — 118 pay-per-call x402 APIs for AI agents (111 services + 7 bundles)",
     "",
     "> Web extraction, crypto/DeFi market data, weather, geo, AI and utility APIs, plus 7 bundle endpoints that combine several services into one paid call below the sum of their standalone prices. Payment is per call in USDC on Base (eip155:8453) via the x402 protocol. No API key, no account, no subscription. Prices $0.001-$0.10 per call.",
     "",
@@ -9816,6 +10249,7 @@ function llmsTxt(origin, env) {
     "- Look up DNS records: GET /v1/dns-lookup?domain=example.com&type=MX ($0.001). Parse a sitemap: POST /v1/sitemap-parser {url} or {xml} ($0.002, follow:true for indexes). Convert config: POST /v1/toml-to-json {toml} (or {json} back to TOML). Generate/validate sortable ids: GET /v1/ulid?count=10 or POST {ulid} to decode ($0.001 each).",
     "- Validate a VAT number format/checksum (EU/GB/CH/NO, not a registry check): GET /v1/vat-validate?vat=DE136695976 ($0.002). Convert XML: POST /v1/xml-to-json {xml} (or {json} back to XML). Find an emoji: GET /v1/emoji-lookup?query=rocket. Infer a JSON Schema from a sample: POST /v1/json-schema-generator {json} ($0.001 each).",
     "- Lint a GraphQL query (depth/complexity/variables/fragments): POST /v1/graphql-lint {query}. Validate a crypto address (ETH EIP-55, BTC Base58/Bech32, SOL): GET /v1/crypto-address-validate?address=0x... Look up VAT rates (EU27+GB/CH/NO, dated static table): GET /v1/vat-rate?country=DE. Parse/check robots.txt text: POST /v1/robots-txt {robots, path, userAgent} ($0.001 each).",
+    "- Count/add business days (configurable weekend + your holidays): GET /v1/business-days?start=2026-12-24&end=2026-12-31. Look up a package on npm and/or PyPI: GET /v1/package-lookup?name=react (omit registry for both). Generate a barcode SVG (EAN-13/EAN-8/UPC-A/ITF/Code128B): GET /v1/barcode-generator?value=4006381333931&format=ean13. Validate an LEI (ISO 17442 mod-97, format/checksum only): GET /v1/lei-validate?lei=HWUPKR0MPOU8FGXBT394 ($0.001 each).",
     "- Utility micro-calls ($0.001 each): /v1/uuid, /v1/random, /v1/ip, /v1/ping, /v1/status, /v1/sun-times, /v1/public-holidays, /v1/dictionary - or all the core utilities in GET /v1/bundle/utility-pack ($0.004).",
     "",
     "## Errors (you are only charged for delivered data)",
@@ -9834,7 +10268,7 @@ function llmsTxt(origin, env) {
     "## MCP (Model Context Protocol)",
     "",
     `- Endpoint: POST ${origin}/mcp (stateless Streamable HTTP; initialize 2025-11-25 and server/discover 2026-07-28 both supported)`,
-    "- `tools/list` is free and lists all 114 tools with input schemas and exact prices.",
+    "- `tools/list` is free and lists all 118 tools with input schemas and exact prices.",
     "- Unpaid `tools/call` returns an isError result whose structuredContent is the x402 PaymentRequired challenge (price + paid endpoint, no product data). Retry with the signed payment at `params._meta[\"x402/payment\"]` to execute; the receipt returns at `result._meta[\"x402/payment-response\"]`.",
     "",
     "## A2A (Agent2Agent)",
@@ -9848,7 +10282,7 @@ function llmsTxt(origin, env) {
     `- x402 discovery: ${origin}/.well-known/x402`,
     `- Health: ${origin}/health`,
     "",
-    "## Services and bundles (114)",
+    "## Services and bundles (118)",
     "",
   ];
   for (const svc of allServices(env)) {

@@ -1,4 +1,4 @@
-# LensExtract — 118 pay-per-call x402 APIs for AI agents (111 services + 7 bundles)
+# LensExtract — 122 pay-per-call x402 APIs for AI agents (115 services + 7 bundles)
 
 **Keyless, pay-per-call micro-APIs settled in USDC on Base via the
 [x402 protocol](https://www.x402.org/) (HTTP 402). No accounts, no API keys,
@@ -120,6 +120,10 @@ discovery document; the discovery document is the source of truth.
 | `GET /v1/package-lookup` | $0.001 | npm + PyPI package lookup in one call: version, license, dependencies, dist-tags, npm downloads (PyPI publishes no download counts). |
 | `GET /v1/barcode-generator` | $0.001 | Barcode generator: EAN-13/EAN-8/UPC-A/ITF/ITF-14/Code 128B module pattern + embeddable SVG, check digit computed or verified. |
 | `GET /v1/lei-validate` | $0.001 | LEI validator: ISO 17442 structure + ISO 7064 mod-97 check digits, LOU/entity parse (format/checksum only, no GLEIF lookup). |
+| `GET /v1/github-repo-lookup` | $0.002 | GitHub repository lookup: stars, forks, license, language, topics, activity, archive status (public REST API, cached 1h). |
+| `GET /v1/rss-feed-validator` | $0.001 | RSS/Atom feed validator: format, channel fields, per-item title/link/date/guid checks, duplicates (URL fetch or supplied XML). |
+| `GET /v1/cusip-validate` | $0.001 | CUSIP validator: structure, issuer/issue parse, check digit, derived US ISIN (format/checksum only). |
+| `GET /v1/dmarc-check` | $0.001 | DMARC check: fetch/parse _dmarc TXT - policy, pct, alignment, report URIs, issues, strength (or parse a supplied record). |
 | `GET /v1/screenshot` | $0.002 | Website screenshot as base64 PNG for any public URL, width/crop options (thum.io). |
 | `GET /v1/polymarket-odds` | $0.005 | Live Polymarket prediction-market odds: outcome prices, implied probabilities, decimal odds, 24h volume and liquidity. |
 | `GET /v1/phone-validate` | $0.002 | Phone validation: E.164 format, country, mobile/fixed/toll-free type and numbering-plan validity score. |
@@ -250,12 +254,12 @@ Free endpoints: `GET /health`, `GET /.well-known/x402`,
 
 ## MCP, A2A and agent discovery
 
-The same 118 services and bundles are exposed as agent-native surfaces on the same host,
+The same 122 services and bundles are exposed as agent-native surfaces on the same host,
 all keyless:
 
 - **MCP server** (Model Context Protocol, stateless Streamable HTTP):
   `POST https://lens-extract-x402.alkeke45.workers.dev/mcp` — `tools/list`
-  is free and lists all 118 tools with input schemas and exact prices. An
+  is free and lists all 122 tools with input schemas and exact prices. An
   unpaid `tools/call` returns an `isError` result whose `structuredContent`
   is the x402 v2 PaymentRequired challenge (exact atomic amount, paid
   endpoint, no product data); retry with the signed payment at
@@ -270,7 +274,7 @@ all keyless:
 
 - **A2A agent** (Agent2Agent): card at
   [`/.well-known/agent-card.json`](https://lens-extract-x402.alkeke45.workers.dev/.well-known/agent-card.json)
-  (118 skills with prices), JSON-RPC at `POST /a2a`.
+  (122 skills with prices), JSON-RPC at `POST /a2a`.
 - **llms.txt**:
   [`/llms.txt`](https://lens-extract-x402.alkeke45.workers.dev/llms.txt) —
   catalog, prices and payment steps in one agent-readable file.

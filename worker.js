@@ -572,6 +572,10 @@ const AGRENTING_DATA_SERVICES = {
   "package-lookup": { label: "Package Lookup (npm + PyPI)", needs: "name", produce: (p) => packageLookupProduct(p) },
   "barcode-generator": { label: "Barcode Generator", needs: "value", produce: (p) => barcodeGeneratorProduct(p) },
   "lei-validate": { label: "LEI Validator", needs: "lei", produce: (p) => leiValidateProduct(p) },
+  "github-repo-lookup": { label: "GitHub Repository Lookup", needs: "repo", produce: (p) => githubRepoLookupProduct(p) },
+  "rss-feed-validator": { label: "RSS/Atom Feed Validator", needs: "url", produce: (p) => rssFeedValidatorProduct(p) },
+  "cusip-validate": { label: "CUSIP Validator", needs: "cusip", produce: (p) => cusipValidateProduct(p) },
+  "dmarc-check": { label: "DMARC Check", needs: "domain", produce: (p) => dmarcCheckProduct(p) },
   "screenshot": { label: "Website Screenshot", needs: "url", produce: (p) => screenshotProduct(p) },
   "polymarket-odds": { label: "Polymarket Odds", needs: null, produce: (p) => polymarketProduct(p) },
   "phone-validate": { label: "Phone Validation", needs: "phone", produce: (p) => phoneValidateProduct(p) },
@@ -9287,6 +9291,286 @@ function leiValidateProduct(p = {}) {
 }
 
 
+
+// --- Demand pack 2026-12-30: github-repo-lookup, rss-feed-validator,
+// cusip-validate, dmarc-check ---
+// Measured demand (market-measure-20261230, ex-fleet): github repository
+// lookup 212 calls/37 payers/14 hosts median $0.004; rss feed validator
+// 48/33/16 median $0.0025; dmarc record parser 22/9/6 median $0.002;
+// cusip validate 19/17/8 median $0.002 (stable two days). Priced $0.002
+// for github-repo-lookup, $0.001 for the rest - all under the measured
+// medians. GitHub/DMARC read free public APIs; RSS validator fetches the
+// caller's feed URL or parses supplied XML; CUSIP is pure code.
+
+// 1) GitHub repository lookup - $0.002.
+// One unauthenticated GitHub REST call, cached 1h in-isolate. A missing
+// repository is found:false (delivered); an upstream rate-limit/failure
+// throws (502, never charged).
+async function githubRepoLookupProduct(p = {}) {
+  let owner = p.owner ? String(p.owner).trim() : "";
+  let repo = p.repo && !String(p.repo).includes("/") ? String(p.repo).trim() : "";
+  const raw = String(p.repo && String(p.repo).includes("/") ? p.repo : (p.fullName ?? p.name ?? p.url ?? p.q ?? "")).trim();
+  if ((!owner || !repo) && raw) {
+    const m = raw.replace(/^https?:\/\/(www\.)?github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
+    const parts = m.split("/").filter(Boolean);
+    if (parts.length >= 2) { owner = parts[0]; repo = parts[1]; }
+  }
+  if (!owner || !repo)
+    throw badRequest("missing repo (expected ?repo=facebook/react, or ?owner=facebook&repo=react, or a github.com URL)");
+  if (!/^[A-Za-z0-9-]{1,39}$/.test(owner) || !/^[A-Za-z0-9._-]{1,100}$/.test(repo))
+    throw badRequest("invalid repo (owner: letters/digits/hyphens; repo: letters/digits/dot/underscore/hyphen)");
+  return cachedProduct("ghrepo:" + owner.toLowerCase() + "/" + repo.toLowerCase(), 3600000, async () => {
+    const r = await fetch("https://api.github.com/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo), {
+      signal: AbortSignal.timeout(12000),
+      headers: { "user-agent": "LensExtract-DataPack/1.0 (+x402 service)", accept: "application/vnd.github+json" } });
+    if (r.status === 404)
+      return { found: false, fullName: owner + "/" + repo,
+        note: "GitHub returned 404 - the repository does not exist or is private (the public API cannot distinguish).",
+        fetchedAt: new Date().toISOString(), source: "GitHub public REST API (api.github.com), unauthenticated" };
+    if (!r.ok) throw new Error("api.github.com HTTP " + r.status + (r.status === 403 || r.status === 429 ? " (unauthenticated rate limit; retry later)" : ""));
+    const j = await r.json();
+    return { found: true, fullName: j.full_name, owner: j.owner ? j.owner.login : owner,
+      ownerType: j.owner ? j.owner.type : null, description: j.description || null,
+      htmlUrl: j.html_url, homepage: j.homepage || null, language: j.language || null,
+      topics: j.topics || [], license: j.license ? { spdxId: j.license.spdx_id, name: j.license.name } : null,
+      stars: j.stargazers_count, forks: j.forks_count, watchers: j.subscribers_count ?? null,
+      openIssues: j.open_issues_count, sizeKb: j.size, defaultBranch: j.default_branch,
+      archived: !!j.archived, disabled: !!j.disabled, isFork: !!j.fork, visibility: j.visibility || "public",
+      createdAt: j.created_at, updatedAt: j.updated_at, pushedAt: j.pushed_at,
+      fetchedAt: new Date().toISOString(),
+      source: "GitHub public REST API (api.github.com/repos), unauthenticated, cached 1h" };
+  });
+}
+
+// 2) RSS/Atom feed validator - $0.001.
+// Declared subset checks (not a full W3C validation): root format
+// (RSS 2.0 / Atom / RDF), channel title/link/description, item count,
+// per-item title/link/date/guid presence, date parseability, duplicate
+// guids/links. ?url= fetches the feed; ?xml= parses supplied text.
+function validateFeedXml(xml) {
+  const issues = [], warnings = [];
+  const text = xml.replace(/^\uFEFF/, "");
+  const declM = text.match(/^\s*<\?xml[^>]*encoding=["']([^"']+)["']/i);
+  const isAtom = /<feed[\s>]/i.test(text) && /atom/i.test(text.slice(0, 2000));
+  const isRdf = /<rdf:RDF[\s>]/i.test(text);
+  const isRss = /<rss[\s>]/i.test(text);
+  const format = isAtom ? "atom" : isRdf ? "rdf" : isRss ? "rss" : null;
+  if (!format) issues.push("no RSS (<rss>), Atom (<feed>) or RDF (<rdf:RDF>) root element found");
+  const grab = (re) => { const m = text.match(re); return m ? m[1].replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/, "$1").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : null; };
+  let channelTitle = null, channelLink = null, channelDescription = null;
+  if (format === "atom") {
+    channelTitle = grab(/<feed[\s>][\s\S]*?<title[^>]*>([\s\S]*?)<\/title>/i);
+    const lm = text.match(/<feed[\s>][\s\S]*?<link[^>]*href=["']([^"']+)["']/i);
+    channelLink = lm ? lm[1] : null;
+    channelDescription = grab(/<subtitle[^>]*>([\s\S]*?)<\/subtitle>/i);
+  } else if (format) {
+    channelTitle = grab(/<channel[\s>][\s\S]*?<title[^>]*>([\s\S]*?)<\/title>/i);
+    channelLink = grab(/<channel[\s>][\s\S]*?<link[^>]*>([\s\S]*?)<\/link>/i);
+    channelDescription = grab(/<channel[\s>][\s\S]*?<description[^>]*>([\s\S]*?)<\/description>/i);
+  }
+  if (format && !channelTitle) issues.push("channel/feed title missing");
+  if (format && !channelLink) warnings.push("channel/feed link missing");
+  if (format === "rss" && !channelDescription) warnings.push("channel description missing (required by RSS 2.0 spec)");
+  const itemTag = format === "atom" ? "entry" : "item";
+  const items = [...text.matchAll(new RegExp("<" + itemTag + "[\\s>][\\s\\S]*?</" + itemTag + ">", "gi"))].map((m) => m[0]);
+  if (format && !items.length) issues.push("no <" + itemTag + "> elements found");
+  let missingTitle = 0, missingLink = 0, missingDate = 0, badDate = 0, missingGuid = 0;
+  const guids = new Map(), links = new Map();
+  for (const item of items) {
+    const title = item.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    if (!title || !title[1].replace(/<[^>]+>/g, "").trim()) missingTitle++;
+    let link = null;
+    const lm = item.match(/<link[^>]*>([\s\S]*?)<\/link>/i) || item.match(/<link[^>]*href=["']([^"']+)["']/i);
+    if (lm) link = lm[1].trim();
+    if (!link) missingLink++; else links.set(link, (links.get(link) || 0) + 1);
+    const dm = item.match(/<(?:pubDate|published|updated|dc:date)[^>]*>([\s\S]*?)<\/(?:pubDate|published|updated|dc:date)>/i);
+    if (!dm) missingDate++;
+    else if (isNaN(Date.parse(dm[1].trim()))) badDate++;
+    const gm = item.match(/<(?:guid|id)[^>]*>([\s\S]*?)<\/(?:guid|id)>/i);
+    if (!gm) missingGuid++;
+    else { const g = gm[1].trim(); guids.set(g, (guids.get(g) || 0) + 1); }
+  }
+  const dupGuids = [...guids.values()].filter((c) => c > 1).length;
+  const dupLinks = [...links.values()].filter((c) => c > 1).length;
+  if (missingTitle) warnings.push(missingTitle + " item(s) without a title");
+  if (missingLink) warnings.push(missingLink + " item(s) without a link");
+  if (missingDate) warnings.push(missingDate + " item(s) without a date");
+  if (badDate) issues.push(badDate + " item date(s) not parseable as RFC 822 / ISO 8601");
+  if (missingGuid) warnings.push(missingGuid + " item(s) without guid/id (readers may re-show them as new)");
+  if (dupGuids) issues.push(dupGuids + " duplicate guid/id value(s)");
+  if (dupLinks) warnings.push(dupLinks + " duplicate item link(s)");
+  return { format, valid: issues.length === 0, channelTitle, channelLink, channelDescription,
+    itemCount: items.length, encoding: declM ? declM[1] : null,
+    itemChecks: { missingTitle, missingLink, missingDate, unparseableDate: badDate, missingGuid, duplicateGuids: dupGuids, duplicateLinks: dupLinks },
+    issues, warnings,
+    note: "Declared subset checks only (root format, channel fields, per-item title/link/date/guid, duplicates) - not a full W3C feed validation; valid:true means no errors in these checks." };
+}
+async function rssFeedValidatorProduct(p = {}) {
+  const xmlRaw = p.xml ?? p.feed;
+  if (xmlRaw != null && String(xmlRaw).trim() !== "") {
+    const xml = String(xmlRaw);
+    if (xml.length > 2097152) throw badRequest("invalid xml (at most 2MB)");
+    return { mode: "parse", ...validateFeedXml(xml),
+      fetchedAt: new Date().toISOString(), source: "caller-supplied XML parsed in-Worker (no fetch)" };
+  }
+  const raw = String(p.url || "").trim();
+  let u;
+  try { u = new URL(raw); } catch { throw badRequest("missing or invalid url (expected ?url=https://example.com/feed.xml, or ?xml=... to validate supplied feed XML)"); }
+  if (!/^https?:$/.test(u.protocol)) throw badRequest("invalid url (only http and https URLs are supported)");
+  if (isPrivateHost(u.hostname)) throw badRequest("invalid url (private/local hosts are not fetched)");
+  return cachedProduct("rssval:" + u.href, 600000, async () => {
+    const r = await fetchTextUpstream(u.href, { timeoutMs: 12000, headers: { accept: "application/rss+xml, application/atom+xml, application/xml, text/xml" } });
+    return { mode: "fetch", url: u.href, finalUrl: r.finalUrl, httpStatus: r.status, contentType: r.contentType || null,
+      ...validateFeedXml(r.text.slice(0, 2097152)),
+      fetchedAt: new Date().toISOString(), source: "Direct fetch of the feed URL, parsed in-Worker" };
+  });
+}
+
+// 3) CUSIP validator - $0.001.
+// 9 characters: 6 issuer + 2 issue + 1 check digit. Character values:
+// digits face value, A-Z = 10-35, * = 36, @ = 37, # = 38. Every second
+// character (positions 2,4,6,8) is doubled; digits of each value summed;
+// check digit = (10 - sum mod 10) mod 10.
+const CUSIP_VALUES = (() => {
+  const m = {};
+  for (let i = 0; i < 10; i++) m[String(i)] = i;
+  for (let i = 0; i < 26; i++) m[String.fromCharCode(65 + i)] = 10 + i;
+  m["*"] = 36; m["@"] = 37; m["#"] = 38;
+  return m;
+})();
+function cusipValidateProduct(p = {}) {
+  const raw = p.cusip ?? p.value ?? p.code;
+  if (raw == null || String(raw).trim() === "")
+    throw badRequest("missing cusip (expected ?cusip=037833100 - a 9-character CUSIP)");
+  const input = String(raw).trim();
+  const warnings = [];
+  let cusip = input.replace(/[\s-]/g, "");
+  if (cusip !== input) warnings.push("spaces/hyphens stripped before validation");
+  if (cusip !== cusip.toUpperCase()) { warnings.push("lowercase letters normalized to uppercase"); cusip = cusip.toUpperCase(); }
+  const issues = [];
+  if (cusip.length !== 9) issues.push("CUSIP must be exactly 9 characters (got " + cusip.length + ")");
+  const badChars = [...cusip].filter((c) => !(c in CUSIP_VALUES));
+  if (badChars.length) issues.push("invalid CUSIP character(s): " + [...new Set(badChars)].join(" "));
+  let checksumValid = false, expectedCheckDigit = null;
+  if (cusip.length === 9 && !badChars.length) {
+    if (!/\d/.test(cusip[8])) issues.push("check digit (9th character) must be numeric");
+    let sum = 0;
+    for (let i = 0; i < 8; i++) {
+      let v = CUSIP_VALUES[cusip[i]];
+      if (i % 2 === 1) v *= 2;
+      sum += Math.floor(v / 10) + (v % 10);
+    }
+    expectedCheckDigit = String((10 - (sum % 10)) % 10);
+    checksumValid = cusip[8] === expectedCheckDigit;
+    if (!checksumValid && /\d/.test(cusip[8]))
+      issues.push("CUSIP checksum failed (expected check digit " + expectedCheckDigit + ", got " + cusip[8] + ")");
+  }
+  const formatValid = cusip.length === 9 && !badChars.length && /\d/.test(cusip[8] || "");
+  // Derived US ISIN (US + CUSIP + Luhn check) - a mechanical derivation,
+  // declared as such; it does not prove an ISIN was issued.
+  let derivedUsIsin = null;
+  if (formatValid && checksumValid) {
+    const body = "US" + cusip;
+    const digits = [...body].map((c) => /\d/.test(c) ? c : String(c.charCodeAt(0) - 55)).join("");
+    let s = 0;
+    for (let i = 0; i < digits.length; i++) {
+      let d = Number(digits[digits.length - 1 - i]);
+      if (i % 2 === 0) { d *= 2; if (d > 9) d -= 9; }
+      s += d;
+    }
+    derivedUsIsin = body + String((10 - (s % 10)) % 10);
+  }
+  return { cusip, valid: formatValid && checksumValid, formatValid, checksumValid,
+    issuerNumber: cusip.length >= 6 ? cusip.slice(0, 6) : null,
+    issueNumber: cusip.length >= 8 ? cusip.slice(6, 8) : null,
+    checkDigit: cusip.length === 9 ? cusip[8] : null, expectedCheckDigit,
+    derivedUsIsin, issues, warnings,
+    note: "Format/checksum validation only - no CUSIP registry lookup is made, so valid:true does not prove the CUSIP was issued or names a security. derivedUsIsin is the mechanical US+CUSIP+Luhn derivation, not a registry confirmation.",
+    fetchedAt: new Date().toISOString(), source: "computed in-Worker (CUSIP check-digit algorithm)" };
+}
+
+// 4) DMARC check / record parser - $0.001.
+// ?domain=example.com fetches TXT at _dmarc.<domain> via Cloudflare DoH
+// and parses it; ?record=v=DMARC1; p=reject; ... parses caller text with
+// no fetch. Tag validation per RFC 7489 declared subset.
+function parseDmarcRecord(record) {
+  const issues = [], warnings = [], tags = {};
+  const parts = record.split(";").map((s) => s.trim()).filter(Boolean);
+  parts.forEach((part, idx) => {
+    const eq = part.indexOf("=");
+    if (eq < 0) { issues.push("malformed tag (no '='): " + part.slice(0, 40)); return; }
+    const name = part.slice(0, eq).trim().toLowerCase();
+    const value = part.slice(eq + 1).trim();
+    if (idx === 0 && name !== "v") issues.push("first tag must be v=DMARC1 (got " + name + ")");
+    if (tags[name] !== undefined) issues.push("duplicate tag: " + name);
+    tags[name] = value;
+  });
+  if ((tags.v || "").toUpperCase() !== "DMARC1") issues.push("missing or invalid v tag (expected v=DMARC1)");
+  const policy = (tags.p || "").toLowerCase();
+  if (!tags.p) issues.push("missing required p tag (none, quarantine or reject)");
+  else if (!["none", "quarantine", "reject"].includes(policy)) issues.push("invalid p value: " + tags.p);
+  if (tags.sp && !["none", "quarantine", "reject"].includes(tags.sp.toLowerCase()))
+    issues.push("invalid sp value: " + tags.sp);
+  let pct = 100;
+  if (tags.pct !== undefined) {
+    pct = Number(tags.pct);
+    if (!Number.isInteger(pct) || pct < 0 || pct > 100) { issues.push("invalid pct (expected integer 0-100): " + tags.pct); pct = null; }
+    else if (pct < 100) warnings.push("pct=" + pct + " - policy applies to only " + pct + "% of failing mail");
+  }
+  for (const k of ["adkim", "aspf"])
+    if (tags[k] && !["r", "s"].includes(tags[k].toLowerCase())) issues.push("invalid " + k + " value (r or s): " + tags[k]);
+  if (tags.fo && !["0", "1", "d", "s"].includes(tags.fo.toLowerCase())) issues.push("invalid fo value (0, 1, d or s): " + tags.fo);
+  if (tags.ri !== undefined && !/^\d+$/.test(tags.ri)) issues.push("invalid ri value (seconds, integer): " + tags.ri);
+  const reportUris = (k) => tags[k] ? tags[k].split(",").map((s) => s.trim()).filter(Boolean) : [];
+  const rua = reportUris("rua"), ruf = reportUris("ruf");
+  for (const uri of [...rua, ...ruf])
+    if (!/^mailto:[^@\s]+@[^@\s]+/i.test(uri)) warnings.push("report URI is not a mailto address: " + uri.slice(0, 60));
+  const known = new Set(["v", "p", "sp", "pct", "rua", "ruf", "adkim", "aspf", "fo", "ri", "rf"]);
+  for (const k of Object.keys(tags)) if (!known.has(k)) warnings.push("unknown tag ignored by receivers: " + k);
+  if (policy === "none") warnings.push("p=none is monitoring only - failing mail is still delivered");
+  if (!rua.length) warnings.push("no rua tag - no aggregate reports will be received");
+  const strength = issues.length ? "invalid"
+    : policy === "reject" && pct === 100 ? "strong (reject, 100%)"
+    : policy === "reject" ? "partial reject"
+    : policy === "quarantine" ? "moderate (quarantine)"
+    : "monitoring only (none)";
+  return { tags, policy: policy || null, subdomainPolicy: tags.sp ? tags.sp.toLowerCase() : policy || null,
+    pct, aggregateReportUris: rua, forensicReportUris: ruf,
+    alignment: { dkim: (tags.adkim || "r").toLowerCase(), spf: (tags.aspf || "r").toLowerCase() },
+    strength, valid: issues.length === 0, issues, warnings };
+}
+async function dmarcCheckProduct(p = {}) {
+  const recordRaw = p.record ?? p.txt;
+  if (recordRaw != null && String(recordRaw).trim() !== "") {
+    const record = String(recordRaw).trim();
+    if (record.length > 4096) throw badRequest("invalid record (at most 4096 characters)");
+    return { mode: "parse", record, found: true, ...parseDmarcRecord(record),
+      fetchedAt: new Date().toISOString(), source: "caller-supplied record parsed in-Worker (no DNS fetch)" };
+  }
+  const domainRaw = p.domain ?? p.name ?? p.host;
+  if (domainRaw == null || String(domainRaw).trim() === "")
+    throw badRequest("missing domain (expected ?domain=example.com, or ?record=v=DMARC1; p=reject to parse a record directly)");
+  const domain = parseDnsName(String(domainRaw).trim());
+  const queryName = "_dmarc." + domain;
+  const res = await dnsQueryType(queryName, "TXT", false);
+  const txts = (res.answers || []).map((a) => a.text).filter((t) => typeof t === "string");
+  const dmarcRecords = txts.filter((t) => /^\s*v\s*=\s*DMARC1\b/i.test(t));
+  const base = { mode: "lookup", domain, queryName, dnsStatus: res.statusName,
+    txtRecordsFound: txts.length, fetchedAt: new Date().toISOString(),
+    source: "Cloudflare DNS-over-HTTPS TXT answer for " + queryName + ", parsed in-Worker" };
+  if (!dmarcRecords.length)
+    return { ...base, found: false, valid: false, record: null,
+      issues: ["no DMARC record at " + queryName], warnings: [],
+      note: "No v=DMARC1 TXT record was returned; receivers treat the domain as having no DMARC policy." };
+  const parsed = parseDmarcRecord(dmarcRecords[0]);
+  if (dmarcRecords.length > 1) {
+    parsed.issues.push(dmarcRecords.length + " DMARC records at " + queryName + " - RFC 7489: receivers ignore DMARC when more than one record exists");
+    parsed.valid = false; parsed.strength = "invalid";
+  }
+  return { ...base, found: true, record: dmarcRecords[0], dmarcRecordCount: dmarcRecords.length, ...parsed };
+}
+
+
 const NEW_SERVICE_CATALOG = [
   { path: "/v1/weather", operationId: "weatherForecast", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "Weather forecast API: current conditions, next-24h hourly and 7-day outlook by latitude/longitude (Open-Meteo)",
@@ -9502,7 +9786,7 @@ const NEW_SERVICE_CATALOG = [
     summary: "Status API: LensExtract service status and catalog size, or an HTTP status summary (final URL, headers, timing) for any public URL (utility micro-call)",
     description: "Status check API: with no parameters returns this service's status, version and catalog size; with ?url= it follows redirects and returns that URL's HTTP status, final URL, content type/length, server, cache headers and response time. Keywords: status api, http status checker, website status, url status, health status, uptime.",
     params: [{ name: "url", required: false, type: "string", description: "Public http(s) URL to summarize; omit for LensExtract service status" }],
-    outputExample: { ok: true, service: "lens-extract", catalogSize: 118 },
+    outputExample: { ok: true, service: "lens-extract", catalogSize: 122 },
     produce: (p) => statusProduct(p) },
   { path: "/v1/x402-discover", operationId: "x402Discover", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "x402 service discovery API: search the public HIVE402 + 402index catalogs by capability and get ranked paid endpoints with prices, price statistics and a recommendation",
@@ -9876,6 +10160,30 @@ const NEW_SERVICE_CATALOG = [
     params: [{ name: "lei", required: true, type: "string", description: "20-character LEI, e.g. HWUPKR0MPOU8FGXBT394 (aliases value/code; separators stripped)" }],
     outputExample: { lei: "HWUPKR0MPOU8FGXBT394", valid: true, formatValid: true, checksumValid: true, louPrefix: "HWUP", issues: [] },
     produce: (p) => leiValidateProduct(p) },
+  { path: "/v1/github-repo-lookup", operationId: "githubRepoLookup", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
+    summary: "GitHub repository lookup API: stars, forks, license, language, topics, activity and archive status for any public repo in one call",
+    description: "GitHub repository lookup API for dependency vetting, supply-chain, code-research and due-diligence agents: GET ?repo=facebook/react (or ?owner=facebook&repo=react, or a github.com URL) returns description, homepage, primary language, topics, SPDX license, stars, forks, watchers, open issues, size, default branch, archived/disabled/fork flags, visibility and created/updated/pushed timestamps from the GitHub public REST API, cached 1h. A repository that does not exist or is private returns found:false (the public API cannot distinguish, declared in the response); an upstream rate-limit or failure is HTTP 502, never charged. Missing repo is HTTP 400 naming the field. Keywords: github repository lookup, github repo info api, repo stars forks license, github metadata, open source vetting.",
+    params: [{ name: "repo", required: true, type: "string", description: "owner/repo, e.g. facebook/react (or pass owner + repo separately, or a github.com URL in url)" }, { name: "owner", required: false, type: "string", description: "Repository owner, when repo is the bare repository name" }, { name: "url", required: false, type: "string", description: "github.com repository URL (alternative to repo)" }],
+    outputExample: { found: true, fullName: "facebook/react", stars: 230000, forks: 47000, license: { spdxId: "MIT" }, language: "JavaScript" },
+    produce: (p) => githubRepoLookupProduct(p) },
+  { path: "/v1/rss-feed-validator", operationId: "rssFeedValidator", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "RSS/Atom feed validator API: format detection, channel fields, per-item title/link/date/guid checks and duplicate detection for a feed URL or supplied XML",
+    description: "RSS and Atom feed validator API for publishing, newsletter, podcast and feed-reader agents: GET ?url=https://example.com/feed.xml fetches the feed and reports format (rss/atom/rdf), channel title/link/description, item count, and per-item checks - missing title/link/date/guid counts, unparseable dates, duplicate guids and duplicate links - with issues and warnings. POST {xml: \"...\"} validates supplied feed XML with no fetch. Declared subset checks only, not a full W3C feed validation: valid:true means no errors in these checks. Distinct from /v1/rss-digest, which returns feed content; this endpoint returns feed health. Private/local hosts are not fetched; missing url/xml is HTTP 400 naming the field, never charged. Keywords: rss feed validator, atom feed check, feed validation api, rss health check, podcast feed validator.",
+    params: [{ name: "url", required: false, type: "string", description: "Public feed URL to fetch and validate" }, { name: "xml", required: false, type: "string", description: "Feed XML text to validate directly (no fetch; POST recommended)" }],
+    outputExample: { format: "rss", valid: true, channelTitle: "Example Blog", itemCount: 20, issues: [], warnings: [] },
+    produce: (p) => rssFeedValidatorProduct(p) },
+  { path: "/v1/cusip-validate", operationId: "cusipValidate", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "CUSIP validator API: 9-character structure, issuer/issue parse, check-digit verification and derived US ISIN (format/checksum only)",
+    description: "CUSIP validation API for securities, portfolio, onboarding and reference-data agents: GET ?cusip=037833100 validates the 9-character structure (6-char issuer number, 2-char issue number, 1 numeric check digit) and verifies the CUSIP check digit, returning the expected check digit when it mismatches and the mechanically derived US ISIN (US + CUSIP + Luhn) when valid. Separators are stripped and lowercase normalized, both declared as warnings. IMPORTANT: format/checksum validation only - no CUSIP registry lookup is made, so valid:true does not prove the CUSIP was issued or names a security, and the derived ISIN is not a registry confirmation. Missing cusip is HTTP 400 naming the field, never charged; a malformed CUSIP returns valid:false with issues. Computed in-Worker. Keywords: cusip validate, cusip check digit, cusip to isin, securities identifier validation.",
+    params: [{ name: "cusip", required: true, type: "string", description: "9-character CUSIP, e.g. 037833100 (aliases value/code; separators stripped)" }],
+    outputExample: { cusip: "037833100", valid: true, issuerNumber: "037833", issueNumber: "10", derivedUsIsin: "US0378331005", issues: [] },
+    produce: (p) => cusipValidateProduct(p) },
+  { path: "/v1/dmarc-check", operationId: "dmarcCheck", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "DMARC check API: fetch and parse a domain's _dmarc TXT record - policy, pct, alignment, report URIs, validity issues and strength; or parse a supplied record",
+    description: "DMARC record check and parser API for email-deliverability, sender-vetting and domain-security agents: GET ?domain=example.com fetches the TXT record at _dmarc.example.com via Cloudflare DNS-over-HTTPS and parses it - policy p (none/quarantine/reject), subdomain policy, pct, DKIM/SPF alignment modes, aggregate/forensic report URIs, validity issues, warnings (monitoring-only p=none, pct below 100, missing rua, multiple DMARC records) and a declared strength rating. GET ?record=v=DMARC1; p=reject; ... parses a caller-supplied record with no DNS fetch. No DMARC record is found:false with the reason, still a delivered answer. Missing domain/record is HTTP 400 naming the field, never charged. Keywords: dmarc check, dmarc record parser, dmarc policy lookup, email authentication check, _dmarc txt.",
+    params: [{ name: "domain", required: false, type: "string", description: "Domain whose _dmarc TXT record to fetch and parse" }, { name: "record", required: false, type: "string", description: "DMARC record text to parse directly (no DNS fetch)" }],
+    outputExample: { found: true, policy: "reject", pct: 100, strength: "strong (reject, 100%)", valid: true, issues: [] },
+    produce: (p) => dmarcCheckProduct(p) },
   { path: "/v1/screenshot", operationId: "screenshotCapture", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "Website screenshot API: capture any public web page as a PNG (base64) with width and crop options (thum.io)",
     description: "Website screenshot / thumbnail API for agents: pass a public URL (if ?url= is omitted, defaults to https://example.com and the payload is marked defaultUsed:true) and receive a real browser screenshot as base64 PNG (1200px viewport, resizable width 100-1200, crop height 100-2400), rendered by thum.io and cached 24h. Use for visual verification, link previews, archiving and QA. Keywords: screenshot api, website thumbnail, capture webpage, page preview image, browser screenshot, url to image.",
@@ -9944,7 +10252,7 @@ async function inputParams(request, url) {
 // --- MCP / A2A / llms.txt discovery (added 2026-12-13) ---
 // Dual-era MCP over Streamable HTTP at POST /mcp: legacy 2025-11-25
 // initialize handshake plus 2026-07-28 server/discover, stateless (no
-// session id). tools/list exposes all 118 paid services/bundles for free.
+// session id). tools/list exposes all 122 paid services/bundles for free.
 // tools/call follows the x402 MCP transport: without payment it returns a
 // tool result with isError:true whose structuredContent (mirrored byte-equal
 // in content[0].text) is the x402 v2 PaymentRequired challenge for the
@@ -9960,7 +10268,7 @@ async function inputParams(request, url) {
 const INDEX402_VERIFY_HASH = "fefecc6b5a5341440f9c5d3f85e2bd23058b71074718ccf8078baa6cd4224e8d";
 const MCP_PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MCP_SERVER_INFO = { name: "lens-extract-x402", title: "LensExtract x402 APIs", version: "1.0.0" };
-const MCP_INSTRUCTIONS = "LensExtract: 118 pay-per-call (111 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
+const MCP_INSTRUCTIONS = "LensExtract: 122 pay-per-call (115 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
 const b64utf8 = (s) => btoa(unescape(encodeURIComponent(s)));
 
 function handServices(env) {
@@ -10075,7 +10383,7 @@ async function processMcpMessage(msg, request, env, url) {
       return { status: 200, body: rpcResult(id, {}) };
     case "tools/call": {
       const svc = allServices(env).find((s) => s.operationId === params.name);
-      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 118 available tools.`) };
+      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 122 available tools.`) };
       const args = params.arguments && typeof params.arguments === "object" ? params.arguments : {};
       const metaPayment = params._meta && typeof params._meta === "object" ? params._meta["x402/payment"] : undefined;
       const headerPayment = request.headers.get("payment-signature") || request.headers.get("x-payment");
@@ -10143,7 +10451,7 @@ function mcpServerCard(origin) {
   return { $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
     name: "io.github.alkeke45-cpu/lens-extract-x402",
     title: "LensExtract x402 APIs",
-    description: "118 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
+    description: "122 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
     version: "1.0.0",
     websiteUrl: origin,
     repository: { url: "https://github.com/alkeke45-cpu/lens-extract-x402", source: "github" },
@@ -10159,7 +10467,7 @@ function agentCard(origin, env) {
   }));
   return {
     name: "LensExtract",
-    description: "118 pay-per-call x402 APIs for AI agents (111 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify, VIN decoding, MIME lookup, barcode validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI/JSON conversion, base64 encode/decode, HTTP status code lookup, DNS lookup, sitemap parsing, TOML/JSON conversion, ULID generation/validation, VAT number validation (format/checksum, not a registry check), XML/JSON conversion, emoji lookup, JSON Schema generation, GraphQL lint/complexity analysis, crypto address validation (ETH/BTC/SOL), VAT rate lookup (EU/GB/CH/NO static table), robots.txt parsing/checking, business-days calculation, npm/PyPI package lookup, barcode generation (EAN/UPC/ITF/Code128 SVG), LEI validation (ISO 17442 mod-97) and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
+    description: "122 pay-per-call x402 APIs for AI agents (115 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify, VIN decoding, MIME lookup, barcode validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI/JSON conversion, base64 encode/decode, HTTP status code lookup, DNS lookup, sitemap parsing, TOML/JSON conversion, ULID generation/validation, VAT number validation (format/checksum, not a registry check), XML/JSON conversion, emoji lookup, JSON Schema generation, GraphQL lint/complexity analysis, crypto address validation (ETH/BTC/SOL), VAT rate lookup (EU/GB/CH/NO static table), robots.txt parsing/checking, business-days calculation, npm/PyPI package lookup, barcode generation (EAN/UPC/ITF/Code128 SVG), LEI validation (ISO 17442 mod-97), GitHub repository lookup, RSS/Atom feed validation, CUSIP validation, DMARC record check/parsing and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
     supportedInterfaces: [{ url: `${origin}/a2a`, protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
     url: `${origin}/a2a`, protocolVersion: "1.0", version: "1.0.0",
     provider: { organization: "LensExtract", url: origin },
@@ -10199,7 +10507,7 @@ async function handleA2a(request, env, url) {
   const catalog = services.map((s) => ({ id: s.operationId, method: s.method, path: s.path, price: s.priceDisplay, currency: "USDC", network: "eip155:8453", paidEndpoint: svcPaidUrl(url.origin, s), summary: s.summary }));
   const reply = svc
     ? `${svc.operationId}: ${svc.summary}. Price ${svc.priceDisplay} USDC on Base (eip155:8453) per call via x402, no API key. Pay ${svc.method} ${svcPaidUrl(url.origin, svc)} (call unpaid first to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header), or use MCP tools/call at ${url.origin}/mcp and retry with params._meta["x402/payment"]. Product data is returned only after payment settles.`
-    : `LensExtract offers 118 pay-per-call x402 APIs (111 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
+    : `LensExtract offers 122 pay-per-call x402 APIs (115 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
   const taskId = crypto.randomUUID();
   const contextId = message.contextId || crypto.randomUUID();
   const agentMessage = v1
@@ -10210,14 +10518,14 @@ async function handleA2a(request, env, url) {
     id: taskId, contextId, kind: "task",
     status: { state: v1 ? "TASK_STATE_COMPLETED" : "completed", message: agentMessage, timestamp: new Date().toISOString() },
     artifacts: [{ artifactId: crypto.randomUUID(), name: "lens-extract-catalog",
-      description: "118 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
+      description: "122 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
       parts: [v1 ? { data: artifactData, mediaType: "application/json" } : { kind: "data", data: artifactData }] }],
     history: [message, agentMessage],
   }));
 }
 function llmsTxt(origin, env) {
   const lines = [
-    "# LensExtract — 118 pay-per-call x402 APIs for AI agents (111 services + 7 bundles)",
+    "# LensExtract — 122 pay-per-call x402 APIs for AI agents (115 services + 7 bundles)",
     "",
     "> Web extraction, crypto/DeFi market data, weather, geo, AI and utility APIs, plus 7 bundle endpoints that combine several services into one paid call below the sum of their standalone prices. Payment is per call in USDC on Base (eip155:8453) via the x402 protocol. No API key, no account, no subscription. Prices $0.001-$0.10 per call.",
     "",
@@ -10250,6 +10558,7 @@ function llmsTxt(origin, env) {
     "- Validate a VAT number format/checksum (EU/GB/CH/NO, not a registry check): GET /v1/vat-validate?vat=DE136695976 ($0.002). Convert XML: POST /v1/xml-to-json {xml} (or {json} back to XML). Find an emoji: GET /v1/emoji-lookup?query=rocket. Infer a JSON Schema from a sample: POST /v1/json-schema-generator {json} ($0.001 each).",
     "- Lint a GraphQL query (depth/complexity/variables/fragments): POST /v1/graphql-lint {query}. Validate a crypto address (ETH EIP-55, BTC Base58/Bech32, SOL): GET /v1/crypto-address-validate?address=0x... Look up VAT rates (EU27+GB/CH/NO, dated static table): GET /v1/vat-rate?country=DE. Parse/check robots.txt text: POST /v1/robots-txt {robots, path, userAgent} ($0.001 each).",
     "- Count/add business days (configurable weekend + your holidays): GET /v1/business-days?start=2026-12-24&end=2026-12-31. Look up a package on npm and/or PyPI: GET /v1/package-lookup?name=react (omit registry for both). Generate a barcode SVG (EAN-13/EAN-8/UPC-A/ITF/Code128B): GET /v1/barcode-generator?value=4006381333931&format=ean13. Validate an LEI (ISO 17442 mod-97, format/checksum only): GET /v1/lei-validate?lei=HWUPKR0MPOU8FGXBT394 ($0.001 each).",
+    "- Look up a GitHub repository (stars/forks/license/language/activity): GET /v1/github-repo-lookup?repo=facebook/react ($0.002). Validate an RSS/Atom feed: GET /v1/rss-feed-validator?url=https://example.com/feed.xml. Validate a CUSIP (+ derived US ISIN): GET /v1/cusip-validate?cusip=037833100. Check a domain's DMARC record: GET /v1/dmarc-check?domain=example.com ($0.001 each).",
     "- Utility micro-calls ($0.001 each): /v1/uuid, /v1/random, /v1/ip, /v1/ping, /v1/status, /v1/sun-times, /v1/public-holidays, /v1/dictionary - or all the core utilities in GET /v1/bundle/utility-pack ($0.004).",
     "",
     "## Errors (you are only charged for delivered data)",
@@ -10268,7 +10577,7 @@ function llmsTxt(origin, env) {
     "## MCP (Model Context Protocol)",
     "",
     `- Endpoint: POST ${origin}/mcp (stateless Streamable HTTP; initialize 2025-11-25 and server/discover 2026-07-28 both supported)`,
-    "- `tools/list` is free and lists all 118 tools with input schemas and exact prices.",
+    "- `tools/list` is free and lists all 122 tools with input schemas and exact prices.",
     "- Unpaid `tools/call` returns an isError result whose structuredContent is the x402 PaymentRequired challenge (price + paid endpoint, no product data). Retry with the signed payment at `params._meta[\"x402/payment\"]` to execute; the receipt returns at `result._meta[\"x402/payment-response\"]`.",
     "",
     "## A2A (Agent2Agent)",
@@ -10282,7 +10591,7 @@ function llmsTxt(origin, env) {
     `- x402 discovery: ${origin}/.well-known/x402`,
     `- Health: ${origin}/health`,
     "",
-    "## Services and bundles (118)",
+    "## Services and bundles (122)",
     "",
   ];
   for (const svc of allServices(env)) {

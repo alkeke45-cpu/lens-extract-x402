@@ -569,13 +569,17 @@ const AGRENTING_DATA_SERVICES = {
   "vat-rate": { label: "VAT Rate Lookup", needs: null, produce: (p) => vatRateProduct(p) },
   "robots-txt": { label: "Robots.txt Parser", needs: "robots", produce: (p) => robotsTxtProduct(p) },
   "business-days": { label: "Business Days Calculator", needs: "start", produce: (p) => businessDaysProduct(p) },
-  "package-lookup": { label: "Package Lookup (npm + PyPI)", needs: "name", produce: (p) => packageLookupProduct(p) },
+  "package-lookup": { label: "Package Lookup (npm/PyPI/crates/NuGet/Maven/RubyGems)", needs: "name", produce: (p) => packageLookupProduct(p) },
   "barcode-generator": { label: "Barcode Generator", needs: "value", produce: (p) => barcodeGeneratorProduct(p) },
   "lei-validate": { label: "LEI Validator", needs: "lei", produce: (p) => leiValidateProduct(p) },
   "github-repo-lookup": { label: "GitHub Repository Lookup", needs: "repo", produce: (p) => githubRepoLookupProduct(p) },
   "rss-feed-validator": { label: "RSS/Atom Feed Validator", needs: "url", produce: (p) => rssFeedValidatorProduct(p) },
   "cusip-validate": { label: "CUSIP Validator", needs: "cusip", produce: (p) => cusipValidateProduct(p) },
   "dmarc-check": { label: "DMARC Check", needs: "domain", produce: (p) => dmarcCheckProduct(p) },
+  "dockerfile-lint": { label: "Dockerfile Lint", needs: "dockerfile", produce: (p) => dockerfileLintProduct(p) },
+  "routing-number-validate": { label: "ABA Routing Number Validator", needs: "routing", produce: (p) => routingNumberValidateProduct(p) },
+  "favicon-lookup": { label: "Favicon Lookup", needs: "url", produce: (p) => faviconLookupProduct(p) },
+  "doi-validate": { label: "DOI Validator", needs: "doi", produce: (p) => doiValidateProduct(p) },
   "screenshot": { label: "Website Screenshot", needs: "url", produce: (p) => screenshotProduct(p) },
   "polymarket-odds": { label: "Polymarket Odds", needs: null, produce: (p) => polymarketProduct(p) },
   "phone-validate": { label: "Phone Validation", needs: "phone", produce: (p) => phoneValidateProduct(p) },
@@ -9054,21 +9058,30 @@ async function pypiLookup(name, version) {
 }
 async function packageLookupProduct(p = {}) {
   const name = String(p.name ?? p.package ?? p.q ?? "").trim();
-  if (!name) throw badRequest("missing name (expected ?name=react&registry=npm or ?name=requests&registry=pypi; omit registry to check both)");
+  if (!name) throw badRequest("missing name (expected ?name=react&registry=npm, ?name=serde&registry=crates, ?name=com.google.guava:guava&registry=maven; omit registry for npm+PyPI, or registry=all)");
   if (name.length > 214) throw badRequest("invalid name (at most 214 characters)");
   const registryRaw = String(p.registry ?? "").trim().toLowerCase();
-  if (registryRaw && !["npm", "pypi", "both"].includes(registryRaw))
-    throw badRequest("invalid registry (expected npm, pypi, or omit for both)");
+  const REG_ALIASES = { cargo: "crates", cratesio: "crates", gem: "rubygems", gems: "rubygems", dotnet: "nuget" };
+  const registryNorm = REG_ALIASES[registryRaw] || registryRaw;
+  const ALL_REGISTRIES = ["npm", "pypi", "crates", "nuget", "maven", "rubygems"];
+  if (registryNorm && ![...ALL_REGISTRIES, "both", "all"].includes(registryNorm))
+    throw badRequest("invalid registry (expected npm, pypi, crates, nuget, maven, rubygems, all, or omit for npm+PyPI)");
   const version = p.version == null || p.version === "" ? null : String(p.version).trim();
   if (version && !/^[A-Za-z0-9][A-Za-z0-9.+\-_!]*$/.test(version))
     throw badRequest("invalid version (expected a version string such as 1.2.3)");
-  const registries = !registryRaw || registryRaw === "both" ? ["npm", "pypi"] : [registryRaw];
+  const registries = !registryNorm || registryNorm === "both" ? ["npm", "pypi"]
+    : registryNorm === "all" ? ALL_REGISTRIES : [registryNorm];
   return cachedProduct("pkg:" + registries.join("+") + ":" + name.toLowerCase() + ":" + (version || "latest"),
     3600000, async () => {
       const results = {};
       await Promise.all(registries.map(async (reg) => {
         try {
-          results[reg] = reg === "npm" ? await npmLookup(name, version) : await pypiLookup(name, version);
+          results[reg] = reg === "npm" ? await npmLookup(name, version)
+            : reg === "pypi" ? await pypiLookup(name, version)
+            : reg === "crates" ? await cratesLookup(name, version)
+            : reg === "nuget" ? await nugetLookup(name, version)
+            : reg === "maven" ? await mavenLookup(name, version)
+            : await rubygemsLookup(name, version);
         } catch (e) {
           if (registries.length === 1) throw e;
           results[reg] = { registry: reg, name, found: false, error: "upstream failure: " + e.message };
@@ -9077,7 +9090,7 @@ async function packageLookupProduct(p = {}) {
       return { name, versionRequested: version, registriesChecked: registries,
         found: registries.some((r) => results[r] && results[r].found),
         results, fetchedAt: new Date().toISOString(),
-        source: "registry.npmjs.org + api.npmjs.org / pypi.org (free public registries, live)" };
+        source: "npm/PyPI/crates.io/NuGet/Maven Central/RubyGems free public registries, live" };
     });
 }
 
@@ -9571,6 +9584,310 @@ async function dmarcCheckProduct(p = {}) {
 }
 
 
+// --- Demand pack 2026-12-31: dockerfile-lint, routing-number-validate,
+// favicon-lookup, doi-validate + package-lookup registry expansion ---
+// Measured demand (market-measure-20261231, ex-fleet excl_both): dockerfile
+// lint 27 calls/18 payers/12 hosts median $0.01; routing number validate
+// 26/21/7 median $0.002; favicon lookup 17/11/10 median $0.002 (stable);
+// doi validate 13/9/9 median $0.002. Package registries: nuget 30/17/10,
+// crates.io 24/15/8, maven central 22/19/5, rubygems 15/11/6 — expansion of
+// the existing /v1/package-lookup (price unchanged $0.001, default npm+PyPI
+// behavior preserved; new registries opt-in via ?registry= or registry=all).
+// New endpoints priced $0.002/$0.001/$0.001/$0.001, under measured medians.
+
+// 1) Dockerfile lint - $0.002. Declared rule subset (not hadolint): parse
+// instructions (continuations, comments, parser directives, stages) and
+// report errors/warnings/info with line numbers plus a 0-100 score.
+function dockerfileLintProduct(p = {}) {
+  const text = p.dockerfile ?? p.text ?? p.content ?? p.input;
+  if (text == null || String(text).trim() === "")
+    throw badRequest("missing dockerfile (POST {dockerfile: \"FROM node:20\\n...\"} or ?dockerfile=...)");
+  const src = String(text);
+  if (src.length > 200000) throw badRequest("invalid dockerfile (at most 200000 characters)");
+  const issues = [];
+  const add = (level, rule, line, message) => issues.push({ level, rule, line, message });
+  const KNOWN = new Set(["FROM","RUN","CMD","LABEL","MAINTAINER","EXPOSE","ENV","ADD","COPY","ENTRYPOINT","VOLUME","USER","WORKDIR","ARG","ONBUILD","STOPSIGNAL","HEALTHCHECK","SHELL"]);
+  // Join continuations, keep start line numbers.
+  const logical = [];
+  let buf = null, bufLine = 0;
+  src.split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.replace(/\s+$/, "");
+    if (buf === null && (/^\s*$/.test(line) || /^\s*#/.test(line))) return;
+    if (buf === null) { buf = line; bufLine = i + 1; } else buf += "\n" + line;
+    if (/\\$/.test(line)) { buf = buf.slice(0, -1); return; }
+    logical.push({ text: buf.trim(), line: bufLine }); buf = null;
+  });
+  if (buf !== null) logical.push({ text: buf.trim(), line: bufLine });
+  const instructions = [];
+  const stages = [];
+  let sawFrom = false, sawUser = false, sawHealthcheck = false, sawCmdOrEntrypoint = false;
+  for (const { text: t, line } of logical) {
+    const m = t.match(/^([A-Za-z]+)\s+([\s\S]*)$/) || t.match(/^([A-Za-z]+)$/);
+    if (!m) { add("error", "parse", line, "cannot parse instruction: " + t.slice(0, 60)); continue; }
+    const instr = m[1].toUpperCase(), rest = (m[2] || "").trim();
+    instructions.push({ instruction: instr, line, argument: rest.slice(0, 200) });
+    if (!KNOWN.has(instr)) { add("error", "unknown-instruction", line, instr + " is not a Dockerfile instruction"); continue; }
+    if (instr !== "ARG" && !sawFrom && instr !== "FROM")
+      add("error", "from-first", line, instr + " appears before the first FROM (only ARG may precede FROM)");
+    if (instr === "FROM") {
+      sawFrom = true;
+      const parts = rest.split(/\s+/).filter((x) => !x.startsWith("--"));
+      const image = parts[0] || "";
+      const asIdx = parts.findIndex((x) => x.toUpperCase() === "AS");
+      const stageName = asIdx >= 0 ? parts[asIdx + 1] : null;
+      if (stageName && stages.some((s) => s.name && s.name.toLowerCase() === stageName.toLowerCase()))
+        add("error", "duplicate-stage", line, "duplicate stage name: " + stageName);
+      stages.push({ name: stageName, image, line });
+      if (image && image !== "scratch" && !image.includes("@") && !image.includes("$")) {
+        const lastSeg = image.split("/").pop();
+        if (!lastSeg.includes(":")) add("warning", "unpinned-base", line, "base image " + image + " has no tag (implicit :latest)");
+        else if (lastSeg.endsWith(":latest")) add("warning", "latest-tag", line, "base image " + image + " uses :latest; pin a version or digest");
+      }
+    }
+    if (instr === "MAINTAINER") add("warning", "deprecated-maintainer", line, "MAINTAINER is deprecated; use LABEL maintainer=...");
+    if ((instr === "CMD" || instr === "ENTRYPOINT")) {
+      sawCmdOrEntrypoint = true;
+      if (!rest.startsWith("[")) add("warning", "shell-form", line, instr + " in shell form does not receive signals directly; prefer exec (JSON array) form");
+      else { try { JSON.parse(rest); } catch { add("error", "exec-form-json", line, instr + " exec form is not valid JSON array"); } }
+    }
+    if (instr === "RUN") {
+      if (/\bsudo\b/.test(rest)) add("warning", "sudo", line, "RUN uses sudo; build steps already run as the stage user");
+      if (/apt(-get)?\s+(dist-)?upgrade/.test(rest)) add("warning", "apt-upgrade", line, "apt upgrade in a build makes layers non-reproducible");
+      if (/apt-get\s+install/.test(rest) && !/--no-install-recommends/.test(rest))
+        add("info", "apt-recommends", line, "apt-get install without --no-install-recommends pulls extra packages");
+      if (/apt-get\s+(update|install)/.test(rest) && !/rm\s+-rf\s+\/var\/lib\/apt\/lists/.test(rest))
+        add("info", "apt-lists", line, "apt lists not cleaned in the same layer (rm -rf /var/lib/apt/lists/*)");
+      if (/(curl|wget)[^|]*\|\s*(sudo\s+)?(sh|bash)\b/.test(rest))
+        add("warning", "pipe-to-shell", line, "downloading and piping straight to a shell runs unverified code");
+      if (/chmod\s+(-R\s+)?777\b/.test(rest)) add("warning", "chmod-777", line, "chmod 777 grants world-writable permissions");
+      if (/\bpip(3)?\s+install\b/.test(rest) && !/==/.test(rest) && !/-r\s/.test(rest))
+        add("info", "pip-unpinned", line, "pip install without == pins is not reproducible");
+      if (/\bnpm\s+install\s+(-g|--global)\b/.test(rest) && !/@\d/.test(rest))
+        add("info", "npm-global-unpinned", line, "npm install -g without a version is not reproducible");
+    }
+    if (instr === "ADD" && !/^https?:\/\//.test(rest) && !/\.tar(\.(gz|xz|bz2))?\b/.test(rest))
+      add("info", "add-vs-copy", line, "ADD for local files; COPY is clearer unless you need tar extraction or a URL");
+    if (instr === "COPY" && /^\.\s+\.?\/?\s*$/.test(rest.replace(/^--\S+\s+/, "")))
+      add("info", "copy-all", line, "COPY . . copies the whole context; a .dockerignore and narrower copies cache better");
+    if (instr === "USER") { sawUser = true; if (/^(root|0)(:|$)/.test(rest)) add("warning", "root-user", line, "USER root runs the container as root"); }
+    if (instr === "WORKDIR" && rest && !rest.startsWith("/") && !rest.startsWith("$"))
+      add("warning", "relative-workdir", line, "WORKDIR " + rest + " is relative; use an absolute path");
+    if (instr === "EXPOSE") {
+      for (const tok of rest.split(/\s+/)) {
+        const port = tok.split("/")[0];
+        if (!/^\d+$/.test(port) || +port < 1 || +port > 65535)
+          add("error", "expose-port", line, "EXPOSE " + tok + " is not a valid port (1-65535, optional /tcp or /udp)");
+      }
+    }
+    if (instr === "ENV" && /(password|passwd|secret|token|api[_-]?key|private[_-]?key)\s*=/i.test(rest))
+      add("warning", "secret-in-env", line, "ENV appears to embed a secret in the image; pass secrets at runtime instead");
+    if (instr === "HEALTHCHECK") sawHealthcheck = true;
+  }
+  if (!sawFrom) add("error", "missing-from", null, "no FROM instruction found");
+  if (sawFrom && !sawUser) add("info", "no-user", null, "no USER instruction; the container runs as root by default");
+  if (sawFrom && !sawHealthcheck) add("info", "no-healthcheck", null, "no HEALTHCHECK instruction");
+  if (sawFrom && !sawCmdOrEntrypoint) add("info", "no-cmd", null, "no CMD or ENTRYPOINT; the base image default will run");
+  const errors = issues.filter((i) => i.level === "error").length;
+  const warnings = issues.filter((i) => i.level === "warning").length;
+  const infos = issues.filter((i) => i.level === "info").length;
+  const score = Math.max(0, 100 - errors * 25 - warnings * 8 - infos * 2);
+  return { valid: errors === 0, score, stages, instructionCount: instructions.length,
+    instructions, issues, counts: { errors, warnings, info: infos },
+    note: "declared rule subset computed in-Worker, not a full hadolint run; valid:true means no errors in these checks",
+    fetchedAt: new Date().toISOString(), source: "computed in-Worker (Dockerfile parse + declared rules)" };
+}
+
+// 2) Routing number (ABA) validate - $0.001. 9-digit structure, mod-10
+// checksum (weights 3,7,1), Federal Reserve prefix ranges. Format/checksum
+// only: no bank directory lookup is made or claimed.
+const ABA_DISTRICTS = ["Boston","New York","Philadelphia","Cleveland","Richmond","Atlanta","Chicago","St. Louis","Minneapolis","Kansas City","Dallas","San Francisco"];
+function routingNumberValidateProduct(p = {}) {
+  const raw = p.routing ?? p.aba ?? p.value ?? p.number;
+  if (raw == null || String(raw).trim() === "")
+    throw badRequest("missing routing (expected ?routing=021000021)");
+  const cleaned = String(raw).replace(/[\s-]/g, "");
+  const issues = [], warnings = [];
+  if (cleaned !== String(raw).trim()) warnings.push("separators (spaces/hyphens) stripped");
+  if (!/^\d+$/.test(cleaned)) issues.push("routing number must contain digits only");
+  if (cleaned.length !== 9) issues.push("routing number must be exactly 9 digits (got " + cleaned.length + ")");
+  let checksumValid = null, prefixValid = null, district = null, prefixKind = null;
+  if (/^\d{9}$/.test(cleaned)) {
+    const d = [...cleaned].map(Number);
+    const sum = d.reduce((a, n, i) => a + n * [3, 7, 1][i % 3], 0);
+    checksumValid = sum % 10 === 0;
+    if (!checksumValid) issues.push("ABA checksum failed (weighted 3-7-1 sum " + sum + " is not a multiple of 10)");
+    const prefix = Number(cleaned.slice(0, 2));
+    if (prefix >= 1 && prefix <= 12) { prefixValid = true; prefixKind = "federal-reserve"; district = ABA_DISTRICTS[prefix - 1]; }
+    else if (prefix >= 21 && prefix <= 32) { prefixValid = true; prefixKind = "thrift"; district = ABA_DISTRICTS[prefix - 21]; }
+    else if (prefix >= 61 && prefix <= 72) { prefixValid = true; prefixKind = "electronic"; district = ABA_DISTRICTS[prefix - 61]; }
+    else if (prefix === 80) { prefixValid = true; prefixKind = "travelers-checks"; }
+    else { prefixValid = false; issues.push("prefix " + cleaned.slice(0, 2) + " is outside the assigned ABA ranges (01-12, 21-32, 61-72, 80)"); }
+  }
+  return { routing: cleaned, valid: issues.length === 0, checksumValid, prefixValid,
+    prefixKind, federalReserveDistrict: district, issues, warnings,
+    note: "format/checksum/prefix validation only; no bank directory lookup is made, so valid:true does not prove the routing number is assigned to a bank",
+    fetchedAt: new Date().toISOString(), source: "computed in-Worker (ABA mod-10 checksum + prefix ranges)" };
+}
+
+// 3) Favicon lookup - $0.001. Fetches the page (public hosts only), parses
+// icon <link> tags (icon/shortcut icon/apple-touch-icon/mask-icon/manifest),
+// resolves relative URLs, and probes /favicon.ico.
+async function faviconLookupProduct(p = {}) {
+  const raw = p.url ?? p.domain ?? p.site;
+  if (raw == null || String(raw).trim() === "")
+    throw badRequest("missing url (expected ?url=example.com or ?url=https://example.com/page)");
+  let u;
+  try { u = new URL(/^https?:\/\//i.test(String(raw).trim()) ? String(raw).trim() : "https://" + String(raw).trim()); }
+  catch { throw badRequest("invalid url (expected a domain or http(s) URL)"); }
+  if (!/^https?:$/.test(u.protocol)) throw badRequest("invalid url (http/https only)");
+  if (isPrivateHost(u.hostname)) throw badRequest("invalid ?url= (private/local hosts are not fetched)");
+  return cachedProduct("favicon:" + u.href, 3600000, async () => {
+    let pageStatus = null, icons = [], manifestUrl = null, finalUrl = u.href;
+    try {
+      const r = await fetch(u.href, { signal: AbortSignal.timeout(10000), redirect: "follow",
+        headers: { "user-agent": "LensExtract-DataPack/1.0 (+x402 service)", accept: "text/html,*/*" } });
+      pageStatus = r.status; finalUrl = r.url || u.href;
+      const html = (await r.text()).slice(0, 500000);
+      const linkRe = /<link\b[^>]*>/gi;
+      let m;
+      while ((m = linkRe.exec(html)) !== null) {
+        const tag = m[0];
+        const rel = (tag.match(/\brel\s*=\s*["']([^"']+)["']/i) || [])[1];
+        const href = (tag.match(/\bhref\s*=\s*["']([^"']+)["']/i) || [])[1];
+        if (!rel || !href) continue;
+        const relL = rel.toLowerCase();
+        let abs; try { abs = new URL(href, finalUrl).href; } catch { continue; }
+        if (relL.includes("manifest")) { manifestUrl = abs; continue; }
+        if (!/(^|\s)(shortcut\s+)?icon(\s|$)|apple-touch-icon|mask-icon/.test(relL)) continue;
+        const sizes = (tag.match(/\bsizes\s*=\s*["']([^"']+)["']/i) || [])[1] || null;
+        const type = (tag.match(/\btype\s*=\s*["']([^"']+)["']/i) || [])[1] || null;
+        const color = (tag.match(/\bcolor\s*=\s*["']([^"']+)["']/i) || [])[1] || null;
+        icons.push({ rel: relL, url: abs, sizes, type, ...(color ? { color } : {}) });
+      }
+    } catch (e) {
+      if (e && e.status === 400) throw e;
+      pageStatus = null;
+    }
+    const defaultUrl = new URL("/favicon.ico", finalUrl).href;
+    let defaultFavicon = { url: defaultUrl, exists: false, status: null, contentType: null };
+    try {
+      const r = await fetch(defaultUrl, { signal: AbortSignal.timeout(10000), redirect: "follow",
+        headers: { "user-agent": "LensExtract-DataPack/1.0 (+x402 service)" } });
+      defaultFavicon = { url: defaultUrl, exists: r.ok, status: r.status,
+        contentType: r.headers.get("content-type") };
+      try { await r.body?.cancel(); } catch {}
+    } catch {}
+    return { url: u.href, finalUrl, pageStatus, icons, iconCount: icons.length,
+      manifestUrl, defaultFavicon,
+      found: icons.length > 0 || defaultFavicon.exists,
+      fetchedAt: new Date().toISOString(),
+      source: "live page fetch (icon link tags) + /favicon.ico probe, cached 1h" };
+  });
+}
+
+// 4) DOI validate - $0.001. Normalizes doi:/doi.org prefixes, validates the
+// 10.<registrant>/<suffix> structure. Format only: no resolution/registry
+// lookup is made or claimed.
+function doiValidateProduct(p = {}) {
+  const raw = p.doi ?? p.value ?? p.id;
+  if (raw == null || String(raw).trim() === "")
+    throw badRequest("missing doi (expected ?doi=10.1000/182)");
+  let s = String(raw).trim();
+  const warnings = [];
+  const stripped = s.replace(/^doi:\s*/i, "").replace(/^https?:\/\/(dx\.)?doi\.org\//i, "");
+  if (stripped !== s) warnings.push("doi:/doi.org prefix stripped");
+  s = stripped;
+  try { const dec = decodeURIComponent(s); if (dec !== s) { s = dec; warnings.push("percent-encoding decoded"); } } catch {}
+  const issues = [];
+  if (/\s/.test(s)) issues.push("DOI must not contain whitespace");
+  const m = s.match(/^10\.(\d{4,9})\/(\S+)$/);
+  if (!m) issues.push("DOI must match 10.<registrant code of 4-9 digits>/<suffix>");
+  else if (/[<>"]/.test(m[2])) issues.push("suffix contains characters that must be percent-encoded (<, >, \")");
+  const valid = issues.length === 0;
+  return { doi: s, valid, prefix: m ? "10." + m[1] : null, registrantCode: m ? m[1] : null,
+    suffix: m ? m[2] : null, url: valid ? "https://doi.org/" + s : null, issues, warnings,
+    note: "format validation only; the DOI is not resolved and no registry lookup is made, so valid:true does not prove the DOI is registered",
+    fetchedAt: new Date().toISOString(), source: "computed in-Worker (DOI syntax, ISO 26324 shape)" };
+}
+
+// 5) Package-lookup expansion: crates.io / NuGet / Maven Central / RubyGems
+// lookup helpers (free public registries, same contract as npm/PyPI).
+async function cratesLookup(name, version) {
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(name) || name.length > 64)
+    return { registry: "crates", name, found: false, error: "invalid crate name (letters, digits, - and _)" };
+  const r = await pkgFetchJson("https://crates.io/api/v1/crates/" + encodeURIComponent(name));
+  if (r.notFound) return { registry: "crates", name, found: false };
+  const c = r.data.crate || {};
+  const versions = Array.isArray(r.data.versions) ? r.data.versions : [];
+  const wanted = version ? versions.find((v) => v.num === version) : null;
+  if (version && !wanted) return { registry: "crates", name: c.name || name, found: true,
+    versionRequested: version, versionFound: false, latestStableVersion: c.max_stable_version || null };
+  const v0 = wanted || versions[0] || {};
+  return { registry: "crates", name: c.name || name, found: true,
+    version: wanted ? wanted.num : (c.max_stable_version || c.max_version || null),
+    latestStableVersion: c.max_stable_version || null, newestVersion: c.newest_version || null,
+    description: c.description || null, license: v0.license || c.license || null,
+    downloads: c.downloads ?? null, recentDownloads: c.recent_downloads ?? null,
+    homepage: c.homepage || null, documentation: c.documentation || null,
+    repository: c.repository || null,
+    keywords: (r.data.keywords || []).map((k) => k.keyword || k.id).filter(Boolean),
+    categories: (r.data.categories || []).map((k) => k.slug || k.category).filter(Boolean),
+    yanked: v0.yanked ?? null, createdAt: c.created_at || null, updatedAt: c.updated_at || null };
+}
+async function nugetLookup(name, version) {
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) || name.length > 100)
+    return { registry: "nuget", name, found: false, error: "invalid NuGet package id (letters, digits, ., - and _)" };
+  const id = name.toLowerCase();
+  const r = await pkgFetchJson("https://api.nuget.org/v3-flatcontainer/" + encodeURIComponent(id) + "/index.json");
+  if (r.notFound) return { registry: "nuget", name, found: false };
+  const versions = Array.isArray(r.data.versions) ? r.data.versions : [];
+  const stable = versions.filter((v) => !v.includes("-"));
+  const latest = stable[stable.length - 1] || versions[versions.length - 1] || null;
+  if (version && !versions.some((v) => v.toLowerCase() === version.toLowerCase()))
+    return { registry: "nuget", name, found: true, versionRequested: version,
+      versionFound: false, latestStableVersion: latest, versionCount: versions.length };
+  return { registry: "nuget", name, found: true,
+    version: version || latest, latestStableVersion: latest,
+    latestVersion: versions[versions.length - 1] || null,
+    versionCount: versions.length, recentVersions: versions.slice(-10),
+    note: "version index only (NuGet flat container); no description/license in this source" };
+}
+async function mavenLookup(name, version) {
+  const parts = name.split(/[:/]/).map((x) => x.trim()).filter(Boolean);
+  if (parts.length !== 2 || !parts.every((x) => /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(x)))
+    return { registry: "maven", name, found: false,
+      error: "Maven needs groupId:artifactId (e.g. name=com.google.guava:guava&registry=maven)" };
+  const [g, a] = parts;
+  const q = encodeURIComponent('g:"' + g + '" AND a:"' + a + '"');
+  const r = await pkgFetchJson("https://search.maven.org/solrsearch/select?q=" + q + "&rows=1&wt=json");
+  const doc = r.data && r.data.response && Array.isArray(r.data.response.docs)
+    ? r.data.response.docs[0] : null;
+  if (!doc) return { registry: "maven", name: g + ":" + a, found: false };
+  return { registry: "maven", name: g + ":" + a, found: true, groupId: doc.g || g,
+    artifactId: doc.a || a, version: version || doc.latestVersion || null,
+    latestVersion: doc.latestVersion || null, packaging: doc.p || null,
+    versionCount: doc.versionCount ?? null,
+    lastPublishedAt: doc.timestamp ? new Date(doc.timestamp).toISOString() : null,
+    note: version ? "version echoed as requested; existence of that exact version is not verified by the search index" : undefined };
+}
+async function rubygemsLookup(name, version) {
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name) || name.length > 100)
+    return { registry: "rubygems", name, found: false, error: "invalid gem name (letters, digits, ., - and _)" };
+  const r = await pkgFetchJson("https://rubygems.org/api/v1/gems/" + encodeURIComponent(name) + ".json");
+  if (r.notFound) return { registry: "rubygems", name, found: false };
+  const d = r.data;
+  return { registry: "rubygems", name: d.name || name, found: true,
+    version: d.version || null, versionRequested: version || null,
+    description: d.info || null, licenses: d.licenses || [],
+    downloads: d.downloads ?? null, versionDownloads: d.version_downloads ?? null,
+    authors: d.authors || null, homepage: d.homepage_uri || null,
+    sourceCodeUrl: (d.metadata && d.metadata.source_code_uri) || d.source_code_uri || null,
+    documentationUrl: d.documentation_uri || null, yanked: d.yanked ?? null,
+    versionCreatedAt: d.version_created_at || null,
+    note: version && version !== d.version
+      ? "registry summary returns the latest version; the requested older version was not fetched" : undefined };
+}
+
 const NEW_SERVICE_CATALOG = [
   { path: "/v1/weather", operationId: "weatherForecast", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "Weather forecast API: current conditions, next-24h hourly and 7-day outlook by latitude/longitude (Open-Meteo)",
@@ -9786,7 +10103,7 @@ const NEW_SERVICE_CATALOG = [
     summary: "Status API: LensExtract service status and catalog size, or an HTTP status summary (final URL, headers, timing) for any public URL (utility micro-call)",
     description: "Status check API: with no parameters returns this service's status, version and catalog size; with ?url= it follows redirects and returns that URL's HTTP status, final URL, content type/length, server, cache headers and response time. Keywords: status api, http status checker, website status, url status, health status, uptime.",
     params: [{ name: "url", required: false, type: "string", description: "Public http(s) URL to summarize; omit for LensExtract service status" }],
-    outputExample: { ok: true, service: "lens-extract", catalogSize: 122 },
+    outputExample: { ok: true, service: "lens-extract", catalogSize: 126 },
     produce: (p) => statusProduct(p) },
   { path: "/v1/x402-discover", operationId: "x402Discover", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "x402 service discovery API: search the public HIVE402 + 402index catalogs by capability and get ranked paid endpoints with prices, price statistics and a recommendation",
@@ -10143,9 +10460,9 @@ const NEW_SERVICE_CATALOG = [
     outputExample: { mode: "count", start: "2026-12-24", end: "2026-12-31", businessDays: 5, calendarDays: 7 },
     produce: (p) => businessDaysProduct(p) },
   { path: "/v1/package-lookup", operationId: "packageLookup", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
-    summary: "Package lookup API: npm and PyPI package metadata in one call - latest version, license, dependencies, dist-tags, npm downloads",
-    description: "npm and PyPI package lookup API for dependency, supply-chain and code agents: GET ?name=react&registry=npm or ?name=requests&registry=pypi, or omit registry to check BOTH registries in one call (name collisions across ecosystems are visible at once). Optional ?version=1.2.3 fetches that version instead of latest. npm returns version, description, license, homepage/repository, keywords, dist-tags, dependency count/names, engines, tarball, unpacked size/file count and last-week/last-month downloads (api.npmjs.org). PyPI returns version, summary, author, license, requires_python, project URLs, dependency requirements, release count and latest upload time; PyPI publishes no download counts and none is claimed. A package absent from a registry is found:false for that registry (declared, still a delivered answer); an upstream failure on a single-registry call is HTTP 502, never charged. Live from the free public registries, cached 1h. Keywords: npm package lookup, pypi package info, package metadata api, dependency check, npm downloads, python package lookup.",
-    params: [{ name: "name", required: true, type: "string", description: "Package name, e.g. react, @angular/core, requests (aliases package/q)" }, { name: "registry", required: false, type: "string", description: "npm or pypi; omit to check both in one call" }, { name: "version", required: false, type: "string", description: "Specific version to fetch (default latest)" }],
+    summary: "Package lookup API: npm, PyPI, crates.io, NuGet, Maven Central and RubyGems package metadata in one call - latest version, license, downloads",
+    description: "Package lookup API across six registries for dependency, supply-chain and code agents: GET ?name=react&registry=npm, ?name=requests&registry=pypi, ?name=serde&registry=crates, ?name=Newtonsoft.Json&registry=nuget, ?name=com.google.guava:guava&registry=maven, ?name=rails&registry=rubygems, or registry=all to check all six in one call; omit registry to check npm+PyPI (name collisions across ecosystems are visible at once). Optional ?version=1.2.3 fetches that version instead of latest. npm returns version, description, license, homepage/repository, keywords, dist-tags, dependency count/names, engines, tarball, unpacked size/file count and last-week/last-month downloads (api.npmjs.org). PyPI returns version, summary, author, license, requires_python, project URLs, dependency requirements, release count and latest upload time; PyPI publishes no download counts and none is claimed. A package absent from a registry is found:false for that registry (declared, still a delivered answer); an upstream failure on a single-registry call is HTTP 502, never charged. Live from the free public registries, cached 1h. Keywords: npm package lookup, pypi package info, package metadata api, dependency check, npm downloads, python package lookup.",
+    params: [{ name: "name", required: true, type: "string", description: "Package name, e.g. react, @angular/core, requests (aliases package/q)" }, { name: "registry", required: false, type: "string", description: "npm, pypi, crates, nuget, maven (name=groupId:artifactId), rubygems, or all; omit for npm+PyPI" }, { name: "version", required: false, type: "string", description: "Specific version to fetch (default latest)" }],
     outputExample: { name: "react", found: true, results: { npm: { registry: "npm", found: true, version: "19.2.0", license: "MIT" } } },
     produce: (p) => packageLookupProduct(p) },
   { path: "/v1/barcode-generator", operationId: "barcodeGenerator", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
@@ -10184,6 +10501,30 @@ const NEW_SERVICE_CATALOG = [
     params: [{ name: "domain", required: false, type: "string", description: "Domain whose _dmarc TXT record to fetch and parse" }, { name: "record", required: false, type: "string", description: "DMARC record text to parse directly (no DNS fetch)" }],
     outputExample: { found: true, policy: "reject", pct: 100, strength: "strong (reject, 100%)", valid: true, issues: [] },
     produce: (p) => dmarcCheckProduct(p) },
+  { path: "/v1/dockerfile-lint", operationId: "dockerfileLint", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
+    summary: "Dockerfile lint API: parse instructions/stages and report errors, warnings and a 0-100 score - unpinned bases, shell-form CMD, root user, pipe-to-shell, secrets in ENV",
+    description: "Dockerfile lint API for DevOps, CI, code-review and container-security agents: POST {dockerfile: \"FROM node:20\\n...\"} parses every instruction (line continuations, multi-stage builds, stage names) and reports issues with line numbers - missing/duplicate FROM stages, unpinned or :latest base images, shell-form CMD/ENTRYPOINT, invalid EXPOSE ports, deprecated MAINTAINER, sudo and apt-upgrade in RUN, curl|sh pipe-to-shell, chmod 777, secrets embedded in ENV, relative WORKDIR, root USER, missing USER/HEALTHCHECK - plus a 0-100 score. Declared rule subset computed in-Worker, not a full hadolint run: valid:true means no errors in these checks. Missing dockerfile is HTTP 400 naming the field, never charged. Keywords: dockerfile lint, dockerfile validator, dockerfile check api, container lint, hadolint alternative.",
+    params: [{ name: "dockerfile", required: true, type: "string", description: "Dockerfile text (aliases text/content; POST recommended)" }],
+    outputExample: { valid: true, score: 92, stages: [{ name: null, image: "node:20" }], counts: { errors: 0, warnings: 1, info: 0 } },
+    produce: (p) => dockerfileLintProduct(p) },
+  { path: "/v1/routing-number-validate", operationId: "routingNumberValidate", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "ABA routing number validator API: 9-digit structure, mod-10 checksum, Federal Reserve prefix ranges and district (format/checksum only)",
+    description: "US ABA routing number validation API for payments, onboarding, payroll and bank-account agents: GET ?routing=021000021 validates the 9-digit structure, verifies the ABA mod-10 checksum (weights 3-7-1), checks the prefix against the assigned ranges (01-12 Federal Reserve, 21-32 thrift, 61-72 electronic, 80 travelers checks) and names the Federal Reserve district. Spaces/hyphens are stripped and declared as a warning. IMPORTANT: format/checksum/prefix validation only - no bank directory lookup is made, so valid:true does not prove the routing number is assigned to a bank. Missing routing is HTTP 400 naming the field, never charged; a malformed number returns valid:false with issues. Computed in-Worker. Keywords: routing number validate, aba routing number check, routing checksum, bank routing validator.",
+    params: [{ name: "routing", required: true, type: "string", description: "9-digit ABA routing number, e.g. 021000021 (aliases aba/value/number)" }],
+    outputExample: { routing: "021000021", valid: true, checksumValid: true, federalReserveDistrict: "New York", issues: [] },
+    produce: (p) => routingNumberValidateProduct(p) },
+  { path: "/v1/favicon-lookup", operationId: "faviconLookup", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Favicon lookup API: every icon a site declares - rel=icon, apple-touch-icon, mask-icon, manifest - resolved to absolute URLs, plus /favicon.ico probe",
+    description: "Favicon lookup API for link-preview, bookmark, directory and brand agents: GET ?url=example.com (or a full page URL) fetches the page and returns every declared icon - rel=icon, shortcut icon, apple-touch-icon (with sizes), mask-icon (with color) - resolved to absolute URLs, the web app manifest URL when declared, and a live probe of /favicon.ico (exists, HTTP status, content type). Public hosts only; private/local hosts are refused. Missing url is HTTP 400 naming the field, never charged. Results cached 1h. Keywords: favicon lookup, favicon api, site icon finder, apple touch icon, website favicon check.",
+    params: [{ name: "url", required: true, type: "string", description: "Domain or page URL, e.g. example.com or https://example.com/page (aliases domain/site)" }],
+    outputExample: { found: true, icons: [{ rel: "icon", url: "https://example.com/favicon-32.png", sizes: "32x32" }], defaultFavicon: { exists: true, status: 200 } },
+    produce: (p) => faviconLookupProduct(p) },
+  { path: "/v1/doi-validate", operationId: "doiValidate", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "DOI validator API: normalize doi:/doi.org prefixes, validate 10.<registrant>/<suffix> structure, return canonical doi.org URL (format only)",
+    description: "DOI (Digital Object Identifier) validation API for citation, bibliography, research and publishing agents: GET ?doi=10.1000/182 normalizes doi: and https://doi.org/ prefixes and percent-encoding (declared as warnings), validates the 10.<registrant code of 4-9 digits>/<suffix> structure, and returns the prefix, registrant code, suffix and canonical https://doi.org/ URL. IMPORTANT: format validation only - the DOI is not resolved and no registry lookup is made, so valid:true does not prove the DOI is registered. Missing doi is HTTP 400 naming the field, never charged; a malformed DOI returns valid:false with issues. Computed in-Worker. Keywords: doi validate, doi format check, digital object identifier validator, doi parser.",
+    params: [{ name: "doi", required: true, type: "string", description: "DOI, e.g. 10.1000/182 (aliases value/id; doi: and doi.org prefixes accepted)" }],
+    outputExample: { doi: "10.1000/182", valid: true, registrantCode: "1000", suffix: "182", url: "https://doi.org/10.1000/182" },
+    produce: (p) => doiValidateProduct(p) },
   { path: "/v1/screenshot", operationId: "screenshotCapture", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "Website screenshot API: capture any public web page as a PNG (base64) with width and crop options (thum.io)",
     description: "Website screenshot / thumbnail API for agents: pass a public URL (if ?url= is omitted, defaults to https://example.com and the payload is marked defaultUsed:true) and receive a real browser screenshot as base64 PNG (1200px viewport, resizable width 100-1200, crop height 100-2400), rendered by thum.io and cached 24h. Use for visual verification, link previews, archiving and QA. Keywords: screenshot api, website thumbnail, capture webpage, page preview image, browser screenshot, url to image.",
@@ -10252,7 +10593,7 @@ async function inputParams(request, url) {
 // --- MCP / A2A / llms.txt discovery (added 2026-12-13) ---
 // Dual-era MCP over Streamable HTTP at POST /mcp: legacy 2025-11-25
 // initialize handshake plus 2026-07-28 server/discover, stateless (no
-// session id). tools/list exposes all 122 paid services/bundles for free.
+// session id). tools/list exposes all 126 paid services/bundles for free.
 // tools/call follows the x402 MCP transport: without payment it returns a
 // tool result with isError:true whose structuredContent (mirrored byte-equal
 // in content[0].text) is the x402 v2 PaymentRequired challenge for the
@@ -10268,7 +10609,7 @@ async function inputParams(request, url) {
 const INDEX402_VERIFY_HASH = "fefecc6b5a5341440f9c5d3f85e2bd23058b71074718ccf8078baa6cd4224e8d";
 const MCP_PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MCP_SERVER_INFO = { name: "lens-extract-x402", title: "LensExtract x402 APIs", version: "1.0.0" };
-const MCP_INSTRUCTIONS = "LensExtract: 122 pay-per-call (115 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
+const MCP_INSTRUCTIONS = "LensExtract: 126 pay-per-call (119 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
 const b64utf8 = (s) => btoa(unescape(encodeURIComponent(s)));
 
 function handServices(env) {
@@ -10383,7 +10724,7 @@ async function processMcpMessage(msg, request, env, url) {
       return { status: 200, body: rpcResult(id, {}) };
     case "tools/call": {
       const svc = allServices(env).find((s) => s.operationId === params.name);
-      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 122 available tools.`) };
+      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 126 available tools.`) };
       const args = params.arguments && typeof params.arguments === "object" ? params.arguments : {};
       const metaPayment = params._meta && typeof params._meta === "object" ? params._meta["x402/payment"] : undefined;
       const headerPayment = request.headers.get("payment-signature") || request.headers.get("x-payment");
@@ -10451,7 +10792,7 @@ function mcpServerCard(origin) {
   return { $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
     name: "io.github.alkeke45-cpu/lens-extract-x402",
     title: "LensExtract x402 APIs",
-    description: "122 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
+    description: "126 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
     version: "1.0.0",
     websiteUrl: origin,
     repository: { url: "https://github.com/alkeke45-cpu/lens-extract-x402", source: "github" },
@@ -10467,7 +10808,7 @@ function agentCard(origin, env) {
   }));
   return {
     name: "LensExtract",
-    description: "122 pay-per-call x402 APIs for AI agents (115 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify, VIN decoding, MIME lookup, barcode validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI/JSON conversion, base64 encode/decode, HTTP status code lookup, DNS lookup, sitemap parsing, TOML/JSON conversion, ULID generation/validation, VAT number validation (format/checksum, not a registry check), XML/JSON conversion, emoji lookup, JSON Schema generation, GraphQL lint/complexity analysis, crypto address validation (ETH/BTC/SOL), VAT rate lookup (EU/GB/CH/NO static table), robots.txt parsing/checking, business-days calculation, npm/PyPI package lookup, barcode generation (EAN/UPC/ITF/Code128 SVG), LEI validation (ISO 17442 mod-97), GitHub repository lookup, RSS/Atom feed validation, CUSIP validation, DMARC record check/parsing and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
+    description: "126 pay-per-call x402 APIs for AI agents (119 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify, VIN decoding, MIME lookup, barcode validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI/JSON conversion, base64 encode/decode, HTTP status code lookup, DNS lookup, sitemap parsing, TOML/JSON conversion, ULID generation/validation, VAT number validation (format/checksum, not a registry check), XML/JSON conversion, emoji lookup, JSON Schema generation, GraphQL lint/complexity analysis, crypto address validation (ETH/BTC/SOL), VAT rate lookup (EU/GB/CH/NO static table), robots.txt parsing/checking, business-days calculation, npm/PyPI package lookup, barcode generation (EAN/UPC/ITF/Code128 SVG), LEI validation (ISO 17442 mod-97), GitHub repository lookup, RSS/Atom feed validation, CUSIP validation, DMARC record check/parsing, Dockerfile lint, ABA routing-number validation, favicon lookup, DOI validation and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
     supportedInterfaces: [{ url: `${origin}/a2a`, protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
     url: `${origin}/a2a`, protocolVersion: "1.0", version: "1.0.0",
     provider: { organization: "LensExtract", url: origin },
@@ -10507,7 +10848,7 @@ async function handleA2a(request, env, url) {
   const catalog = services.map((s) => ({ id: s.operationId, method: s.method, path: s.path, price: s.priceDisplay, currency: "USDC", network: "eip155:8453", paidEndpoint: svcPaidUrl(url.origin, s), summary: s.summary }));
   const reply = svc
     ? `${svc.operationId}: ${svc.summary}. Price ${svc.priceDisplay} USDC on Base (eip155:8453) per call via x402, no API key. Pay ${svc.method} ${svcPaidUrl(url.origin, svc)} (call unpaid first to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header), or use MCP tools/call at ${url.origin}/mcp and retry with params._meta["x402/payment"]. Product data is returned only after payment settles.`
-    : `LensExtract offers 122 pay-per-call x402 APIs (115 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
+    : `LensExtract offers 126 pay-per-call x402 APIs (119 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
   const taskId = crypto.randomUUID();
   const contextId = message.contextId || crypto.randomUUID();
   const agentMessage = v1
@@ -10518,14 +10859,14 @@ async function handleA2a(request, env, url) {
     id: taskId, contextId, kind: "task",
     status: { state: v1 ? "TASK_STATE_COMPLETED" : "completed", message: agentMessage, timestamp: new Date().toISOString() },
     artifacts: [{ artifactId: crypto.randomUUID(), name: "lens-extract-catalog",
-      description: "122 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
+      description: "126 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
       parts: [v1 ? { data: artifactData, mediaType: "application/json" } : { kind: "data", data: artifactData }] }],
     history: [message, agentMessage],
   }));
 }
 function llmsTxt(origin, env) {
   const lines = [
-    "# LensExtract — 122 pay-per-call x402 APIs for AI agents (115 services + 7 bundles)",
+    "# LensExtract — 126 pay-per-call x402 APIs for AI agents (119 services + 7 bundles)",
     "",
     "> Web extraction, crypto/DeFi market data, weather, geo, AI and utility APIs, plus 7 bundle endpoints that combine several services into one paid call below the sum of their standalone prices. Payment is per call in USDC on Base (eip155:8453) via the x402 protocol. No API key, no account, no subscription. Prices $0.001-$0.10 per call.",
     "",
@@ -10559,6 +10900,7 @@ function llmsTxt(origin, env) {
     "- Lint a GraphQL query (depth/complexity/variables/fragments): POST /v1/graphql-lint {query}. Validate a crypto address (ETH EIP-55, BTC Base58/Bech32, SOL): GET /v1/crypto-address-validate?address=0x... Look up VAT rates (EU27+GB/CH/NO, dated static table): GET /v1/vat-rate?country=DE. Parse/check robots.txt text: POST /v1/robots-txt {robots, path, userAgent} ($0.001 each).",
     "- Count/add business days (configurable weekend + your holidays): GET /v1/business-days?start=2026-12-24&end=2026-12-31. Look up a package on npm and/or PyPI: GET /v1/package-lookup?name=react (omit registry for both). Generate a barcode SVG (EAN-13/EAN-8/UPC-A/ITF/Code128B): GET /v1/barcode-generator?value=4006381333931&format=ean13. Validate an LEI (ISO 17442 mod-97, format/checksum only): GET /v1/lei-validate?lei=HWUPKR0MPOU8FGXBT394 ($0.001 each).",
     "- Look up a GitHub repository (stars/forks/license/language/activity): GET /v1/github-repo-lookup?repo=facebook/react ($0.002). Validate an RSS/Atom feed: GET /v1/rss-feed-validator?url=https://example.com/feed.xml. Validate a CUSIP (+ derived US ISIN): GET /v1/cusip-validate?cusip=037833100. Check a domain's DMARC record: GET /v1/dmarc-check?domain=example.com ($0.001 each).",
+    "- Lint a Dockerfile (stages, unpinned bases, shell-form CMD, secrets in ENV, score): POST /v1/dockerfile-lint {dockerfile: \"...\"} ($0.002). Validate an ABA routing number: GET /v1/routing-number-validate?routing=021000021. Look up a site's favicons: GET /v1/favicon-lookup?url=example.com. Validate a DOI: GET /v1/doi-validate?doi=10.1000/182 ($0.001 each). Package lookup now covers six registries: GET /v1/package-lookup?name=serde&registry=crates (npm/pypi/crates/nuget/maven/rubygems/all).",
     "- Utility micro-calls ($0.001 each): /v1/uuid, /v1/random, /v1/ip, /v1/ping, /v1/status, /v1/sun-times, /v1/public-holidays, /v1/dictionary - or all the core utilities in GET /v1/bundle/utility-pack ($0.004).",
     "",
     "## Errors (you are only charged for delivered data)",
@@ -10577,7 +10919,7 @@ function llmsTxt(origin, env) {
     "## MCP (Model Context Protocol)",
     "",
     `- Endpoint: POST ${origin}/mcp (stateless Streamable HTTP; initialize 2025-11-25 and server/discover 2026-07-28 both supported)`,
-    "- `tools/list` is free and lists all 122 tools with input schemas and exact prices.",
+    "- `tools/list` is free and lists all 126 tools with input schemas and exact prices.",
     "- Unpaid `tools/call` returns an isError result whose structuredContent is the x402 PaymentRequired challenge (price + paid endpoint, no product data). Retry with the signed payment at `params._meta[\"x402/payment\"]` to execute; the receipt returns at `result._meta[\"x402/payment-response\"]`.",
     "",
     "## A2A (Agent2Agent)",
@@ -10591,7 +10933,7 @@ function llmsTxt(origin, env) {
     `- x402 discovery: ${origin}/.well-known/x402`,
     `- Health: ${origin}/health`,
     "",
-    "## Services and bundles (122)",
+    "## Services and bundles (126)",
     "",
   ];
   for (const svc of allServices(env)) {

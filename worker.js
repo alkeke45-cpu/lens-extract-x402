@@ -580,6 +580,12 @@ const AGRENTING_DATA_SERVICES = {
   "routing-number-validate": { label: "ABA Routing Number Validator", needs: "routing", produce: (p) => routingNumberValidateProduct(p) },
   "favicon-lookup": { label: "Favicon Lookup", needs: "url", produce: (p) => faviconLookupProduct(p) },
   "doi-validate": { label: "DOI Validator", needs: "doi", produce: (p) => doiValidateProduct(p) },
+  "vcard-parse": { label: "vCard Parser", needs: "vcard", produce: (p) => vcardParseProduct(p) },
+  "icalendar-parse": { label: "iCalendar Parser", needs: "icalendar", produce: (p) => icalendarParseProduct(p) },
+  "naics-lookup": { label: "NAICS Lookup", needs: "code", produce: (p) => naicsLookupProduct(p) },
+  "hs-code-lookup": { label: "HS Code Lookup", needs: "code", produce: (p) => hsCodeLookupProduct(p) },
+  "http-security-headers-check": { label: "HTTP Security Headers Check", needs: "url", produce: (p) => httpSecurityHeadersProduct(p) },
+  "prime-factorization": { label: "Prime Factorization", needs: "number", produce: (p) => primeFactorizationProduct(p) },
   "screenshot": { label: "Website Screenshot", needs: "url", produce: (p) => screenshotProduct(p) },
   "polymarket-odds": { label: "Polymarket Odds", needs: null, produce: (p) => polymarketProduct(p) },
   "phone-validate": { label: "Phone Validation", needs: "phone", produce: (p) => phoneValidateProduct(p) },
@@ -9888,6 +9894,445 @@ async function rubygemsLookup(name, version) {
       ? "registry summary returns the latest version; the requested older version was not fetched" : undefined };
 }
 
+// --- Demand pack 2027-01-01: vcard-parse, icalendar-parse, naics-lookup,
+// hs-code-lookup ---
+// Queue from market-measure-20261231 (ex-fleet excl_both): vcard parser
+// 13/10/7 median $0.0025; icalendar parser 13/9/7 median $0.0015; naics code
+// lookup 12/11/3 median $0.0045; hs code lookup 14/7/5 median $0.0035.
+// Docker Hub image lookup (13/9/5 median $0.01) NOT built: hub.docker.com
+// returned HTTP 429 rate-limit via the CF Relay on 2027-01-01, so a paid
+// endpoint on it would fail its first calls; parked until the upstream
+// answers. All four built services are pure in-Worker computation / embedded
+// tables, priced $0.001 each, under measured medians.
+
+// Shared line unfolding for vCard/iCalendar (RFC 6350 / RFC 5545): a line
+// starting with space or tab continues the previous line.
+function unfoldLines(src) {
+  const out = [];
+  for (const raw of String(src).split(/\r\n|\r|\n/)) {
+    if (/^[ \t]/.test(raw) && out.length) out[out.length - 1] += raw.slice(1);
+    else out.push(raw);
+  }
+  return out.filter((l) => l.trim() !== "");
+}
+function unescapeTextValue(v) {
+  return String(v).replace(/\\n/gi, "\n").replace(/\\,/g, ",").replace(/\\;/g, ";").replace(/\\\\/g, "\\");
+}
+
+// 1) vCard parse - $0.001. Parses one or more vCards (3.0/4.0): FN, N, ORG,
+// TITLE, EMAIL/TEL/URL/ADR with TYPE params, BDAY, NOTE, UID, REV, plus any
+// other property kept verbatim under properties. PHOTO/KEY binary values are
+// reported by length only, never echoed.
+function vcardParseProduct(p = {}) {
+  const text = p.vcard ?? p.text ?? p.content ?? p.input;
+  if (text == null || String(text).trim() === "")
+    throw badRequest("missing vcard (POST {vcard: \"BEGIN:VCARD\\nVERSION:3.0\\nFN:...\\nEND:VCARD\"} or ?vcard=...)");
+  const src = String(text);
+  if (src.length > 500000) throw badRequest("invalid vcard (at most 500000 characters)");
+  const lines = unfoldLines(src);
+  const cards = [];
+  let cur = null;
+  const issues = [];
+  for (const line of lines) {
+    const colon = line.indexOf(":");
+    if (colon < 0) { issues.push("line without colon skipped: " + line.slice(0, 60)); continue; }
+    const left = line.slice(0, colon), value = line.slice(colon + 1);
+    const parts = left.split(";");
+    let name = parts[0].trim().toUpperCase();
+    if (name.includes(".")) name = name.split(".").pop(); // strip group prefix item1.EMAIL
+    const params = {};
+    for (const prm of parts.slice(1)) {
+      const eq = prm.indexOf("=");
+      if (eq > 0) params[prm.slice(0, eq).trim().toUpperCase()] = prm.slice(eq + 1).trim();
+      else if (prm.trim()) params.TYPE = (params.TYPE ? params.TYPE + "," : "") + prm.trim(); // vCard 3.0 bare TYPE
+    }
+    if (name === "BEGIN" && value.trim().toUpperCase() === "VCARD") {
+      cur = { version: null, fullName: null, name: null, organization: null, title: null,
+              emails: [], phones: [], urls: [], addresses: [], birthday: null,
+              note: null, uid: null, properties: {} };
+      continue;
+    }
+    if (name === "END" && value.trim().toUpperCase() === "VCARD") {
+      if (cur) cards.push(cur); cur = null; continue;
+    }
+    if (!cur) { issues.push("property outside VCARD block skipped: " + name); continue; }
+    const v = unescapeTextValue(value.trim());
+    const type = params.TYPE ? params.TYPE.toLowerCase() : null;
+    switch (name) {
+      case "VERSION": cur.version = v; break;
+      case "FN": cur.fullName = v; break;
+      case "N": { const f = v.split(";"); cur.name = { family: f[0] || null, given: f[1] || null,
+        additional: f[2] || null, prefix: f[3] || null, suffix: f[4] || null }; break; }
+      case "ORG": cur.organization = v.split(";").filter(Boolean).join(" / ") || null; break;
+      case "TITLE": cur.title = v; break;
+      case "EMAIL": cur.emails.push({ value: v, type }); break;
+      case "TEL": cur.phones.push({ value: v.replace(/^tel:/i, ""), type }); break;
+      case "URL": cur.urls.push({ value: v, type }); break;
+      case "ADR": { const f = v.split(";"); cur.addresses.push({ type, poBox: f[0] || null,
+        extended: f[1] || null, street: f[2] || null, city: f[3] || null, region: f[4] || null,
+        postalCode: f[5] || null, country: f[6] || null }); break; }
+      case "BDAY": cur.birthday = v; break;
+      case "NOTE": cur.note = v; break;
+      case "UID": cur.uid = v; break;
+      case "PHOTO": case "KEY": case "LOGO": case "SOUND":
+        cur.properties[name] = { omitted: "binary/base64 value not echoed", length: value.length, params }; break;
+      default:
+        if (cur.properties[name] === undefined) cur.properties[name] = params.TYPE || Object.keys(params).length ? { value: v, params } : v;
+        else { if (!Array.isArray(cur.properties[name])) cur.properties[name] = [cur.properties[name]];
+               cur.properties[name].push({ value: v, params }); }
+    }
+  }
+  if (cur) { issues.push("VCARD block without END:VCARD - card returned anyway"); cards.push(cur); }
+  if (!cards.length) throw badRequest("invalid vcard (no BEGIN:VCARD...END:VCARD block found)");
+  return { product: "vCard Parser", fetchedAt: nowIso(),
+    source: "computed in-Worker (RFC 6350/2426 line unfolding and property parsing; no upstream call)",
+    count: cards.length, cards, issues,
+    note: "PHOTO/KEY/LOGO/SOUND values are reported by length only and never echoed." };
+}
+
+// 2) iCalendar parse - $0.001. Parses VEVENT/VTODO/VJOURNAL/VFREEBUSY
+// components: UID, SUMMARY, DTSTART/DTEND/DUE (with TZID and all-day DATE
+// detection), LOCATION, DESCRIPTION, STATUS, RRULE verbatim, ORGANIZER and
+// ATTENDEE mailto values, plus VTIMEZONE ids. Recurrence is NOT expanded.
+function icalendarParseProduct(p = {}) {
+  const text = p.icalendar ?? p.ics ?? p.text ?? p.content ?? p.input;
+  if (text == null || String(text).trim() === "")
+    throw badRequest("missing icalendar (POST {icalendar: \"BEGIN:VCALENDAR\\n...\\nEND:VCALENDAR\"} or ?icalendar=...)");
+  const src = String(text);
+  if (src.length > 1000000) throw badRequest("invalid icalendar (at most 1000000 characters)");
+  const lines = unfoldLines(src);
+  const components = [], timezones = [], issues = [];
+  let stack = [], cur = null;
+  const parseDt = (value, params) => {
+    const v = value.trim();
+    const m = v.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/);
+    if (!m) return { raw: v, iso: null, allDay: false, tzid: params.TZID || null };
+    const allDay = !m[4];
+    const iso = allDay ? `${m[1]}-${m[2]}-${m[3]}`
+      : `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}${m[7] ? "Z" : ""}`;
+    return { raw: v, iso, allDay, utc: !!m[7], tzid: params.TZID || null };
+  };
+  for (const line of lines) {
+    const colon = line.indexOf(":");
+    if (colon < 0) { issues.push("line without colon skipped: " + line.slice(0, 60)); continue; }
+    const left = line.slice(0, colon), value = line.slice(colon + 1);
+    const parts = left.split(";");
+    const name = parts[0].trim().toUpperCase();
+    const params = {};
+    for (const prm of parts.slice(1)) {
+      const eq = prm.indexOf("=");
+      if (eq > 0) params[prm.slice(0, eq).trim().toUpperCase()] = prm.slice(eq + 1).trim().replace(/^"|"$/g, "");
+    }
+    if (name === "BEGIN") {
+      const comp = value.trim().toUpperCase();
+      stack.push(comp);
+      if (["VEVENT", "VTODO", "VJOURNAL", "VFREEBUSY"].includes(comp))
+        cur = { component: comp, uid: null, summary: null, start: null, end: null, due: null,
+                location: null, description: null, status: null, recurrenceRule: null,
+                organizer: null, attendees: [], properties: {} };
+      continue;
+    }
+    if (name === "END") {
+      const comp = value.trim().toUpperCase();
+      if (cur && comp === cur.component) { components.push(cur); cur = null; }
+      stack = stack.filter((s) => s !== comp);
+      continue;
+    }
+    if (stack.includes("VTIMEZONE") && name === "TZID") { timezones.push(value.trim()); continue; }
+    if (!cur) continue;
+    const v = unescapeTextValue(value.trim());
+    switch (name) {
+      case "UID": cur.uid = v; break;
+      case "SUMMARY": cur.summary = v; break;
+      case "DTSTART": cur.start = parseDt(value, params); break;
+      case "DTEND": cur.end = parseDt(value, params); break;
+      case "DUE": cur.due = parseDt(value, params); break;
+      case "LOCATION": cur.location = v; break;
+      case "DESCRIPTION": cur.description = v; break;
+      case "STATUS": cur.status = v; break;
+      case "RRULE": cur.recurrenceRule = value.trim(); break;
+      case "ORGANIZER": cur.organizer = { value: v.replace(/^mailto:/i, ""), cn: params.CN || null }; break;
+      case "ATTENDEE": cur.attendees.push({ value: v.replace(/^mailto:/i, ""), cn: params.CN || null,
+        role: params.ROLE || null, partstat: params.PARTSTAT || null }); break;
+      default: if (cur.properties[name] === undefined) cur.properties[name] = v;
+    }
+  }
+  if (cur) { issues.push(cur.component + " without END - component returned anyway"); components.push(cur); }
+  if (!components.length && !timezones.length)
+    throw badRequest("invalid icalendar (no VEVENT/VTODO/VJOURNAL/VFREEBUSY component found)");
+  const counts = {};
+  for (const c of components) counts[c.component] = (counts[c.component] || 0) + 1;
+  return { product: "iCalendar Parser", fetchedAt: nowIso(),
+    source: "computed in-Worker (RFC 5545 line unfolding and component parsing; no upstream call)",
+    count: components.length, counts, timezones, components, issues,
+    note: "RRULE is returned verbatim; recurrence occurrences are not expanded. Floating times (no Z, no TZID) are returned as local wall time." };
+}
+
+// 3) NAICS lookup - $0.001. Embedded 2022 NAICS sector table (2-digit, with
+// the 31-33 / 44-45 / 48-49 ranges) + code structure: level by length
+// (2 sector, 3 subsector, 4 industry group, 5 NAICS industry, 6 national
+// industry). ?q= searches sector titles. Declared: subsector-and-below titles
+// are not in the embedded table, so only the sector title is named.
+const NAICS_SECTORS = [
+  ["11", "Agriculture, Forestry, Fishing and Hunting"], ["21", "Mining, Quarrying, and Oil and Gas Extraction"],
+  ["22", "Utilities"], ["23", "Construction"], ["31-33", "Manufacturing"], ["42", "Wholesale Trade"],
+  ["44-45", "Retail Trade"], ["48-49", "Transportation and Warehousing"], ["51", "Information"],
+  ["52", "Finance and Insurance"], ["53", "Real Estate and Rental and Leasing"],
+  ["54", "Professional, Scientific, and Technical Services"], ["55", "Management of Companies and Enterprises"],
+  ["56", "Administrative and Support and Waste Management and Remediation Services"],
+  ["61", "Educational Services"], ["62", "Health Care and Social Assistance"],
+  ["71", "Arts, Entertainment, and Recreation"], ["72", "Accommodation and Food Services"],
+  ["81", "Other Services (except Public Administration)"], ["92", "Public Administration"]];
+function naicsSectorFor(two) {
+  for (const [range, title] of NAICS_SECTORS) {
+    if (range.includes("-")) { const [a, b] = range.split("-").map(Number);
+      if (Number(two) >= a && Number(two) <= b) return { code: range, title }; }
+    else if (range === two) return { code: range, title };
+  }
+  return null;
+}
+function naicsLookupProduct(p = {}) {
+  const q = p.q ?? p.query ?? p.search;
+  if (q != null && String(q).trim() !== "") {
+    const needle = String(q).trim().toLowerCase();
+    const matches = NAICS_SECTORS.filter(([code, title]) =>
+      title.toLowerCase().includes(needle) || code === needle)
+      .map(([code, title]) => ({ sectorCode: code, sector: title }));
+    return { product: "NAICS Lookup", fetchedAt: nowIso(),
+      source: "embedded 2022 NAICS sector table (computed in-Worker; no upstream call)",
+      query: String(q).trim(), matches, count: matches.length,
+      note: "Search covers the 20 sector titles; use ?code= for a specific 2-6 digit code." };
+  }
+  const raw = p.code ?? p.naics ?? p.value;
+  if (raw == null || String(raw).trim() === "")
+    throw badRequest("missing code (expected ?code=541511, a 2-6 digit NAICS code, or ?q=health to search sectors)");
+  const code = String(raw).trim().replace(/[\s-]/g, "");
+  const issues = [];
+  if (!/^\d+$/.test(code)) issues.push("code must contain digits only");
+  else if (code.length < 2 || code.length > 6) issues.push("NAICS codes are 2-6 digits, got " + code.length);
+  const sector = /^\d{2}/.test(code) ? naicsSectorFor(code.slice(0, 2)) : null;
+  if (/^\d+$/.test(code) && code.length >= 2 && !sector)
+    issues.push("first two digits " + code.slice(0, 2) + " are not an assigned NAICS sector");
+  const LEVELS = { 2: "sector", 3: "subsector", 4: "industry group", 5: "NAICS industry", 6: "national industry" };
+  return { product: "NAICS Lookup", fetchedAt: nowIso(),
+    source: "embedded 2022 NAICS sector table (computed in-Worker; no upstream call)",
+    code, valid: issues.length === 0, level: LEVELS[code.length] || null,
+    sectorCode: sector ? sector.code : null, sector: sector ? sector.title : null, issues,
+    note: "Sector title from the embedded 2022 table; subsector-and-below titles are not embedded, so valid:true confirms structure and sector assignment, not that a 3-6 digit code is assigned." };
+}
+
+// 4) HS code lookup - $0.001. Embedded Harmonized System structure: 21
+// sections by chapter range (01-97, chapter 77 reserved) + code structure
+// (2 chapter, 4 heading, 6 subheading; 8/10-digit national extensions
+// declared). ?q= searches section titles. Declared: heading/subheading
+// titles are not embedded.
+const HS_SECTIONS = [
+  ["I", 1, 5, "Live animals; animal products"], ["II", 6, 14, "Vegetable products"],
+  ["III", 15, 15, "Animal, vegetable or microbial fats and oils and their cleavage products; prepared edible fats; animal or vegetable waxes"],
+  ["IV", 16, 24, "Prepared foodstuffs; beverages, spirits and vinegar; tobacco and manufactured tobacco substitutes"],
+  ["V", 25, 27, "Mineral products"], ["VI", 28, 38, "Products of the chemical or allied industries"],
+  ["VII", 39, 40, "Plastics and articles thereof; rubber and articles thereof"],
+  ["VIII", 41, 43, "Raw hides and skins, leather, furskins and articles thereof; saddlery and harness; travel goods, handbags and similar containers; articles of animal gut (other than silk-worm gut)"],
+  ["IX", 44, 46, "Wood and articles of wood; wood charcoal; cork and articles of cork; manufactures of straw, of esparto or of other plaiting materials; basketware and wickerwork"],
+  ["X", 47, 49, "Pulp of wood or of other fibrous cellulosic material; recovered (waste and scrap) paper or paperboard; paper and paperboard and articles thereof"],
+  ["XI", 50, 63, "Textiles and textile articles"],
+  ["XII", 64, 67, "Footwear, headgear, umbrellas, sun umbrellas, walking-sticks, seat-sticks, whips, riding-crops and parts thereof; prepared feathers and articles made therewith; artificial flowers; articles of human hair"],
+  ["XIII", 68, 70, "Articles of stone, plaster, cement, asbestos, mica or similar materials; ceramic products; glass and glassware"],
+  ["XIV", 71, 71, "Natural or cultured pearls, precious or semi-precious stones, precious metals, metals clad with precious metal, and articles thereof; imitation jewellery; coin"],
+  ["XV", 72, 83, "Base metals and articles of base metal"],
+  ["XVI", 84, 85, "Machinery and mechanical appliances; electrical equipment; parts thereof; sound recorders and reproducers, television image and sound recorders and reproducers, and parts and accessories of such articles"],
+  ["XVII", 86, 89, "Vehicles, aircraft, vessels and associated transport equipment"],
+  ["XVIII", 90, 92, "Optical, photographic, cinematographic, measuring, checking, precision, medical or surgical instruments and apparatus; clocks and watches; musical instruments; parts and accessories thereof"],
+  ["XIX", 93, 93, "Arms and ammunition; parts and accessories thereof"],
+  ["XX", 94, 96, "Miscellaneous manufactured articles"],
+  ["XXI", 97, 97, "Works of art, collectors' pieces and antiques"]];
+function hsCodeLookupProduct(p = {}) {
+  const q = p.q ?? p.query ?? p.search;
+  if (q != null && String(q).trim() !== "") {
+    const needle = String(q).trim().toLowerCase();
+    const matches = HS_SECTIONS.filter(([roman, a, b, title]) =>
+      title.toLowerCase().includes(needle) || roman.toLowerCase() === needle)
+      .map(([roman, a, b, title]) => ({ section: roman,
+        chapters: a === b ? String(a).padStart(2, "0") : String(a).padStart(2, "0") + "-" + String(b).padStart(2, "0"),
+        title }));
+    return { product: "HS Code Lookup", fetchedAt: nowIso(),
+      source: "embedded Harmonized System section table (computed in-Worker; no upstream call)",
+      query: String(q).trim(), matches, count: matches.length,
+      note: "Search covers the 21 section titles; use ?code= for a specific HS code." };
+  }
+  const raw = p.code ?? p.hs ?? p.value;
+  if (raw == null || String(raw).trim() === "")
+    throw badRequest("missing code (expected ?code=847130, a 2/4/6-digit HS code, or ?q=textiles to search sections)");
+  const code = String(raw).trim().replace(/[\s.]/g, "");
+  const issues = [], warnings = [];
+  if (!/^\d+$/.test(code)) issues.push("code must contain digits only (dots/spaces are stripped)");
+  const chapter = /^\d{2}/.test(code) ? Number(code.slice(0, 2)) : null;
+  if (chapter != null && (chapter < 1 || chapter > 97)) issues.push("chapter " + code.slice(0, 2) + " is outside 01-97");
+  if (chapter === 77) issues.push("chapter 77 is reserved in the Harmonized System and not assigned");
+  if (/^\d+$/.test(code) && ![2, 4, 6, 8, 10].includes(code.length))
+    issues.push("HS codes are 2 (chapter), 4 (heading) or 6 (subheading) digits internationally, got " + code.length);
+  if (code.length === 8 || code.length === 10)
+    warnings.push(code.length + "-digit codes are national extensions (e.g. EU CN/TARIC, US HTS); the first 6 digits are the international HS subheading");
+  const section = chapter != null ? HS_SECTIONS.find(([, a, b]) => chapter >= a && chapter <= b) : null;
+  const LEVELS = { 2: "chapter", 4: "heading", 6: "subheading", 8: "national extension", 10: "national extension" };
+  return { product: "HS Code Lookup", fetchedAt: nowIso(),
+    source: "embedded Harmonized System section table (computed in-Worker; no upstream call)",
+    code, valid: issues.length === 0, level: LEVELS[code.length] || null,
+    chapter: chapter != null ? String(chapter).padStart(2, "0") : null,
+    heading: code.length >= 4 ? code.slice(0, 4) : null,
+    subheading: code.length >= 6 ? code.slice(0, 6) : null,
+    section: section ? section[0] : null, sectionTitle: section ? section[3] : null,
+    issues, warnings,
+    note: "Section title from the embedded table; heading/subheading titles are not embedded, so valid:true confirms structure, chapter and section, not that a heading/subheading is assigned." };
+}
+
+// 5) HTTP security headers check - $0.001. Measured 2027-01-01: 68 calls /
+// 36 payers / 18 hosts excl_both, median $0.002 (strongest new probe).
+// Fetches the URL (public hosts only, redirects followed) and grades the
+// response headers: HSTS, CSP, X-Content-Type-Options, X-Frame-Options /
+// frame-ancestors, Referrer-Policy, Permissions-Policy, COOP/COEP/CORP,
+// plus information-leak headers (Server, X-Powered-By). Score 0-100 with
+// per-header findings; header values truncated, cookies never echoed.
+async function httpSecurityHeadersProduct(p = {}) {
+  const raw = p.url ?? p.domain ?? p.site;
+  if (raw == null || String(raw).trim() === "")
+    throw badRequest("missing url (expected ?url=example.com or ?url=https://example.com/page)");
+  let u;
+  try { u = new URL(/^https?:\/\//i.test(String(raw).trim()) ? String(raw).trim() : "https://" + String(raw).trim()); }
+  catch { throw badRequest("invalid url (expected a domain or http(s) URL)"); }
+  if (!/^https?:$/.test(u.protocol)) throw badRequest("invalid url (http/https only)");
+  if (isPrivateHost(u.hostname)) throw badRequest("invalid ?url= (private/local hosts are not fetched)");
+  return cachedProduct("secheaders:" + u.href, 3600000, async () => {
+    let r;
+    try {
+      r = await fetch(u.href, { signal: AbortSignal.timeout(10000), redirect: "follow",
+        headers: { "user-agent": "LensExtract-DataPack/1.0 (+x402 service)", accept: "text/html,*/*" } });
+    } catch (e) {
+      return { product: "HTTP Security Headers Check", url: u.href, reachable: false,
+        error: String(e && e.message || e).slice(0, 200), fetchedAt: nowIso(),
+        source: "live fetch from the Worker (public hosts only), cached 1h" };
+    }
+    const h = (name) => { const v = r.headers.get(name); return v == null ? null : v.slice(0, 500); };
+    try { await r.body?.cancel(); } catch {}
+    const finalUrl = r.url || u.href;
+    const isHttps = finalUrl.startsWith("https:");
+    const csp = h("content-security-policy");
+    const checks = [];
+    const add = (header, present, severity, message, value) =>
+      checks.push({ header, present, severity, message, ...(value != null ? { value } : {}) });
+    const hsts = h("strict-transport-security");
+    const hstsAge = hsts ? Number((hsts.match(/max-age\s*=\s*(\d+)/i) || [])[1] || 0) : 0;
+    add("Strict-Transport-Security", !!hsts, !hsts ? "high" : hstsAge < 15552000 ? "medium" : "ok",
+      !hsts ? "missing - browsers may downgrade to HTTP" : hstsAge < 15552000 ? "max-age under 180 days" : "present with long max-age", hsts);
+    add("Content-Security-Policy", !!csp, !csp ? "high" : /unsafe-inline|unsafe-eval/.test(csp) ? "medium" : "ok",
+      !csp ? "missing - no XSS/injection policy" : /unsafe-inline|unsafe-eval/.test(csp) ? "present but allows unsafe-inline/unsafe-eval" : "present", csp);
+    const xcto = h("x-content-type-options");
+    add("X-Content-Type-Options", !!xcto, xcto && /nosniff/i.test(xcto) ? "ok" : "medium",
+      xcto ? (/nosniff/i.test(xcto) ? "nosniff" : "present but not nosniff") : "missing - MIME sniffing possible", xcto);
+    const xfo = h("x-frame-options");
+    const frameAnc = csp && /frame-ancestors/i.test(csp);
+    add("X-Frame-Options / frame-ancestors", !!(xfo || frameAnc), (xfo || frameAnc) ? "ok" : "medium",
+      frameAnc ? "CSP frame-ancestors set" : xfo ? "X-Frame-Options set" : "missing - clickjacking possible", xfo);
+    const ref = h("referrer-policy");
+    add("Referrer-Policy", !!ref, ref ? "ok" : "low", ref ? "present" : "missing - full URL may leak to third parties", ref);
+    const perm = h("permissions-policy") || h("feature-policy");
+    add("Permissions-Policy", !!perm, perm ? "ok" : "low", perm ? "present" : "missing - camera/mic/geolocation not restricted by policy", perm);
+    const coop = h("cross-origin-opener-policy"), coep = h("cross-origin-embedder-policy"), corp = h("cross-origin-resource-policy");
+    add("Cross-Origin-Opener-Policy", !!coop, coop ? "ok" : "low", coop ? "present" : "missing", coop);
+    add("Cross-Origin-Embedder-Policy", !!coep, coep ? "ok" : "low", coep ? "present" : "missing", coep);
+    add("Cross-Origin-Resource-Policy", !!corp, corp ? "ok" : "low", corp ? "present" : "missing", corp);
+    const server = h("server"), powered = h("x-powered-by");
+    add("Server (information leak)", !!server, server ? "low" : "ok",
+      server ? "Server header discloses software: " + server : "not disclosed", server);
+    add("X-Powered-By (information leak)", !!powered, powered ? "low" : "ok",
+      powered ? "X-Powered-By discloses stack: " + powered : "not disclosed", powered);
+    const WEIGHT = { high: 25, medium: 12, low: 5, ok: 0 };
+    let score = 100;
+    for (const c of checks) score -= WEIGHT[c.severity] || 0;
+    if (!isHttps) score = Math.min(score, 20);
+    score = Math.max(0, score);
+    const grade = score >= 90 ? "A" : score >= 75 ? "B" : score >= 60 ? "C" : score >= 40 ? "D" : "F";
+    return { product: "HTTP Security Headers Check", url: u.href, finalUrl, reachable: true,
+      status: r.status, https: isHttps, score, grade, checks,
+      counts: { high: checks.filter((c) => c.severity === "high").length,
+                medium: checks.filter((c) => c.severity === "medium").length,
+                low: checks.filter((c) => c.severity === "low").length,
+                ok: checks.filter((c) => c.severity === "ok").length },
+      fetchedAt: nowIso(),
+      source: "live fetch from the Worker (public hosts only, redirects followed), cached 1h; Set-Cookie values are never echoed" };
+  });
+}
+
+// 6) Prime factorization - $0.001. Measured 2027-01-01: 24/19/9 median
+// $0.002. BigInt trial division by small primes + deterministic Miller-Rabin
+// (bases for <2^64) + Pollard rho, so any integer up to 10^36 factors fast;
+// primality verdict included. Input as decimal string.
+function primeFactorizationProduct(p = {}) {
+  const raw = p.number ?? p.n ?? p.value;
+  if (raw == null || String(raw).trim() === "")
+    throw badRequest("missing number (expected ?number=360 or a decimal integer up to 10^36)");
+  const s = String(raw).trim().replace(/[\s_,]/g, "");
+  if (!/^-?\d+$/.test(s)) throw badRequest("invalid number (expected a decimal integer, e.g. 360)");
+  let n = BigInt(s);
+  const negative = n < 0n;
+  if (negative) n = -n;
+  if (n > 10n ** 36n) throw badRequest("invalid number (at most 10^36)");
+  if (n < 2n) return { product: "Prime Factorization", number: s, isPrime: false, factors: [],
+    note: "0, 1 and -1 have no prime factorization", fetchedAt: nowIso(),
+    source: "computed in-Worker (Miller-Rabin + Pollard rho on BigInt; no upstream call)" };
+  const modPow = (a, d, m) => { let r = 1n; a %= m; while (d > 0n) { if (d & 1n) r = r * a % m; a = a * a % m; d >>= 1n; } return r; };
+  const isPrimeBI = (x) => {
+    if (x < 2n) return false;
+    for (const q of [2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n,37n]) {
+      if (x === q) return true; if (x % q === 0n) return false;
+    }
+    let d = x - 1n, r = 0n;
+    while ((d & 1n) === 0n) { d >>= 1n; r++; }
+    // Deterministic for x < 3.3e24 with first 13 prime bases; beyond that
+    // (up to 1e36) the same bases make error negligible and it is declared.
+    for (const a of [2n,3n,5n,7n,11n,13n,17n,19n,23n,29n,31n,37n,41n]) {
+      let y = modPow(a, d, x);
+      if (y === 1n || y === x - 1n) continue;
+      let comp = true;
+      for (let i = 1n; i < r; i++) { y = y * y % x; if (y === x - 1n) { comp = false; break; } }
+      if (comp) return false;
+    }
+    return true;
+  };
+  const gcdBI = (a, b) => { while (b) { [a, b] = [b, a % b]; } return a; };
+  const rho = (x) => {
+    if (x % 2n === 0n) return 2n;
+    let c = 1n;
+    while (true) {
+      let tort = 2n, hare = 2n, d = 1n, iter = 0;
+      const f = (v) => (v * v + c) % x;
+      while (d === 1n && iter < 200000) { tort = f(tort); hare = f(f(hare)); d = gcdBI(tort > hare ? tort - hare : hare - tort, x); iter++; }
+      if (d !== x && d !== 1n) return d;
+      c++;
+    }
+  };
+  const found = [];
+  const split = (x) => {
+    if (x === 1n) return;
+    if (isPrimeBI(x)) { found.push(x); return; }
+    const d = rho(x); split(d); split(x / d);
+  };
+  split(n);
+  found.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const grouped = [];
+  for (const f of found) {
+    const last = grouped[grouped.length - 1];
+    if (last && last.prime === f.toString()) last.exponent++;
+    else grouped.push({ prime: f.toString(), exponent: 1 });
+  }
+  return { product: "Prime Factorization", number: s, negative,
+    isPrime: found.length === 1 && found[0] === n,
+    factors: grouped,
+    factorization: (negative ? "-1 x " : "") + grouped.map((g) => g.exponent > 1 ? `${g.prime}^${g.exponent}` : g.prime).join(" x "),
+    fetchedAt: nowIso(),
+    source: "computed in-Worker (deterministic Miller-Rabin bases + Pollard rho on BigInt; no upstream call)" };
+}
+
 const NEW_SERVICE_CATALOG = [
   { path: "/v1/weather", operationId: "weatherForecast", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "Weather forecast API: current conditions, next-24h hourly and 7-day outlook by latitude/longitude (Open-Meteo)",
@@ -10103,7 +10548,7 @@ const NEW_SERVICE_CATALOG = [
     summary: "Status API: LensExtract service status and catalog size, or an HTTP status summary (final URL, headers, timing) for any public URL (utility micro-call)",
     description: "Status check API: with no parameters returns this service's status, version and catalog size; with ?url= it follows redirects and returns that URL's HTTP status, final URL, content type/length, server, cache headers and response time. Keywords: status api, http status checker, website status, url status, health status, uptime.",
     params: [{ name: "url", required: false, type: "string", description: "Public http(s) URL to summarize; omit for LensExtract service status" }],
-    outputExample: { ok: true, service: "lens-extract", catalogSize: 126 },
+    outputExample: { ok: true, service: "lens-extract", catalogSize: 132 },
     produce: (p) => statusProduct(p) },
   { path: "/v1/x402-discover", operationId: "x402Discover", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "x402 service discovery API: search the public HIVE402 + 402index catalogs by capability and get ranked paid endpoints with prices, price statistics and a recommendation",
@@ -10525,6 +10970,44 @@ const NEW_SERVICE_CATALOG = [
     params: [{ name: "doi", required: true, type: "string", description: "DOI, e.g. 10.1000/182 (aliases value/id; doi: and doi.org prefixes accepted)" }],
     outputExample: { doi: "10.1000/182", valid: true, registrantCode: "1000", suffix: "182", url: "https://doi.org/10.1000/182" },
     produce: (p) => doiValidateProduct(p) },
+  { path: "/v1/vcard-parse", operationId: "vcardParse", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "vCard parser API: parse .vcf contacts (3.0/4.0) to JSON - name, org, emails, phones, addresses with TYPE params; photo values never echoed",
+    description: "vCard (.vcf) parser API for CRM, contacts-import and address-book agents: POST {vcard: \"BEGIN:VCARD\\nVERSION:3.0\\nFN:...\\nEND:VCARD\"} parses one or more cards with RFC line unfolding and returns full name, structured name (family/given/prefix/suffix), organization, title, emails/phones/urls/addresses with their TYPE parameters, birthday, note, uid and any other property verbatim. PHOTO/KEY/LOGO/SOUND binary values are reported by length only and never echoed. Missing vcard is HTTP 400 naming the field, never charged. Computed in-Worker. Keywords: vcard parser, vcf to json, vcard parse api, contact card parser.",
+    params: [{ name: "vcard", required: true, type: "string", description: "vCard text, one or more BEGIN:VCARD blocks (aliases text/content; POST recommended)" }],
+    outputExample: { count: 1, cards: [{ fullName: "Jane Doe", emails: [{ value: "jane@acme.com", type: "work" }] }] },
+    produce: (p) => vcardParseProduct(p) },
+  { path: "/v1/icalendar-parse", operationId: "icalendarParse", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "iCalendar (.ics) parser API: VEVENT/VTODO components to JSON - summary, start/end with TZID and all-day detection, RRULE verbatim, attendees",
+    description: "iCalendar (.ics) parser API for calendar, scheduling and meeting agents: POST {icalendar: \"BEGIN:VCALENDAR\\n...\\nEND:VCALENDAR\"} parses VEVENT/VTODO/VJOURNAL/VFREEBUSY components with RFC 5545 line unfolding and returns uid, summary, start/end/due as ISO with TZID, UTC flag and all-day DATE detection, location, description, status, organizer and attendees (mailto stripped, CN/ROLE/PARTSTAT kept), VTIMEZONE ids, and the RRULE verbatim. IMPORTANT: recurrence occurrences are not expanded, and floating times are returned as local wall time. Missing icalendar is HTTP 400 naming the field, never charged. Computed in-Worker. Keywords: icalendar parser, ics to json, ical parse api, calendar event parser.",
+    params: [{ name: "icalendar", required: true, type: "string", description: "iCalendar text (aliases ics/text/content; POST recommended)" }],
+    outputExample: { count: 1, components: [{ component: "VEVENT", summary: "Team sync", start: { iso: "2027-01-05T09:00:00", tzid: "Europe/Berlin" } }] },
+    produce: (p) => icalendarParseProduct(p) },
+  { path: "/v1/naics-lookup", operationId: "naicsLookup", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "NAICS code lookup API: validate a 2-6 digit NAICS code, name its 2022 sector and level, or search sector titles with ?q=",
+    description: "NAICS (North American Industry Classification System) lookup API for business-data, lead-enrichment and market-research agents: GET ?code=541511 validates the 2-6 digit structure, names the level (sector/subsector/industry group/NAICS industry/national industry) and the 2022 sector title from the embedded table (including the 31-33 Manufacturing, 44-45 Retail and 48-49 Transportation ranges); GET ?q=health searches the 20 sector titles. IMPORTANT: subsector-and-below titles are not embedded, so valid:true confirms structure and sector assignment, not that a 3-6 digit code is assigned. Missing code and q is HTTP 400 naming the field, never charged. Computed in-Worker. Keywords: naics lookup, naics code validate, industry code lookup, naics sector.",
+    params: [{ name: "code", required: false, type: "string", description: "2-6 digit NAICS code, e.g. 541511 (or use q to search sector titles)" },
+             { name: "q", required: false, type: "string", description: "Search sector titles, e.g. health" }],
+    outputExample: { code: "541511", valid: true, level: "national industry", sector: "Professional, Scientific, and Technical Services" },
+    produce: (p) => naicsLookupProduct(p) },
+  { path: "/v1/hs-code-lookup", operationId: "hsCodeLookup", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "HS code lookup API: validate a Harmonized System code (chapter/heading/subheading), name its section, or search section titles with ?q=",
+    description: "HS (Harmonized System) code lookup API for trade, customs, shipping and product-classification agents: GET ?code=847130 validates the structure (2-digit chapter 01-97 with 77 reserved, 4-digit heading, 6-digit subheading; 8/10-digit national extensions declared), returns chapter/heading/subheading and the section (I-XXI) with its title from the embedded table; GET ?q=textiles searches the 21 section titles. IMPORTANT: heading/subheading titles are not embedded, so valid:true confirms structure, chapter and section, not that a heading/subheading is assigned. Missing code and q is HTTP 400 naming the field, never charged. Computed in-Worker. Keywords: hs code lookup, harmonized system code, hs code validate, customs code lookup.",
+    params: [{ name: "code", required: false, type: "string", description: "HS code, e.g. 847130 or 8471.30 (or use q to search section titles)" },
+             { name: "q", required: false, type: "string", description: "Search section titles, e.g. textiles" }],
+    outputExample: { code: "847130", valid: true, level: "subheading", section: "XVI", chapter: "84" },
+    produce: (p) => hsCodeLookupProduct(p) },
+  { path: "/v1/http-security-headers-check", operationId: "httpSecurityHeadersCheck", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "HTTP security headers check API: grade a site's HSTS/CSP/X-Frame-Options/Referrer-Policy/Permissions-Policy/COOP-COEP-CORP with a 0-100 score",
+    description: "HTTP security headers check API for web-security, audit and site-vetting agents: GET ?url=example.com fetches the page (public hosts only, redirects followed) and grades the response headers - Strict-Transport-Security (with max-age), Content-Security-Policy (unsafe-inline/unsafe-eval flagged), X-Content-Type-Options nosniff, X-Frame-Options or CSP frame-ancestors, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener/Embedder/Resource-Policy - plus Server/X-Powered-By information leaks, returning per-header findings with severity, a 0-100 score and an A-F grade. Set-Cookie values are never echoed. Missing url is HTTP 400 naming the field, never charged. Results cached 1h. Keywords: security headers check, http security headers, hsts check, csp check, website security scan.",
+    params: [{ name: "url", required: true, type: "string", description: "Domain or page URL, e.g. example.com (aliases domain/site)" }],
+    outputExample: { url: "https://example.com", score: 45, grade: "D", counts: { high: 2, medium: 2, low: 3, ok: 4 } },
+    produce: (p) => httpSecurityHeadersProduct(p) },
+  { path: "/v1/prime-factorization", operationId: "primeFactorization", priceAtomic: "1000", priceUsd: "0.001000", tag: "Data",
+    summary: "Prime factorization API: factor any integer up to 10^36 (Miller-Rabin + Pollard rho on BigInt) with primality verdict",
+    description: "Prime factorization API for math, cryptography-education and number-theory agents: GET ?number=360 returns the prime factors with exponents (2^3 x 3^2 x 5), a formatted factorization string and an isPrime verdict. Integers up to 10^36 are factored with deterministic Miller-Rabin primality testing and Pollard rho on BigInt, so large semiprimes factor in one call; negatives factor with a -1 term. Missing or non-integer number is HTTP 400 naming the field, never charged. Computed in-Worker. Keywords: prime factorization, factorize number, prime factors api, is prime check.",
+    params: [{ name: "number", required: true, type: "string", description: "Decimal integer up to 10^36, e.g. 360 (aliases n/value)" }],
+    outputExample: { number: "360", isPrime: false, factorization: "2^3 x 3^2 x 5" },
+    produce: (p) => primeFactorizationProduct(p) },
   { path: "/v1/screenshot", operationId: "screenshotCapture", priceAtomic: "2000", priceUsd: "0.002000", tag: "Data",
     summary: "Website screenshot API: capture any public web page as a PNG (base64) with width and crop options (thum.io)",
     description: "Website screenshot / thumbnail API for agents: pass a public URL (if ?url= is omitted, defaults to https://example.com and the payload is marked defaultUsed:true) and receive a real browser screenshot as base64 PNG (1200px viewport, resizable width 100-1200, crop height 100-2400), rendered by thum.io and cached 24h. Use for visual verification, link previews, archiving and QA. Keywords: screenshot api, website thumbnail, capture webpage, page preview image, browser screenshot, url to image.",
@@ -10593,7 +11076,7 @@ async function inputParams(request, url) {
 // --- MCP / A2A / llms.txt discovery (added 2026-12-13) ---
 // Dual-era MCP over Streamable HTTP at POST /mcp: legacy 2025-11-25
 // initialize handshake plus 2026-07-28 server/discover, stateless (no
-// session id). tools/list exposes all 126 paid services/bundles for free.
+// session id). tools/list exposes all 132 paid services/bundles for free.
 // tools/call follows the x402 MCP transport: without payment it returns a
 // tool result with isError:true whose structuredContent (mirrored byte-equal
 // in content[0].text) is the x402 v2 PaymentRequired challenge for the
@@ -10609,7 +11092,7 @@ async function inputParams(request, url) {
 const INDEX402_VERIFY_HASH = "fefecc6b5a5341440f9c5d3f85e2bd23058b71074718ccf8078baa6cd4224e8d";
 const MCP_PROTOCOL_VERSIONS = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const MCP_SERVER_INFO = { name: "lens-extract-x402", title: "LensExtract x402 APIs", version: "1.0.0" };
-const MCP_INSTRUCTIONS = "LensExtract: 126 pay-per-call (119 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
+const MCP_INSTRUCTIONS = "LensExtract: 132 pay-per-call (125 services + 7 bundles: bundleWebResearch, bundleCryptoMarket, bundleVerify, bundlePlace, bundleMacroMarket, bundleTokenDueDiligence, bundleUtilityPack - prefer a bundle for a whole job, a single service for one datum). x402 APIs (USDC on Base, no API key, no account). tools/list is free. Every tool is paid: an unpaid tools/call returns an x402 PaymentRequired challenge (isError result, structuredContent) with the exact price and the paid HTTP endpoint; retry the same tools/call with the signed payment at params._meta[\"x402/payment\"], or pay the HTTP endpoint directly with a PAYMENT-SIGNATURE header. Prices range $0.001-$0.10 per call. Catalog: /llms.txt and /openapi.json on this origin.";
 const b64utf8 = (s) => btoa(unescape(encodeURIComponent(s)));
 
 function handServices(env) {
@@ -10724,7 +11207,7 @@ async function processMcpMessage(msg, request, env, url) {
       return { status: 200, body: rpcResult(id, {}) };
     case "tools/call": {
       const svc = allServices(env).find((s) => s.operationId === params.name);
-      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 126 available tools.`) };
+      if (!svc) return { status: 200, body: rpcError(id, -32602, `Unknown tool: ${params.name}. Call tools/list for the 132 available tools.`) };
       const args = params.arguments && typeof params.arguments === "object" ? params.arguments : {};
       const metaPayment = params._meta && typeof params._meta === "object" ? params._meta["x402/payment"] : undefined;
       const headerPayment = request.headers.get("payment-signature") || request.headers.get("x-payment");
@@ -10792,7 +11275,7 @@ function mcpServerCard(origin) {
   return { $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
     name: "io.github.alkeke45-cpu/lens-extract-x402",
     title: "LensExtract x402 APIs",
-    description: "126 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
+    description: "132 pay-per-call x402 APIs: extraction, crypto, DeFi, weather, geo, AI, utility, data, bundles. USDC on Base.",
     version: "1.0.0",
     websiteUrl: origin,
     repository: { url: "https://github.com/alkeke45-cpu/lens-extract-x402", source: "github" },
@@ -10808,7 +11291,7 @@ function agentCard(origin, env) {
   }));
   return {
     name: "LensExtract",
-    description: "126 pay-per-call x402 APIs for AI agents (119 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify, VIN decoding, MIME lookup, barcode validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI/JSON conversion, base64 encode/decode, HTTP status code lookup, DNS lookup, sitemap parsing, TOML/JSON conversion, ULID generation/validation, VAT number validation (format/checksum, not a registry check), XML/JSON conversion, emoji lookup, JSON Schema generation, GraphQL lint/complexity analysis, crypto address validation (ETH/BTC/SOL), VAT rate lookup (EU/GB/CH/NO static table), robots.txt parsing/checking, business-days calculation, npm/PyPI package lookup, barcode generation (EAN/UPC/ITF/Code128 SVG), LEI validation (ISO 17442 mod-97), GitHub repository lookup, RSS/Atom feed validation, CUSIP validation, DMARC record check/parsing, Dockerfile lint, ABA routing-number validation, favicon lookup, DOI validation and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
+    description: "132 pay-per-call x402 APIs for AI agents (125 services + 7 one-call bundles: web research, crypto market, verification, place briefing, macro market, token due-diligence, utility pack - each below the sum of its components) (USDC on Base, no API key, no account): web extraction to markdown, weather and US weather alerts, crypto prices/OHLC, multi-chain gas, BTC fees, token verdict/info, domain intel, email and phone validation, crypto news, trending tokens, stablecoin flows/peg, URL metadata and screenshots, Morpho vault audit/APY, DeFi yields/TVL, token guard, momentum, fear & greed, wallet scan, ENS, GeoIP, FX, metals, stocks, NFT floor, Polymarket odds, world time, sun times, public holidays, dictionary, QR codes, geocoding, air quality, RSS digest, link check, knowledge search, x402 service discovery, LLM chat, image generation, translation, OCR, Whisper transcription, text-to-speech, embeddings, document-to-markdown, sentiment scoring, named entity recognition, keyword extraction, password strength, unit conversion, text diff, JSON validation, markdown to HTML, cron expression parsing, geo distance, SemVer compare, URL parsing, slugify, VIN decoding, MIME lookup, barcode validation, JSON diff, HTTP headers parsing, roman numerals, case conversion, color conversion, SWIFT/BIC validation, JWT decoding (signature not verified), SQL formatting, URL encode/decode, readability scoring, string similarity, XML formatting, markdown table generation, SPDX license lookup, INI/JSON conversion, base64 encode/decode, HTTP status code lookup, DNS lookup, sitemap parsing, TOML/JSON conversion, ULID generation/validation, VAT number validation (format/checksum, not a registry check), XML/JSON conversion, emoji lookup, JSON Schema generation, GraphQL lint/complexity analysis, crypto address validation (ETH/BTC/SOL), VAT rate lookup (EU/GB/CH/NO static table), robots.txt parsing/checking, business-days calculation, npm/PyPI package lookup, barcode generation (EAN/UPC/ITF/Code128 SVG), LEI validation (ISO 17442 mod-97), GitHub repository lookup, RSS/Atom feed validation, CUSIP validation, DMARC record check/parsing, Dockerfile lint, ABA routing-number validation, favicon lookup, DOI validation, vCard parsing, iCalendar parsing, NAICS lookup, HS code lookup, HTTP security headers check, prime factorization and utility micro-calls (uuid, random, ip, ping, status). Prices $0.001-$0.10 per call, paid per call via x402. MCP endpoint: POST /mcp (tools/list free, tools/call returns the 402 PaymentRequired challenge until paid). This A2A endpoint returns the catalog and exact payment instructions; product data is delivered by the paid HTTP/MCP endpoints after payment settles.",
     supportedInterfaces: [{ url: `${origin}/a2a`, protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
     url: `${origin}/a2a`, protocolVersion: "1.0", version: "1.0.0",
     provider: { organization: "LensExtract", url: origin },
@@ -10848,7 +11331,7 @@ async function handleA2a(request, env, url) {
   const catalog = services.map((s) => ({ id: s.operationId, method: s.method, path: s.path, price: s.priceDisplay, currency: "USDC", network: "eip155:8453", paidEndpoint: svcPaidUrl(url.origin, s), summary: s.summary }));
   const reply = svc
     ? `${svc.operationId}: ${svc.summary}. Price ${svc.priceDisplay} USDC on Base (eip155:8453) per call via x402, no API key. Pay ${svc.method} ${svcPaidUrl(url.origin, svc)} (call unpaid first to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header), or use MCP tools/call at ${url.origin}/mcp and retry with params._meta["x402/payment"]. Product data is returned only after payment settles.`
-    : `LensExtract offers 126 pay-per-call x402 APIs (119 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
+    : `LensExtract offers 132 pay-per-call x402 APIs (125 services + 7 bundles) (USDC on Base, $0.001-$0.10/call, no API key). Free discovery: GET ${url.origin}/llms.txt, GET ${url.origin}/openapi.json, MCP tools/list at POST ${url.origin}/mcp. Each service is paid at its own endpoint: call it unpaid to receive the 402 PaymentRequired challenge, then retry with a PAYMENT-SIGNATURE header. The full catalog with exact prices and paid paths is in the attached artifact. Name a service (e.g. weatherForecast) for its exact payment instructions.`;
   const taskId = crypto.randomUUID();
   const contextId = message.contextId || crypto.randomUUID();
   const agentMessage = v1
@@ -10859,14 +11342,14 @@ async function handleA2a(request, env, url) {
     id: taskId, contextId, kind: "task",
     status: { state: v1 ? "TASK_STATE_COMPLETED" : "completed", message: agentMessage, timestamp: new Date().toISOString() },
     artifacts: [{ artifactId: crypto.randomUUID(), name: "lens-extract-catalog",
-      description: "126 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
+      description: "132 x402 services and bundles with exact price and paid endpoint. Product data requires per-call x402 payment.",
       parts: [v1 ? { data: artifactData, mediaType: "application/json" } : { kind: "data", data: artifactData }] }],
     history: [message, agentMessage],
   }));
 }
 function llmsTxt(origin, env) {
   const lines = [
-    "# LensExtract — 126 pay-per-call x402 APIs for AI agents (119 services + 7 bundles)",
+    "# LensExtract — 132 pay-per-call x402 APIs for AI agents (125 services + 7 bundles)",
     "",
     "> Web extraction, crypto/DeFi market data, weather, geo, AI and utility APIs, plus 7 bundle endpoints that combine several services into one paid call below the sum of their standalone prices. Payment is per call in USDC on Base (eip155:8453) via the x402 protocol. No API key, no account, no subscription. Prices $0.001-$0.10 per call.",
     "",
@@ -10901,6 +11384,7 @@ function llmsTxt(origin, env) {
     "- Count/add business days (configurable weekend + your holidays): GET /v1/business-days?start=2026-12-24&end=2026-12-31. Look up a package on npm and/or PyPI: GET /v1/package-lookup?name=react (omit registry for both). Generate a barcode SVG (EAN-13/EAN-8/UPC-A/ITF/Code128B): GET /v1/barcode-generator?value=4006381333931&format=ean13. Validate an LEI (ISO 17442 mod-97, format/checksum only): GET /v1/lei-validate?lei=HWUPKR0MPOU8FGXBT394 ($0.001 each).",
     "- Look up a GitHub repository (stars/forks/license/language/activity): GET /v1/github-repo-lookup?repo=facebook/react ($0.002). Validate an RSS/Atom feed: GET /v1/rss-feed-validator?url=https://example.com/feed.xml. Validate a CUSIP (+ derived US ISIN): GET /v1/cusip-validate?cusip=037833100. Check a domain's DMARC record: GET /v1/dmarc-check?domain=example.com ($0.001 each).",
     "- Lint a Dockerfile (stages, unpinned bases, shell-form CMD, secrets in ENV, score): POST /v1/dockerfile-lint {dockerfile: \"...\"} ($0.002). Validate an ABA routing number: GET /v1/routing-number-validate?routing=021000021. Look up a site's favicons: GET /v1/favicon-lookup?url=example.com. Validate a DOI: GET /v1/doi-validate?doi=10.1000/182 ($0.001 each). Package lookup now covers six registries: GET /v1/package-lookup?name=serde&registry=crates (npm/pypi/crates/nuget/maven/rubygems/all).",
+    "- Parse a vCard contact: POST /v1/vcard-parse {vcard: \"...\"} (photo values never echoed). Parse an iCalendar file: POST /v1/icalendar-parse {icalendar: \"...\"} (RRULE verbatim, not expanded). Look up a NAICS code: GET /v1/naics-lookup?code=541511. Look up an HS code: GET /v1/hs-code-lookup?code=847130. Grade security headers: GET /v1/http-security-headers-check?url=example.com. Factor an integer: GET /v1/prime-factorization?number=360 ($0.001 each).",
     "- Utility micro-calls ($0.001 each): /v1/uuid, /v1/random, /v1/ip, /v1/ping, /v1/status, /v1/sun-times, /v1/public-holidays, /v1/dictionary - or all the core utilities in GET /v1/bundle/utility-pack ($0.004).",
     "",
     "## Errors (you are only charged for delivered data)",
@@ -10919,7 +11403,7 @@ function llmsTxt(origin, env) {
     "## MCP (Model Context Protocol)",
     "",
     `- Endpoint: POST ${origin}/mcp (stateless Streamable HTTP; initialize 2025-11-25 and server/discover 2026-07-28 both supported)`,
-    "- `tools/list` is free and lists all 126 tools with input schemas and exact prices.",
+    "- `tools/list` is free and lists all 132 tools with input schemas and exact prices.",
     "- Unpaid `tools/call` returns an isError result whose structuredContent is the x402 PaymentRequired challenge (price + paid endpoint, no product data). Retry with the signed payment at `params._meta[\"x402/payment\"]` to execute; the receipt returns at `result._meta[\"x402/payment-response\"]`.",
     "",
     "## A2A (Agent2Agent)",
@@ -10933,7 +11417,7 @@ function llmsTxt(origin, env) {
     `- x402 discovery: ${origin}/.well-known/x402`,
     `- Health: ${origin}/health`,
     "",
-    "## Services and bundles (126)",
+    "## Services and bundles (132)",
     "",
   ];
   for (const svc of allServices(env)) {

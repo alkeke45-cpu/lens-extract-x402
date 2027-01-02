@@ -1,4 +1,4 @@
-# LensExtract — 132 pay-per-call x402 APIs for AI agents (125 services + 7 bundles)
+# LensExtract — 137 pay-per-call x402 APIs for AI agents (130 services + 7 bundles)
 
 **Keyless, pay-per-call micro-APIs settled in USDC on Base via the
 [x402 protocol](https://www.x402.org/) (HTTP 402). No accounts, no API keys,
@@ -128,12 +128,17 @@ discovery document; the discovery document is the source of truth.
 | `GET /v1/routing-number-validate` | $0.001 | ABA routing number validate: mod-10 checksum, prefix ranges, Federal Reserve district (format/checksum only). |
 | `GET /v1/favicon-lookup` | $0.001 | Favicon lookup: icon link tags resolved to absolute URLs plus /favicon.ico probe. |
 | `GET /v1/doi-validate` | $0.001 | DOI validate: normalize prefixes, 10.<registrant>/<suffix> format only. |
-| `POST /v1/vcard-parse` | $0.001 | vCard parser: .vcf contacts to JSON (photo values never echoed). |
-| `POST /v1/icalendar-parse` | $0.001 | iCalendar parser: VEVENT/VTODO to JSON, RRULE verbatim (not expanded). |
+| `GET/POST /v1/vcard-parse` | $0.001 | vCard parser: .vcf contacts to JSON (photo values never echoed). |
+| `GET/POST /v1/icalendar-parse` | $0.001 | iCalendar parser: VEVENT/VTODO to JSON, RRULE verbatim (not expanded). |
 | `GET /v1/naics-lookup` | $0.001 | NAICS lookup: validate 2-6 digit code, 2022 sector + level, sector search. |
 | `GET /v1/hs-code-lookup` | $0.001 | HS code lookup: chapter/heading/subheading structure, section title, section search. |
 | `GET /v1/http-security-headers-check` | $0.001 | HTTP security headers check: HSTS/CSP/X-Frame-Options/etc graded 0-100. |
 | `GET /v1/prime-factorization` | $0.001 | Prime factorization up to 10^36 (Miller-Rabin + Pollard rho) with primality verdict. |
+| `GET /v1/arxiv-paper-lookup` | $0.002 | arXiv paper lookup by id or search: title, abstract, authors, categories, DOI, PDF link. |
+| `GET /v1/wikidata-entity-lookup` | $0.002 | Wikidata entity lookup by Q-id or name search: label, description, aliases, claims, sitelinks. |
+| `GET /v1/crossref-work-lookup` | $0.002 | Crossref work lookup by DOI or bibliographic search: title, authors, container, citation count. |
+| `GET/POST /v1/srt-subtitle-parse` | $0.001 | SRT/WebVTT subtitle parser: cues with ms timings, plain text, reading speed, overlap/gap stats. |
+| `GET/POST /v1/openapi-parser` | $0.001 | OpenAPI/Swagger parser (JSON or YAML): operations, parameters, schemas, security schemes, issues. |
 | `GET /v1/screenshot` | $0.002 | Website screenshot as base64 PNG for any public URL, width/crop options (thum.io). |
 | `GET /v1/polymarket-odds` | $0.005 | Live Polymarket prediction-market odds: outcome prices, implied probabilities, decimal odds, 24h volume and liquidity. |
 | `GET /v1/phone-validate` | $0.002 | Phone validation: E.164 format, country, mobile/fixed/toll-free type and numbering-plan validity score. |
@@ -264,12 +269,12 @@ Free endpoints: `GET /health`, `GET /.well-known/x402`,
 
 ## MCP, A2A and agent discovery
 
-The same 132 services and bundles are exposed as agent-native surfaces on the same host,
+The same 137 services and bundles are exposed as agent-native surfaces on the same host,
 all keyless:
 
 - **MCP server** (Model Context Protocol, stateless Streamable HTTP):
   `POST https://lens-extract-x402.alkeke45.workers.dev/mcp` — `tools/list`
-  is free and lists all 132 tools with input schemas and exact prices. An
+  is free and lists all 137 tools with input schemas and exact prices. An
   unpaid `tools/call` returns an `isError` result whose `structuredContent`
   is the x402 v2 PaymentRequired challenge (exact atomic amount, paid
   endpoint, no product data); retry with the signed payment at
@@ -284,7 +289,7 @@ all keyless:
 
 - **A2A agent** (Agent2Agent): card at
   [`/.well-known/agent-card.json`](https://lens-extract-x402.alkeke45.workers.dev/.well-known/agent-card.json)
-  (132 skills with prices), JSON-RPC at `POST /a2a`.
+  (137 skills with prices), JSON-RPC at `POST /a2a`.
 - **llms.txt**:
   [`/llms.txt`](https://lens-extract-x402.alkeke45.workers.dev/llms.txt) —
   catalog, prices and payment steps in one agent-readable file.
